@@ -14,7 +14,10 @@
 
 ## What is this?
 
-**Inkjet** is the friendly web launcher for the **Kraken** PS5 jailbreak chain.
+**Inkjet** is the open-source web launcher for the **Kraken** PS5 jailbreak
+chain. Kraken is a community jailbreak: it is completely open source, with the
+exploit chain, payloads, tools, and documentation curated together by
+contributors from across the PS5 homebrew community.
 
 Open **User's Guide** on a PS5 on firmware **14.00 or 14.10**, press **Jailbreak**,
 then press **Load HEN**:
@@ -49,6 +52,11 @@ for installation.
 > the bottom. A single-console 14.10 report using the older AniketosHEN 0.04w
 > and a local kstuff-ng PR92 build is in
 > [`docs/14.10-validation.md`](docs/14.10-validation.md).
+
+> **Console crashed or stuck in Safe Mode?** It is not dead. Follow
+> [**PS5 14.00 crash recovery — what to do**](docs/RECOVERY.md) to reinstall the
+> official 14.00 Recovery PUP from USB and return to clean stock 14.00. The
+> reinstall erases all user data.
 
 ---
 
@@ -717,7 +725,7 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 | RetroArch core loading fails with `EACCES`/errno 13 | Make sure the **P3 kstuff** artifact is the current one (`86ef057d…`) with the no-TF `SYS_mprotect` hook and is actually loaded on this boot; reload HEN |
 | Extracted game fails `CE-107750-0` | Extraction modes were not `0777`. Use patched Orbit service `37fd4bb5…` or `chmod -R 777` the game folder; check under `/data/homebrew` |
 | Unity game crashes with `CE-108264-1` / `0xa0020318` | Check `/data/shadowmount/fakelib` and `/data/shadowmount/emus` contain the global fakelib files (`0777`) and SMP is the patched 14.00 build; retry launch |
-| Safe Mode after power-cycle / only Reset available | **Known alpha risk — reset/reinstall deletes all user content.** The current bootstrapper flushes writes, restores `/system`/`/system_ex` read-only and skips built-in kstuff on 14.x. Capture the error code/photo and report in an issue. Try Sony’s non-destructive recovery first if options are available (power off 20 min, Clear Cache, Rebuild Database, Repair Console Storage). If only **Reset PS5 (Reinstall System Software)** is selectable, all user data will be erased |
+| Safe Mode after power-cycle / only Reset available | **Known risk — the reinstall deletes all user data, but the console is not dead.** Follow [PS5 14.00 crash recovery](docs/RECOVERY.md): download the official **14.00 Recovery PUP**, put it at `PS5/UPDATE/PS5UPDATE.PUP` on a FAT32/exFAT USB drive, boot Safe Mode, and select **Reset PS5 (Reinstall System Software)**. The console returns to clean stock 14.00. Try Sony’s non-destructive recovery first if options are available (Clear Cache, Rebuild Database, Repair Console Storage); capture any error code/photo and report it in an issue |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported; the tested package stack is **14.00** |
 
@@ -795,10 +803,13 @@ Deep research, exploit history and evidence live in the engine repo:
 > to boot normally.
 >
 > **Before you start:** back up your saves/user data (USB drive) and keep the
-> official **PS5UPDATE.PUP** for your current firmware handy in case Safe Mode
-> needs a reinstall. Prefer a normal **PS menu power-off** over unplugging the
-> console or hard power-cycling while HEN is running, and avoid Rest Mode until
-> resume is verified.
+> official **PS5 14.00 Recovery PUP** handy in case Safe Mode needs a reinstall
+> — see [crash recovery](docs/RECOVERY.md) for the download link, checksum, USB
+> layout, and steps. Reinstalling returns the console to clean stock 14.00 but
+> deletes all user content. This is a risk of the current jailbreak; the final
+> version will remove it or reduce it to a minor concern. Prefer a normal **PS
+> menu power-off** over unplugging the console or hard power-cycling while HEN
+> is running, and avoid Rest Mode until resume is verified.
 
 - **14.00-only validation:** the package stack (HEN 2.1 port, P3 kstuff, SMP
   retail fallback, Orbit service patch, global fakelib, RetroArch libc fix) was
