@@ -579,7 +579,16 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         if path_only == "/inkjet/status":
             note_guide_seen()
             state = console_state()
-            state["hen_status"] = hen_status_snapshot()
+            hen_snapshot = hen_status_snapshot()
+            # HEN status is process memory, so a console power cycle leaves it
+            # saying "live" until HEN runs again. Do not let the launcher page
+            # mistake that stale state for a live jailbreak/HEN on a fresh boot.
+            if (hen_snapshot.get("state") in ("live", "done") and
+                    not state.get("hen_running")):
+                hen_snapshot["state"] = "idle"
+                hen_snapshot["message"] = "HEN not running. Press Load HEN."
+                hen_snapshot["updated"] = int(time.time())
+            state["hen_status"] = hen_snapshot
             state["shellui_reset"] = shellui_reset_snapshot()
             body = json.dumps(state).encode("utf-8")
             self.send_response(200)

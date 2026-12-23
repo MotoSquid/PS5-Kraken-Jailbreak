@@ -245,7 +245,12 @@ function inkjetApplyHostState(state) {
   // Also treat a host-reported live HEN as active so reopening User's Guide
   // while HEN is already running offers Reload HEN without re-jailbreaking.
   const henState = state.hen_status || {};
-  const henLive = henState.state === 'live' || henState.state === 'done';
+  // A fresh boot resets this process's HEN state, but the host's last
+  // hen_status can still say "live" from before a power cycle. Trust it only
+  // when the host also sees an actual jailbreak/HEN listener right now.
+  const henLive =
+    (henState.state === 'live' || henState.state === 'done') &&
+    !!(state.hen_running || state.shellui);
   inkjet.hostState = state;
   if (inkjet.running) return;
   if (state.jailbroken || henLive) {

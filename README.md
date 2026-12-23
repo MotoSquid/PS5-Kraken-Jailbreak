@@ -33,6 +33,9 @@ Kraken also gathers the tested package stack used on retail **PS5 14.00**:
 - **Orbit Store 1.9.7** — 14.00 service patch + `0777` extractor fix
 - **Global fakelib** (`ampr_emu`, `pgo_stub`, `dlc_emu`) — shared folder-game dependencies
 - **RetroArch PS5 v4.7.0-beta-4** — optional folder build
+- **PS5 Payload Manager v0.6.6** — optional payload dashboard on TCP `8084`
+- **ProsperoStore v1.000.123** — optional 14.00 app store (fixed libc + HEN allowlist)
+- **RecompStore v4.0.0** — optional 14.00 app store (fixed libc + rebuilt payloads)
 
 Everything above is documented and downloadable from this repo/releases. See
 [**PACKAGES**](#packages-in-this-kraken-build) for what each piece does, what we
@@ -361,7 +364,11 @@ retail **PS5 14.00** unless stated otherwise.
     `9048`), so Load HEN / Reload HEN works without rerunning the exploit;
   - waits for User’s Guide to close/hide before injecting HEN to avoid the
     ShellUI-restart path;
-  - `host.py` automatically sends the P3 kstuff ELF before the bootstrapper.
+  - `host.py` automatically sends the P3 kstuff ELF before the bootstrapper;
+  - fixed stale host `hen_status=live` after a console power cycle so the
+    launcher page no longer shows "Jailbreak active / Reload HEN" with all
+    ports closed (page now says "Ready — press Jailbreak"; after a new probe,
+    "Jailbreak already active — press Load HEN").
 - **Verified:** retail 14.00 tail hits completed the full chain (`CODEEXEC=1`,
   `VERDICT 82`/`84`, `POC_DONE`), fresh boot → Jailbreak → Load HEN reached
   healthy HEN; 14.10 uses the existing `probe1410` path and is not covered by
@@ -543,6 +550,93 @@ retail **PS5 14.00** unless stated otherwise.
 - **Caveats:** no games/BIOS/keys bundled; **14.10 untested**; fPKG repacks are
   not the working path yet (use the folder build). Full install/provenance/
   licences: [`artifacts/retroarch/README.md`](artifacts/retroarch/README.md).
+
+### PS5 Payload Manager v0.6.6 (optional)
+
+- **What it is:** **optional** standalone web dashboard for managing, importing,
+  and autoloading payload ELFs, served on TCP `8084`
+  (`http://<PS5-IP>:8084/`). Unmodified upstream release ELF:
+  `artifacts/payload-manager/pldmgr_v0.6.6.elf` (`2,845,144` B, SHA-256
+  `43817f3d8bc7ab7fde0d38b042b16bd5593999ffca00cbcceef0d9efde087e43`,
+  GPL-3.0). Upstream `itsPLK/ps5-payload-manager` `v0.6.6`, commit
+  `f4f014e8a6b7cd33cdf552e38c4e236ebde27a3d`.
+- **How to load:** send the ELF raw to TCP `9021` on a jailbroken console (HEN
+  not required to start it), or install it through a HEN payload/autoload list.
+  It installs the optional `PLDM00001` Home launcher tile and can open the PS5
+  browser to the dashboard; `/shutdown` stops the HTTP daemon.
+- **Verified:** retail 14.00 standalone on a probe-only `elfldr` boot: started
+  `v0.6.6`, migrated `/data/pldmgr` layout, initialized services, installed
+  `PLDM00001`, served the 1,095,507-byte UI on `:8084`, answered version/config/
+  payload/process/repository APIs, and fetched the live official
+  `ps5-payloads-mirror` repository catalog (`ps5upload`, `ps5-dump-forge`, etc.).
+  Console stayed alive and `elfldr` TCP `9021` remained open. Also verified
+  coexisting with live AniketosHEN 2.1 and installing/launching `ftpsrv` from the
+  official repository (`repo/ftpsrv@e8cce5d1`, TCP `2121`).
+- **Caveats:** **14.10 untested**; loading pldmgr as a HEN payload/autostart
+  entry not captured; its cloud repository provides **payloads**; for a full
+  homebrew app catalog, see ProsperoStore / RecompStore. Full details/evidence:
+  [`artifacts/payload-manager/README.md`](artifacts/payload-manager/README.md)
+  and [`VERIFICATION.md`](artifacts/payload-manager/VERIFICATION.md).
+
+### ProsperoStore v1.000.123 (optional app store)
+
+- **What it is:** optional native PS5 app store (`PPSA99000`) for the
+  community catalog at prosperostore.net (300+ homebrew apps/games/tools/
+  emulators); the all-homebrew counterpart to Orbit Store.
+- **What we did to make it work:**
+  - replaced `PPSA99000/sce_module/libc.prx` (`e6ff45d1…`) with Kraken's
+    canonical-NID fixed libc (`f8ef6543…`); all other files upstream;
+  - deployed `/data/homebrew/PPSA99000` with `0777` modes and registered via
+    ShadowMountPlus 1.7beta13;
+  - documented required AniketosHEN app-jailbreak allowlist: add `PPSA99000`
+    (and `PPSA92000`) to `[app_jailbreak] exact_title_ids` in
+    `/data/AniketosHEN_2.0/config.ini`; without it, ShadowMountPlus sandbox
+    `/data` denies `opendir`, and ProsperoStore hangs before its first frame
+    waiting for elevation (debug trace captured).
+- **Release asset:** [`PPSA99000-01.000.123-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99000-01.000.123-14.00-libcfix.zip)
+  (`32,449,258` B, SHA-256
+  `08693350f30c9ef3bc8f52e70029e5ffb62685ddbbec84349ce8348d9500016f`;
+  checksum file in `artifacts/prospero-store/`).
+- **Verified:** retail 14.00 from Home tile: 315-app signed catalog online and
+  icons loaded; installed ChihiroStation (`PPSA98662`, 27 MB) and launched it
+  from Home to its first-run setup at ~119–125 fps; console/HEN stayed healthy.
+  Elevation via HEN confirmed (`status 0 via hen after 1258 ms`, uid 0,
+  `/data` listed). 14.10, worker fast path for very large apps, updates/
+  uninstall and image apps untested. Details:
+  [`artifacts/prospero-store/README.md`](artifacts/prospero-store/README.md)
+  and [`VERIFICATION.md`](artifacts/prospero-store/VERIFICATION.md).
+
+### RecompStore v4.0.0 (optional app store)
+
+- **What it is:** optional native PS5 app store (`PPSA92000`) for recompiled
+  game ports, emulators, apps and tools (recompstore.com).
+- **What we did to make it work:**
+  - replaced `PPSA92000/sce_module/libc.prx` (`e6ff45d1…`) with fixed libc
+    (`f8ef6543…`);
+  - rebuilt its four payloads (`recompstore-launcher.elf`,
+    `recompstore-copier.elf`, `recompstore-receiver.elf`,
+    `RecompStore-Installer.elf`) from v4.0.0 source with upstream
+    ps5-payload-sdk: upstream release payloads built with Mihawk's SDK fork
+    exited immediately on 14.00 under the 9021 loader (no logs/status),
+    making Open/copier fail; rebuilt launcher starts, writes status and opens
+    an app via system launch;
+  - appended `PPSA99000,PPSA92000` to the HEN app-jailbreak allowlist and
+    deployed `/data/homebrew/PPSA92000` with `0777` modes.
+- **Release assets:**
+  [`PPSA92000-04.000.000-14.00-libcfix-payloads.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip)
+  (`25,740,203` B, SHA-256 `a0259a8bf32c3a8d05b5c2cc7afcca584f89dc0b160fb00ccc4c45c4a73f18b7`),
+  [`RecompStore-Installer-14.00.elf`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/RecompStore-Installer-14.00.elf)
+  (`26,796,232` B, SHA-256 `b5c9dc21ea4c4d3c520d765f71fe35e68fe06cc663389270c9895b04b6d27e41`),
+  and individual rebuilt payloads under `artifacts/recomp-store/payloads/`.
+  Checksum files are in `artifacts/recomp-store/`.
+- **Verified:** launched to first-run checks all green; catalog browsed;
+  installed Prospero Themes (`PPSA90210`, 9.3 MB) and PKG Folderizer
+  (`PPSA99180`, 60 MB, 209 files) via rebuilt copier fast path (started
+  0.5 s, finished 4.3 s); normal in-store Open closed the store and rebuilt
+  launcher opened `PPSA90210` (`opened ... 0x00006018`); SMP registered all.
+  **Pending:** rebuilt receiver/full-installer runtime tests and 14.10.
+  Details: [`artifacts/recomp-store/README.md`](artifacts/recomp-store/README.md)
+  and [`VERIFICATION.md`](artifacts/recomp-store/VERIFICATION.md).
 
 ---
 

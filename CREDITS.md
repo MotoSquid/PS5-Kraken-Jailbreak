@@ -86,6 +86,30 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
   deployment and `mount-retro.elf`, and retail 14.00 validation. Build details
   and caveats: [`artifacts/retroarch/README.md`](artifacts/retroarch/README.md).
 
+## PS5 Payload Manager (optional utility)
+
+- **[itsPLK / ps5-payload-manager](https://github.com/itsPLK/ps5-payload-manager)** —
+  PS5 Payload Manager v0.6.6 web dashboard for payload management/autoload
+  (GPL-3.0). Kraken ships the unmodified upstream release ELF and verified it
+  on retail 14.00; see
+  [`artifacts/payload-manager/README.md`](artifacts/payload-manager/README.md).
+- **John Törnblom / ps5-payload-dev** — PS5 Payload SDK used by the upstream
+  project.
+
+## Homebrew app stores (optional 14.00 ports)
+
+- **[darkxex / ProsperoStore](https://github.com/darkxex/ProsperoStore)** —
+  v1.000.123 all-homebrew catalog store (GPL-3.0), with BlackBearReloaded
+  boilerplate/runtime shim and Lapy helper lineage. Kraken replaces the
+  shared clean-room `libc.prx` canonical hash and documents the AniketosHEN
+  app-jailbreak allowlist requirement; see
+  [`artifacts/prospero-store/README.md`](artifacts/prospero-store/README.md).
+- **[elripalda / RecompStore](https://github.com/elripalda/RecompStore)** —
+  v4.0.0 recompiled-games/emulators/apps/tools store (GPL-3.0-or-later).
+  Kraken fixes `libc.prx`, rebuilds its payloads with upstream ps5-payload-sdk
+  for 14.00 startup, and adds the HEN allowlist entries; see
+  [`artifacts/recomp-store/README.md`](artifacts/recomp-store/README.md).
+
 ## Research archive
 
 Deep exploit notes, calibration data, logs and historical probes:

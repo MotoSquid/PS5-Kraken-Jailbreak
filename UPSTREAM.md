@@ -27,6 +27,9 @@ a clear folder to run.
 - `artifacts/shadowmountplus/**` (ShadowMountPlus 1.7beta13 14.00 retail-fallback build, patch and checksums)
 - `artifacts/orbit-store/**` (Orbit Store 1.9.7 14.00 service patch scripts/stubs, app image checksum, global fakelib copies and checksums; `orbit-store.elf` and `PPSA99177.ffpkg` are release assets)
 - `artifacts/retroarch/**` (optional RetroArch v4.7.0-beta-4 14.00 folder build notes, libc hash fix, `mount-retro.elf` and checksums; full ZIP is a v1.1.0 release asset)
+- `artifacts/payload-manager/**` (optional unmodified upstream PS5 Payload Manager v0.6.6 ELF, GPL-3.0 licence, checksum and 14.00 verification notes)
+- `artifacts/prospero-store/**` (optional ProsperoStore v1.000.123 14.00 port notes, libc fix checksum and HEN allowlist/verification; patched ZIP is a v1.1.0 release asset)
+- `artifacts/recomp-store/**` (optional RecompStore v4.0.0 14.00 port notes, rebuilt payloads and checksums; patched ZIP and full installer are v1.1.0 release assets)
 
 ## Bundled bootstrapper
 
@@ -143,3 +146,58 @@ a clear folder to run.
   fallback; ShadowMountPlus now mounts `/data/homebrew/PPSA99169` on demand.
 - See `artifacts/retroarch/README.md` for installation, provenance, licences
   and credits (Mihawk / PS5_RetroArch, RetroArch/libretro and core authors).
+
+## PS5 Payload Manager v0.6.6 (optional)
+
+- Unmodified upstream release ELF: `artifacts/payload-manager/pldmgr_v0.6.6.elf`
+  — `2,845,144` bytes, SHA-256
+  `43817f3d8bc7ab7fde0d38b042b16bd5593999ffca00cbcceef0d9efde087e43`.
+- Upstream [`itsPLK/ps5-payload-manager`](https://github.com/itsPLK/ps5-payload-manager)
+  tag `v0.6.6` (commit `f4f014e8a6b7cd33cdf552e38c4e236ebde27a3d`), GPL-3.0;
+  no firmware-offset/source patch was required for 14.00.
+- Verified on retail 14.00 standalone via TCP `9021` (probe-only `elfldr`, no
+  HEN): web UI/API on TCP `8084`, `/version` `0.6.6`, Home launcher `PLDM00001`
+  installed, live official `ps5-payloads-mirror` catalog fetched; console
+  stayed alive and `9021` stayed open. Also verified coexisting with live
+  AniketosHEN 2.1 and installing/launching `ftpsrv` from the official
+  repository (`repo/ftpsrv@e8cce5d1`, TCP `2121`). 14.10 and HEN-autoload
+  entry remain untested. Details: `artifacts/payload-manager/README.md` and
+  `VERIFICATION.md`.
+
+## ProsperoStore v1.000.123 (PS5 14.00 port)
+
+- Upstream [`darkxex/ProsperoStore`](https://github.com/darkxex/ProsperoStore)
+  `v1.000.123` (commit `10eeb0d6be37518d2f1e9386ffb3cdd4e7adae9f`, GPL-3.0),
+  release `PPSA99000.zip` SHA-256 `a7e5818e…`.
+- Patched release asset `PPSA99000-01.000.123-14.00-libcfix.zip`
+  — `32,449,258` bytes, SHA-256 `08693350…`; only
+  `PPSA99000/sce_module/libc.prx` changed (`e6ff45d1…` -> `f8ef6543…`)
+  and ZIP entries stored `0777`; checksum in `artifacts/prospero-store/`.
+- Requires ShadowMountPlus + 9021 loader + AniketosHEN
+  `[app_jailbreak] exact_title_ids` containing `PPSA99000` (and
+  `PPSA92000`); verified on retail 14.00: HEN elevation succeeds
+  (`status 0 via hen after 1258 ms`, uid 0), 315-app catalog online/icons,
+  installed ChihiroStation (`PPSA98662`, 27 MB) and launched from Home to
+  first-run setup at ~119–125 fps. Worker fast path/large apps, updates,
+  image apps and 14.10 remain untested. Details:
+  `artifacts/prospero-store/README.md`, `VERIFICATION.md`.
+
+## RecompStore v4.0.0 (PS5 14.00 port)
+
+- Upstream [`elripalda/RecompStore`](https://github.com/elripalda/RecompStore)
+  `v4.0.0` (commit `7d2d9bac4c09c05f2299aefa2010b9d6e9e566fc`,
+  GPL-3.0-or-later), release `PPSA92000.zip` SHA-256 `e972a974…`.
+- Patched release assets (v1.1.0):
+  `PPSA92000-04.000.000-14.00-libcfix-payloads.zip` (`25,740,203` B, SHA-256
+  `a0259a8b…`), `RecompStore-Installer-14.00.elf` (`26,796,232` B, SHA-256
+  `b5c9dc21…`), and rebuilt payloads under `artifacts/recomp-store/payloads/`;
+  checksums in `artifacts/recomp-store/`.
+- Changes: fixed `libc.prx`; rebuilt launcher/copier/receiver/installer with
+  upstream ps5-payload-sdk to fix 14.00 startup failure seen in upstream
+  Mihawk-fork payloads; HEN allowlist entry `PPSA92000`.
+- Verified on retail 14.00: UI first-run checks green, catalog/network,
+  installed Prospero Themes (`PPSA90210`, 9.3 MB) and PKG Folderizer
+  (`PPSA99180`, 60 MB, 209 files) via rebuilt copier fast path; normal
+  in-store Open with rebuilt launcher opened `PPSA90210`; SMP registered all.
+  Rebuilt receiver/full-installer runtime and 14.10 remain open. Details:
+  `artifacts/recomp-store/README.md`, `VERIFICATION.md`.
