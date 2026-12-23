@@ -60,7 +60,8 @@ for installation.
 
 ---
 
-## Proof on a retail PS5 14.00
+<details>
+<summary><strong>Proof on a retail PS5 14.00</strong> — screenshots of the live overlay and Toolbox</summary>
 
 AniketosHEN **2.1** live overlay on the PS5 Home screen, alongside **Orbit Store**,
 Everlune, Alisa and the other installed apps (created and tested on retail
@@ -78,69 +79,13 @@ Everlune, Alisa and the other installed apps (created and tested on retail
   <em>★AniketosHEN Toolbox running live: HEN Update Manager &amp; Launcher, Payload Manager, Connect from PC &amp; Phone, Content Install &amp; Management, Game Tools, Account &amp; Remote Play, x5Guard™</em>
 </p>
 
+</details>
+
 ---
 
 ## Probe Progression
 
-Kraken tracks probe attempts from both development logs — the earlier
-`galberik-userland/host.log` plus the current Kraken `host.log` — with
-`probe_tracker.py`. Attempts without any probe metadata/result (plain
-BOOT/exploit attempts that never reached a probe payload) are **excluded** from
-probe statistics rather than counted as probe failures. The latest snapshot is
-stored in [`probe_history.jsonl`](probe_history.jsonl) and rendered below.
-
-<p align="center">
-  <img src="assets/probe-progression.svg" alt="Kraken Probe Progression — probe attempts with probe data, tail/FD outcomes by era, legacy diagnostic probes and current hit rate" width="100%">
-</p>
-
-**Snapshot (2026-12-23):** 2,849 logged BOOT attempts total, of which **1,386 had
-no probe data** and are excluded. **1,463 probe attempts** had probe
-metadata/result:
-
-- **P184–P672 diagnostic micro-probes (legacy VERDICT/result):** 488 attempts —
-  475 legacy OK, 2 failed, 11 aborted. These use the old numeric `VERDICT`
-  model, not the tail/FD outcome model, so they are shown separately and are
-  **not** counted in hit-rate denominators.
-- **Tail/FD probe era (P673+):** 975 attempts, **927 resolved** —
-  **151 hits (16.3%)**, 597 tail misses (64.4%), 162 FD-table misses (17.5%)
-  and 17 other failures (1.8%). **48 tail/FD attempts aborted** (plus 11 early
-  diagnostic aborts), for **59 aborted probe attempts total** that remain in the
-  attempt totals.
-
-Probe progression by era (tail/FD rates use resolved attempts):
-
-- Early diagnostic micro-probes P184–P672: 488 attempts — 475 legacy OK,
-  2 failed, 11 aborted (diagnostic only, not scored as hit/tail/FD)
-- Tail/FD probes P673–P710: **19.2% hit** — 103 attempts, 99 resolved, 4 aborted
-- Tail/FD probes P711–P755: **18.7% hit** — 213 attempts, 198 resolved, 15 aborted
-- P756 / probe757 before smart-close: **11.7% hit** — 581 attempts, 557 resolved, 24 aborted
-- **Current P756 / probe757 + smart appcache fd detection/close (`r116`): 41.1% hit** — 78 attempts, 73 resolved, 30 hits, 32 tail misses (43.8%), 9 FD misses (12.3%), 2 other (2.7%), 5 aborted.
-
-**Aborted / interrupted probes** are attempts where probe data was seen, then
-the probe stopped before a result. OOM, “Something went wrong with the system
-software”, browser crash, console crash, User's Guide close/reload and host
-restart all remain counted as aborted probe attempts (the historical logs rarely
-name the exact cause; they mostly show a page reload before the next attempt).
-The full report shows the observed abort transitions and last probe stage.
-
-Every probe modification appends a new revision row/band: P756/P1410 metadata
-changes, smart-close detection changes, or the probe JS SHA-256 changing even
-with identical metadata. Open the full interactive report in a browser:
-[`probe_tracker.html`](probe_tracker.html) (or while `host.py` is running:
-`https://<host-ip>/probe/tracker`, with the graph at
-`/probe/progression.svg` and JSON at `/probe/stats.json`).
-
-To refresh the committed snapshot from both logs:
-
-```sh
-python3 probe_tracker.py --import-log --replace \
-  --log ../galberik-userland/host.log --log host.log \
-  --history probe_history.jsonl --report probe_tracker.html \
-  --svg assets/probe-progression.svg --json probe_stats.json --compact-json
-```
-
-Details, outcome definitions and abort evidence rules:
-[`PROBE_TRACKER.md`](PROBE_TRACKER.md).
+Kraken tracks probe attempts from both development logs with `probe_tracker.py`: as of 2026-12-23, 1,463 probe attempts had metadata/results — 488 early diagnostic probes (475 OK) and 975 tail/FD-era attempts, of which 927 resolved with 151 hits (16.3%); the current `probe757` + smart-close revision reached a 41.1% hit rate (30 hits in 73 resolved attempts). The progression graph is in [`assets/probe-progression.svg`](assets/probe-progression.svg), the interactive report is [`probe_tracker.html`](probe_tracker.html) (also `/probe/tracker` while `host.py` is running), and outcome definitions, methodology, and refresh steps are in [`PROBE_TRACKER.md`](PROBE_TRACKER.md).
 
 ---
 
@@ -270,7 +215,8 @@ On every **Load HEN**, `host.py` sends:
 
 No manual upload is needed for those two. `--no-kstuff` disables the P3 send.
 
-### Manual via HEN Web UI (one-time setup)
+<details>
+<summary><strong>Manual via HEN Web UI (one-time setup)</strong></summary>
 
 Open HEN's Web UI from a computer on the same LAN:
 
@@ -351,6 +297,8 @@ Vikingfile S3 `SlowDown` 503 bursts.
 > RetroArch optional) is planned but not yet enabled; for now the one-time
 > manual upload above is the supported installation path.
 
+</details>
+
 ---
 
 ## PACKAGES in this Kraken build
@@ -359,7 +307,8 @@ Each package below lists what we changed to make it work on this stack, what
 was verified, and where to find full fingerprints/notes. All validation is on
 retail **PS5 14.00** unless stated otherwise.
 
-### Inkjet / Kraken launcher
+<details>
+<summary><strong>Inkjet / Kraken launcher</strong></summary>
 
 - **What it is:** the Web Launcher served by `host.py`/`Tester/server.py`; runs
   `probe757` on 14.00 or `probe1410` on 14.10, then hands off HEN over TCP 9021.
@@ -384,7 +333,10 @@ retail **PS5 14.00** unless stated otherwise.
 - **Details:** [Why retries happen](#retries-are-normal-known-tail-miss-limitation),
   [How it works](#how-it-works-short-version), and `document/en/ps5/src/**`.
 
-### AniketosHEN 2.1 (PS5 14.00 port)
+</details>
+
+<details>
+<summary><strong>AniketosHEN 2.1 (PS5 14.00 port)</strong></summary>
 
 - **What it is:** source-rebuilt **AniketosHEN 2.1** `util`, `daemon`, ShellUI
   Toolbox and Home overlay from upstream commit
@@ -413,7 +365,10 @@ retail **PS5 14.00** unless stated otherwise.
   `8ab044db0a5e0070859c6f6ffeac5622d914f8d57ecff4a283a0d0718f6535a9`.
   Full patch and notes: [`artifacts/aniketoshen-1400/README.md`](artifacts/aniketoshen-1400/README.md).
 
-### kstuff-ng no-TF P3 (14.x)
+</details>
+
+<details>
+<summary><strong>kstuff-ng no-TF P3 (14.x)</strong></summary>
 
 - **What it is:** experimental no-TF **kstuff-ng P3** payload
   `artifacts/kstuff/kstuff-ng-14.00-notf-fpkgp2-p3.elf` (`2,073,600` B,
@@ -443,7 +398,10 @@ retail **PS5 14.00** unless stated otherwise.
   `08a2591cfd2608186508646c9c4d0b3a38d36d8554cb71a3e0887d2cced42e04`) is kept
   for reference.
 
-### ShadowMountPlus 1.7beta13 (PS5 14.00 retail fallback)
+</details>
+
+<details>
+<summary><strong>ShadowMountPlus 1.7beta13 (PS5 14.00 retail fallback)</strong></summary>
 
 - **What it is:** `artifacts/shadowmountplus/shadowmountplus.elf`
   (`3,610,368` B, SHA-256
@@ -471,7 +429,10 @@ retail **PS5 14.00** unless stated otherwise.
   fallback). Full install/hashes:
   [`artifacts/shadowmountplus/README.md`](artifacts/shadowmountplus/README.md).
 
-### Orbit Store 1.9.7 (PS5 14.00 service patch + app image)
+</details>
+
+<details>
+<summary><strong>Orbit Store 1.9.7 (PS5 14.00 service patch + app image)</strong></summary>
 
 - **What it is:** Orbit Store 1.9.7 service (`orbit-store.elf`) and native TV
   app image `PPSA99177.ffpkg` (218,824,704 B, SHA-256
@@ -509,7 +470,10 @@ retail **PS5 14.00** unless stated otherwise.
 - **Full patch/hashes/install/evidence:**
   [`artifacts/orbit-store/README.md`](artifacts/orbit-store/README.md).
 
-### Global fakelib (ampr_emu / pgo_stub / dlc_emu)
+</details>
+
+<details>
+<summary><strong>Global fakelib (ampr_emu / pgo_stub / dlc_emu)</strong></summary>
 
 - **What it is:** shared ShadowMountPlus fakelib mounted for games that lack
   their own, plus latest emulator overrides for games carrying older copies:
@@ -536,7 +500,10 @@ retail **PS5 14.00** unless stated otherwise.
   `fakelib2` is exclusive and ignores global fakelib. Full notes:
   [`global-fakelib/README.md`](artifacts/orbit-store/global-fakelib/README.md).
 
-### RetroArch PS5 v4.7.0-beta-4 (optional)
+</details>
+
+<details>
+<summary><strong>RetroArch PS5 v4.7.0-beta-4 (optional)</strong></summary>
 
 - **What it is:** **optional** folder build; release asset
   [`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
@@ -559,7 +526,10 @@ retail **PS5 14.00** unless stated otherwise.
   not the working path yet (use the folder build). Full install/provenance/
   licences: [`artifacts/retroarch/README.md`](artifacts/retroarch/README.md).
 
-### PS5 Payload Manager v0.6.6 (optional)
+</details>
+
+<details>
+<summary><strong>PS5 Payload Manager v0.6.6 (optional)</strong></summary>
 
 - **What it is:** **optional** standalone web dashboard for managing, importing,
   and autoloading payload ELFs, served on TCP `8084`
@@ -586,7 +556,10 @@ retail **PS5 14.00** unless stated otherwise.
   [`artifacts/payload-manager/README.md`](artifacts/payload-manager/README.md)
   and [`VERIFICATION.md`](artifacts/payload-manager/VERIFICATION.md).
 
-### ProsperoStore v1.000.123 (optional app store)
+</details>
+
+<details>
+<summary><strong>ProsperoStore v1.000.123 (optional app store)</strong></summary>
 
 - **What it is:** optional native PS5 app store (`PPSA99000`) for the
   community catalog at prosperostore.net (300+ homebrew apps/games/tools/
@@ -614,7 +587,10 @@ retail **PS5 14.00** unless stated otherwise.
   [`artifacts/prospero-store/README.md`](artifacts/prospero-store/README.md)
   and [`VERIFICATION.md`](artifacts/prospero-store/VERIFICATION.md).
 
-### RecompStore v4.0.0 (optional app store)
+</details>
+
+<details>
+<summary><strong>RecompStore v4.0.0 (optional app store)</strong></summary>
 
 - **What it is:** optional native PS5 app store (`PPSA92000`) for recompiled
   game ports, emulators, apps and tools (recompstore.com).
@@ -645,6 +621,8 @@ retail **PS5 14.00** unless stated otherwise.
   **Pending:** rebuilt receiver/full-installer runtime tests and 14.10.
   Details: [`artifacts/recomp-store/README.md`](artifacts/recomp-store/README.md)
   and [`VERIFICATION.md`](artifacts/recomp-store/VERIFICATION.md).
+
+</details>
 
 ---
 
@@ -687,7 +665,8 @@ No YouTube, no jailbreak USB, no developer kit.
 
 ## F.A.Q.
 
-### Why does Jailbreak fail immediately after I have tried a few times? (`submitR2=-1` / `errno 35`)
+<details>
+<summary><strong>Why does Jailbreak fail immediately after I have tried a few times? (<code>submitR2=-1</code> / <code>errno 35</code>)</strong></summary>
 
 After several `Jailbreak` attempts on the **same PS5 boot**, repeatedly closing
 and reopening User’s Guide can leave the GPU/GC submission path in an
@@ -707,6 +686,8 @@ This is **not the same as a normal tail miss**:
 If you have already tried several times on one boot, or the host log shows
 `submitR2=-1` / `errno=35`, power-cycle the PS5 instead of retrying further on
 that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
+
+</details>
 
 ---
 
@@ -742,6 +723,9 @@ bootstrapper pull from one public server; see
 
 ## How it works (short version)
 
+<details>
+<summary>Show flow and technical details</summary>
+
 ```text
 User's Guide WebView
   └─ Inkjet page
@@ -752,9 +736,6 @@ User's Guide WebView
                            → HEN util + daemon + Toolbox + Home overlay
                            → autostart ShadowMountPlus + Orbit Store service
 ```
-
-<details>
-<summary>More technical details</summary>
 
 - The WebKit `CSSFontFace` use-after-free gives arbitrary userland read and a
   native ROP chain.
@@ -774,6 +755,7 @@ User's Guide WebView
 
 Deep research, exploit history and evidence live in the engine repo:
 [**MotoSquid/PS5-14.00-Debug-Menu**](https://github.com/MotoSquid/PS5-14.00-Debug-Menu).
+
 
 </details>
 
@@ -811,6 +793,9 @@ Deep research, exploit history and evidence live in the engine repo:
 > menu power-off** over unplugging the console or hard power-cycling while HEN
 > is running, and avoid Rest Mode until resume is verified.
 
+<details>
+<summary>Detailed limitations (14.00 validation, kstuff, Orbit, RetroArch)</summary>
+
 - **14.00-only validation:** the package stack (HEN 2.1 port, P3 kstuff, SMP
   retail fallback, Orbit service patch, global fakelib, RetroArch libc fix) was
   validated on retail PS5 **14.00**. 14.10 uses the existing probe and has not
@@ -826,9 +811,12 @@ Deep research, exploit history and evidence live in the engine repo:
   path; no games/BIOS/keys bundled; tests were game-mode `--max-frames`, not
   manual pad play.
 
+</details>
+
 ---
 
-## Credits & research
+<details>
+<summary><strong>Credits &amp; research</strong></summary>
 
 Inkjet/Kraken packaging and launcher: **MotoSquid**.
 
@@ -853,6 +841,10 @@ Built on the work of the PS5 homebrew community:
   contributors
 
 See [`CREDITS.md`](CREDITS.md) for full links and attribution.
+
+</details>
+
+---
 
 ## License
 
