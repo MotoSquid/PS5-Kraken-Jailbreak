@@ -43,7 +43,9 @@ for installation.
 > Verified on retail **PS5 14.00** only. The 14.10 probe is included, but the
 > package stack and patched builds have not been tested on 14.10. See
 > [Known limitations & alpha warning](#known-limitations--alpha-warning) near
-> the bottom.
+> the bottom. A single-console 14.10 report using the older AniketosHEN 0.04w
+> and a local kstuff-ng PR92 build is in
+> [`docs/14.10-validation.md`](docs/14.10-validation.md).
 
 ---
 
