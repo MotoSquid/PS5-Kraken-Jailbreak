@@ -1020,33 +1020,53 @@ def _render_timeline_svg(report) -> str:
     revisions = report["revisions"]
     if not attempts:
         return '<p class="muted">No attempts recorded yet.</p>'
-    if attempts:
-        per = 3 if len(attempts) > 700 else 5
-    left, top = 16, 46
-    width = max(1100, left + len(attempts) * per + 16)
-    height = 132
+    n = len(attempts)
+    cols = min(n, 100)
+    cell_w, gap = 10.5, 1.5
+    label_w, right = 58, 16
+    top, row_h, bar_h = 42, 24, 16
+    rows = (n + cols - 1) // cols
+    width = int(round(label_w + cols * cell_w + right))
+    height = top + rows * row_h + 28
+    left = label_w
     svg = []
     svg.append('<svg class="chart timeline" viewBox="0 0 %d %d" width="%d" height="%d" role="img">' % (
         width, height, width, height))
-    # revision bands and markers
+    # revision background bands (wrapped across rows)
     for i, rev in enumerate(revisions):
-        start = rev["first_attempt"]
-        end = rev["last_attempt"]
-        x0 = left + start * per
-        x1 = left + end * per
+        start_i = max(0, rev["first_attempt"])
+        end_i = min(n - 1, rev["last_attempt"])
+        if end_i < start_i:
+            continue
         fill = "#18242c" if i % 2 == 0 else "#1d2b34"
-        svg.append('<rect x="%.1f" y="0" width="%.1f" height="%d" fill="%s"><title>%s %s — %s</title></rect>' % (
-            x0, max(1.0, x1 - x0), height, fill, _esc(rev["id"]), _esc(rev.get("family") or ""), _esc(rev.get("note", ""))))
-        if i > 0 and (len(revisions) <= 80 or x1 - x0 >= 12):
-            svg.append('<line x1="%.1f" y1="26" x2="%.1f" y2="%d" stroke="#6f8898" stroke-width="1" stroke-dasharray="3 3"/>' % (
-                x0, x0, height - 36))
-        if x1 - x0 >= 22:
-            label_x = x0 + 3
-            svg.append('<text x="%.1f" y="18" fill="%s" font-size="11" font-family="monospace">%s</text>' % (
-                label_x, "#ffd479" if rev["id"] == (report["current"] or {}).get("id") else "#9fb1be", _esc(rev["id"])))
-    # outcome bars
+        for row in range(start_i // cols, end_i // cols + 1):
+            c0 = start_i % cols if row == start_i // cols else 0
+            c1 = end_i % cols if row == end_i // cols else cols - 1
+            row_max = min(cols, n - row * cols) - 1
+            c1 = min(c1, row_max)
+            if c1 < c0:
+                continue
+            x0 = left + c0 * cell_w
+            x1 = left + (c1 + 1) * cell_w
+            y0 = top + row * row_h - 2
+            svg.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%d" fill="%s"><title>%s %s — %s</title></rect>' % (
+                x0, y0, max(1.0, x1 - x0), row_h - 2, fill,
+                _esc(rev["id"]), _esc(rev.get("family") or ""), _esc(rev.get("note", ""))))
+    # dashed markers at probe revision changes
+    for rev in revisions[1:]:
+        pos = rev["first_attempt"]
+        if pos <= 0 or pos >= n:
+            continue
+        row, col = divmod(pos, cols)
+        x = left + col * cell_w
+        y = top + row * row_h - 2
+        svg.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#7d93a2" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>' % (
+            x, y, x, y + bar_h + 4))
+    # outcome cells
     for i, a in enumerate(attempts):
-        x = left + i * per
+        row, col = divmod(i, cols)
+        x = left + col * cell_w + gap / 2
+        y = top + row * row_h
         outcome = a.get("outcome", "aborted")
         color = OUTCOME_COLORS.get(outcome, "#b18cff")
         title = "#%d %s %s — %s%s" % (
@@ -1060,15 +1080,18 @@ def _render_timeline_svg(report) -> str:
                 title += " last=" + str(a.get("last_probe_event"))
         if a.get("started_at"):
             title += " " + _iso(a.get("started_at"))
-        svg.append('<rect x="%.1f" y="34" width="%.1f" height="30" rx="1" fill="%s"><title>%s</title></rect>' % (
-            x + 0.8, per - 1.6, color, _esc(title)))
-    # ticks every 25 attempts
-    for tick in range(0, len(attempts) + 1, 25):
-        x = left + tick * per
-        svg.append('<line x1="%.1f" y1="64" x2="%.1f" y2="70" stroke="#5a6c78"/>' % (x, x))
-        if tick:
-            svg.append('<text x="%.1f" y="84" fill="#778a97" font-size="10" font-family="monospace" text-anchor="middle">%d</text>' % (x, tick))
-    svg.append('<text x="%d" y="110" fill="#9fb1be" font-size="11" font-family="monospace">attempt # →</text>' % left)
+        svg.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%d" rx="1.5" fill="%s"><title>%s</title></rect>' % (
+            x, y, cell_w - gap, bar_h, color, _esc(title)))
+    # row range labels
+    for row in range(rows):
+        lo = row * cols + 1
+        hi = min(n, (row + 1) * cols)
+        label = str(lo) if lo == hi else "%d–%d" % (lo, hi)
+        y = top + row * row_h + 12
+        svg.append('<text x="%d" y="%d" fill="#778a97" font-size="10" font-family="monospace" text-anchor="end">%s</text>' % (
+            left - 7, y, label))
+    svg.append('<text x="%d" y="%d" fill="#9fb1be" font-size="10" font-family="monospace">%s</text>' % (
+        left, height - 8, _esc("left → right, then top → bottom · hover a cell for attempt details · dashed lines mark probe changes")))
     svg.append('</svg>')
     return "".join(svg)
 
@@ -1196,13 +1219,13 @@ ERA_LABELS = [
 def render_progression_svg(report, generated_at=None) -> str:
     """Compact README-friendly infographic (pure static SVG)."""
     attempts = report.get("attempts", [])
+    revisions = report.get("revisions", [])
     generated_at = generated_at or _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-    width, height = 1400, 800
+    width = 1400
     esc = lambda s: html.escape(str(s), quote=True)
-    out = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img">' % (
-        width, height, width, height)]
+    out = []
     out.append('<rect width="100%" height="100%" fill="#10161b"/>')
-    out.append('<style>text{font-family:ui-monospace,\'DejaVu Sans Mono\',monospace;fill:#d7e2e8}.muted{fill:#8496a3}.title{fill:#7ee0ff;font-weight:700;letter-spacing:2px}.k{fill:#8496a3;font-size:12px}.v{fill:#ffffff;font-size:24px;font-weight:700}.s{fill:#8496a3;font-size:11px}.lbl{font-size:12px}.note{fill:#c7d3db;font-size:12px}.hit{fill:#47d16c}.tail{fill:#f0b84b}.fd{fill:#f2764a}.other{fill:#b18cff}.legacy{fill:#4da3ff}.legacyfail{fill:#c79bff}</style>')
+    out.append('<style>text{font-family:ui-monospace,\'DejaVu Sans Mono\',monospace;fill:#d7e2e8}.muted{fill:#8496a3}.title{fill:#7ee0ff;font-weight:700;letter-spacing:2px}.k{fill:#8496a3;font-size:12px}.v{fill:#ffffff;font-weight:700}.s{fill:#8496a3;font-size:11px}.lbl{font-size:12px}.note{fill:#c7d3db;font-size:12px}.hit{fill:#47d16c}.tail{fill:#f0b84b}.fd{fill:#f2764a}.other{fill:#b18cff}.legacy{fill:#4da3ff}.legacyfail{fill:#c79bff}</style>')
     out.append('<text x="30" y="42" class="title" font-size="24">KRAKEN PROBE PROGRESSION</text>')
     out.append('<text x="30" y="63" class="muted" font-size="12">Probe attempts with probe metadata/result across development logs · updated %s</text>' % esc(generated_at))
 
@@ -1222,40 +1245,75 @@ def render_progression_svg(report, generated_at=None) -> str:
         x = x0 + i * (cw + gap)
         out.append('<rect x="%d" y="%d" width="%d" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>' % (x, y0, cw))
         out.append('<text x="%d" y="%d" class="k">%s</text>' % (x + 10, y0 + 21, esc(k)))
-        fs = 18 if len(v) > 13 else 21 if len(v) > 10 else 24
+        fs = 15 if len(v) > 15 else 18 if len(v) > 13 else 21 if len(v) > 10 else 24
         out.append('<text x="%d" y="%d" class="v" font-size="%d">%s</text>' % (x + 10, y0 + 47, fs, esc(v)))
         out.append('<text x="%d" y="%d" class="s">%s</text>' % (x + 10, y0 + 65, esc(sub)))
 
     # Attempt timeline
     ty = 194
     out.append('<text x="30" y="%d" font-size="15" font-weight="700">Attempt timeline by probe revision</text>' % (ty - 10))
-    out.append('<text x="1370" y="%d" class="muted" font-size="11" text-anchor="end">hover/click the full report for attempt details</text>' % (ty - 10))
-    tx, tw, th = 30, 1340, 92
-    out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="#121a20" stroke="#2b3a44"/>' % (tx, ty, tw, th))
+    out.append('<text x="1370" y="%d" class="muted" font-size="11" text-anchor="end">wrapped grid · each cell = 1 attempt · hover for revision details</text>' % (ty - 10))
+    tx, tw = 30, 1340
     n = max(1, len(attempts))
+    cols = min(n, 100)
+    left = tx + 44
+    cell_w = (tw - 48) / cols
+    row_h, bar_h = 23, 16
+    rows = max(1, (n + cols - 1) // cols)
+    th = 30 + rows * row_h + 8
+    out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="#121a20" stroke="#2b3a44"/>' % (tx, ty, tw, th))
+    top = ty + 18
+    # revision background bands across wrapped rows
+    for ri, rev in enumerate(revisions):
+        start_i = max(0, rev.get("first_attempt", 0))
+        end_i = min(n - 1, rev.get("last_attempt", start_i))
+        if end_i < start_i:
+            continue
+        fill = "#18242c" if ri % 2 == 0 else "#1b2831"
+        for row in range(start_i // cols, end_i // cols + 1):
+            c0 = start_i % cols if row == start_i // cols else 0
+            c1 = end_i % cols if row == end_i // cols else cols - 1
+            row_max = min(cols, n - row * cols) - 1
+            c1 = min(c1, row_max)
+            if c1 < c0:
+                continue
+            x0 = left + c0 * cell_w
+            x1 = left + (c1 + 1) * cell_w
+            y0 = top + row * row_h
+            out.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%d" fill="%s"><title>%s %s — %s</title></rect>' % (
+                x0, y0, max(1.0, x1 - x0), bar_h + 4, fill,
+                esc(rev["id"]), esc(rev.get("family") or ""), esc(rev.get("note", ""))))
+    # dashed markers at probe revision changes
+    for rev in revisions[1:]:
+        pos = rev.get("first_attempt", 0)
+        if pos <= 0 or pos >= n:
+            continue
+        row, col = divmod(pos, cols)
+        x = left + col * cell_w
+        y = top + row * row_h
+        out.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#7d93a2" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>' % (
+            x, y - 1, x, y + bar_h + 5))
+    # attempt cells
     for i, a in enumerate(attempts):
-        x = tx + 2 + (tw - 4) * i / n
-        w = max(0.55, (tw - 4) / n - 0.15)
-        col = OUTCOME_COLORS.get(a.get("outcome", "aborted"), "#b18cff")
-        out.append('<rect x="%.2f" y="%d" width="%.2f" height="%d" fill="%s"/>' % (x, ty + 22, w, th - 28, col))
-    # era labels on timeline
-    era_bounds = {}
-    for i, a in enumerate(attempts):
-        era = _probe_era(a)
-        if era not in era_bounds:
-            era_bounds[era] = [i, i]
-        era_bounds[era][1] = i
-    for era, (lo, hi) in era_bounds.items():
-        xa = tx + 2 + (tw - 4) * lo / n
-        xb = tx + 2 + (tw - 4) * (hi + 1) / n
-        if era != "early":
-            out.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#526776" stroke-dasharray="3 3"/>' % (xa, ty + 4, xa, ty + th - 4))
-        if xb - xa >= 80:
-            short = {
-                "early": "P184–P672 diagnostic", "p673_710": "P673–P710", "p711_755": "P711–P755",
-                "p757_legacy": "P756/probe757 pre-smart", "p1410": "P1410", "p757_smart": "probe757 smart-close",
-            }.get(era, era)
-            out.append('<text x="%.1f" y="%d" class="muted" font-size="10">%s</text>' % (xa + 4, ty + 16, esc(short)))
+        row, col = divmod(i, cols)
+        x = left + col * cell_w + 0.8
+        y = top + row * row_h
+        colr = OUTCOME_COLORS.get(a.get("outcome", "aborted"), "#b18cff")
+        title = "#%d %s — %s%s" % (
+            i + 1, a.get("probe_tag") or a.get("_revision", "?"),
+            OUTCOME_LABELS.get(a.get("outcome", "aborted"), a.get("outcome", "aborted")),
+            (" — " + str(a.get("reason"))) if a.get("reason") else "")
+        out.append('<rect x="%.2f" y="%d" width="%.2f" height="%d" rx="1.5" fill="%s"><title>%s</title></rect>' % (
+            x, y, max(0.55, cell_w - 1.6), bar_h, colr, esc(title)))
+    # row range labels
+    for row in range(rows):
+        lo = row * cols + 1
+        hi = min(n, (row + 1) * cols)
+        label = str(lo) if lo == hi else "%d–%d" % (lo, hi)
+        out.append('<text x="%d" y="%d" fill="#778a97" font-size="10" text-anchor="end">%s</text>' % (
+            left - 6, top + row * row_h + 12, esc(label)))
+    out.append('<text x="%d" y="%d" class="muted" font-size="10">attempt # left → right, then top → bottom · dashed lines mark probe changes</text>' % (
+        left, ty + th - 7))
     legend_y = ty + th + 18
     lx = tx
     legend = [
@@ -1269,7 +1327,7 @@ def render_progression_svg(report, generated_at=None) -> str:
         lx += 188
 
     # Era stacked outcome bars
-    py = 356
+    py = legend_y + 38
     out.append('<text x="30" y="%d" font-size="15" font-weight="700">Outcome mix by probe era</text>' % (py - 10))
     out.append('<text x="1370" y="%d" class="muted" font-size="11" text-anchor="end">tail/FD bars = resolved outcomes · diagnostic row = legacy OK/fail + aborted</text>' % (py - 10))
     out.append('<rect x="30" y="%d" width="1340" height="274" rx="8" fill="#121a20" stroke="#2b3a44"/>' % py)
@@ -1315,7 +1373,9 @@ def render_progression_svg(report, generated_at=None) -> str:
         row_y += 42
 
     # footer / current details
-    foot_y = 654
+    foot_y = py + 274 + 34
+    height = foot_y + 104
+    out.insert(0, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img">' % (width, height, width, height))
     if cur:
         detail = "Current %s · %s · %s" % (cur["id"], cur["family"], cur.get("meta_summary") or "")
         out.append('<text x="30" y="%d" class="note">%s</text>' % (foot_y, esc(detail[:180])))

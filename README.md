@@ -85,7 +85,7 @@ Everlune, Alisa and the other installed apps (created and tested on retail
 
 ## Probe Progression
 
-Kraken tracks probe attempts from both development logs with `probe_tracker.py`: as of 2026-12-23, 1,463 probe attempts had metadata/results — 488 early diagnostic probes (475 OK) and 975 tail/FD-era attempts, of which 927 resolved with 151 hits (16.3%); the current `probe757` + smart-close revision reached a 41.1% hit rate (30 hits in 73 resolved attempts). The progression graph is in [`assets/probe-progression.svg`](assets/probe-progression.svg), the interactive report is [`probe_tracker.html`](probe_tracker.html) (also `/probe/tracker` while `host.py` is running), and outcome definitions, methodology, and refresh steps are in [`PROBE_TRACKER.md`](PROBE_TRACKER.md).
+Kraken tracks probe attempts from both development logs with `probe_tracker.py`: as of 2026-12-23, 1,491 probe attempts had metadata/results — 488 early diagnostic probes (475 OK) and 1,003 tail/FD-era attempts, of which 955 resolved with 168 hits (17.6%); the current `probe757` + smart-close revision reached a 46.5% hit rate (47 hits in 101 resolved attempts, 106 attempts total). The progression graph is in [`assets/probe-progression.svg`](assets/probe-progression.svg), the interactive report is [`probe_tracker.html`](probe_tracker.html) (also `/probe/tracker` while `host.py` is running), and outcome definitions, methodology, and refresh steps are in [`PROBE_TRACKER.md`](PROBE_TRACKER.md).
 
 <p align="center">
   <img src="assets/probe-progression.svg" alt="Kraken Probe Progression — probe attempts with probe data, tail/FD outcomes by era, legacy diagnostic probes and current hit rate" width="100%">
