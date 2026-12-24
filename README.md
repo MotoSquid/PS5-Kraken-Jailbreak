@@ -85,7 +85,7 @@ Everlune, Alisa and the other installed apps (created and tested on retail
 
 ## Current Probe
 
-The current probe is `probe757` with smart appcache fd detection/close (`r116`), verified on retail PS5 14.00. In the latest snapshot: **119 attempts, 114 resolved — 54 hits (47.4%)**, 45 tail misses (39.5%), 13 FD-table misses (11.4%), 2 other failures (1.8%), and 5 aborted attempts.
+The current probe is `probe757` with smart appcache fd detection/close (`r116`), verified on retail PS5 14.00. In the latest snapshot: **120 attempts, 115 resolved — 55 hits (47.8%)**, 45 tail misses (39.1%), 13 FD-table misses (11.3%), 2 other failures (1.7%), and 5 aborted attempts.
 
 <p align="center">
   <img src="assets/probe-current.svg" alt="Current probe r116 — attempt timeline, hit rate and outcome mix" width="100%">

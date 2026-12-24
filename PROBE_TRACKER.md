@@ -118,12 +118,12 @@ again.
 
 ## Current snapshot (2026-12-23)
 
-2,898 logged BOOT attempts total, 1,394 without probe data excluded →
-**1,504 probe attempts** (488 P184–P672 legacy diagnostic + 1,016 tail/FD):
+2,899 logged BOOT attempts total, 1,394 without probe data excluded →
+**1,505 probe attempts** (488 P184–P672 legacy diagnostic + 1,017 tail/FD):
 
 - P184–P672 diagnostic: 475 legacy OK, 2 failed, 11 aborted
-- Tail/FD resolved: 968 — 175 hits (18.1%), 610 tail misses (63.0%),
+- Tail/FD resolved: 969 — 176 hits (18.2%), 610 tail misses (63.0%),
   166 FD misses (17.1%), 17 other failures (1.8%)
 - Tail/FD aborted: 48 (59 aborted probe attempts total including early diagnostic)
-- Current smart-close revision `r116`: 119 attempts, 114 resolved, 54 hits
-  (47.4%), 45 tail misses (39.5%), 13 FD misses (11.4%), 2 other (1.8%), 5 aborted
+- Current smart-close revision `r116`: 120 attempts, 115 resolved, 55 hits
+  (47.8%), 45 tail misses (39.1%), 13 FD misses (11.3%), 2 other (1.7%), 5 aborted

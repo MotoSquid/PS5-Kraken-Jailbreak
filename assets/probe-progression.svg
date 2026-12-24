@@ -2,18 +2,18 @@
 <rect width="100%" height="100%" fill="#10161b"/>
 <style>text{font-family:ui-monospace,'DejaVu Sans Mono',monospace;fill:#d7e2e8}.muted{fill:#8496a3}.title{fill:#7ee0ff;font-weight:700;letter-spacing:2px}.k{fill:#8496a3;font-size:12px}.v{fill:#ffffff;font-weight:700}.s{fill:#8496a3;font-size:11px}.lbl{font-size:12px}.note{fill:#c7d3db;font-size:12px}.hit{fill:#47d16c}.tail{fill:#f0b84b}.fd{fill:#f2764a}.other{fill:#b18cff}.legacy{fill:#4da3ff}.legacyfail{fill:#c79bff}</style>
 <text x="30" y="42" class="title" font-size="24">KRAKEN PROBE PROGRESSION</text>
-<text x="30" y="63" class="muted" font-size="12">Probe attempts with probe metadata/result across development logs · updated 2026-12-23 19:25</text>
+<text x="30" y="63" class="muted" font-size="12">Probe attempts with probe metadata/result across development logs · updated 2026-12-23 19:34</text>
 <rect x="30" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="40" y="105" class="k">Probe attempts</text>
-<text x="40" y="131" class="v" font-size="24">1504</text>
+<text x="40" y="131" class="v" font-size="24">1505</text>
 <text x="40" y="149" class="s">has probe data</text>
 <rect x="220" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="230" y="105" class="k">Tail/FD resolved</text>
-<text x="230" y="131" class="v" font-size="24">968</text>
+<text x="230" y="131" class="v" font-size="24">969</text>
 <text x="230" y="149" class="s">hit + tail + FD + other</text>
 <rect x="410" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="420" y="105" class="k">All-time hits</text>
-<text x="420" y="131" class="v" font-size="21">175 (18.1%)</text>
+<text x="420" y="131" class="v" font-size="21">176 (18.2%)</text>
 <text x="420" y="149" class="s">of tail/FD resolved</text>
 <rect x="600" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="610" y="105" class="k">Tail misses</text>
@@ -29,8 +29,8 @@
 <text x="990" y="149" class="s">stopped before result</text>
 <rect x="1170" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="1180" y="105" class="k">Current revision</text>
-<text x="1180" y="131" class="v" font-size="15">r116 · 47.4% hit</text>
-<text x="1180" y="149" class="s">114 resolved / 119 attempts</text>
+<text x="1180" y="131" class="v" font-size="15">r116 · 47.8% hit</text>
+<text x="1180" y="149" class="s">115 resolved / 120 attempts</text>
 <text x="30" y="184" font-size="15" font-weight="700">Attempt timeline by probe revision</text>
 <text x="1370" y="184" class="muted" font-size="11" text-anchor="end">wrapped grid · each cell = 1 attempt · hover for revision details</text>
 <rect x="30" y="194" width="1340" height="406" rx="8" fill="#121a20" stroke="#2b3a44"/>
@@ -163,7 +163,7 @@
 <rect x="900.9" y="511.0" width="271.3" height="20" fill="#18242c"><title>r115 probe757 — splitFree 1→0; lateSplit 1→0</title></rect>
 <rect x="1172.2" y="511.0" width="193.8" height="20" fill="#1b2831"><title>r116 probe757 — file → payload.probe757.js; smart appcache fd detection/close added</title></rect>
 <rect x="74.0" y="534.0" width="1292.0" height="20" fill="#1b2831"><title>r116 probe757 — file → payload.probe757.js; smart appcache fd detection/close added</title></rect>
-<rect x="74.0" y="557.0" width="51.7" height="20" fill="#1b2831"><title>r116 probe757 — file → payload.probe757.js; smart appcache fd detection/close added</title></rect>
+<rect x="74.0" y="557.0" width="64.6" height="20" fill="#1b2831"><title>r116 probe757 — file → payload.probe757.js; smart appcache fd detection/close added</title></rect>
 <line x1="1211.0" y1="303.0" x2="1211.0" y2="325.0" stroke="#7d93a2" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
 <line x1="1223.9" y1="303.0" x2="1223.9" y2="325.0" stroke="#7d93a2" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
 <line x1="1236.8" y1="303.0" x2="1236.8" y2="325.0" stroke="#7d93a2" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
@@ -1783,6 +1783,7 @@
 <rect x="87.72" y="557" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1502 P756 — Hit / success — hit</title></rect>
 <rect x="100.64" y="557" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1503 P756 — Hit / success — hit</title></rect>
 <rect x="113.56" y="557" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1504 P756 — Hit / success — hit</title></rect>
+<rect x="126.48" y="557" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1505 P756 — Hit / success — hit</title></rect>
 <text x="68" y="224" fill="#778a97" font-size="10" text-anchor="end">1–100</text>
 <text x="68" y="247" fill="#778a97" font-size="10" text-anchor="end">101–200</text>
 <text x="68" y="270" fill="#778a97" font-size="10" text-anchor="end">201–300</text>
@@ -1798,7 +1799,7 @@
 <text x="68" y="500" fill="#778a97" font-size="10" text-anchor="end">1201–1300</text>
 <text x="68" y="523" fill="#778a97" font-size="10" text-anchor="end">1301–1400</text>
 <text x="68" y="546" fill="#778a97" font-size="10" text-anchor="end">1401–1500</text>
-<text x="68" y="569" fill="#778a97" font-size="10" text-anchor="end">1501–1504</text>
+<text x="68" y="569" fill="#778a97" font-size="10" text-anchor="end">1501–1505</text>
 <text x="74" y="593" class="muted" font-size="10">attempt # left → right, then top → bottom · dashed lines mark probe changes</text>
 <rect x="30" y="609" width="10" height="10" rx="2" fill="#47d16c"/>
 <text x="45" y="618" class="muted" font-size="10">Hit / success</text>
@@ -1852,13 +1853,13 @@
 <text x="1240" y="824" class="hit" font-size="17" font-weight="700">11.7%</text>
 <text x="1310" y="824" class="muted" font-size="10">hit rate</text>
 <text x="48" y="862" class="lbl">P756 / probe757 + smart-close (current)</text>
-<text x="48" y="877" class="muted" font-size="10">119 attempts · 114 resolved · 5 aborted</text>
+<text x="48" y="877" class="muted" font-size="10">120 attempts · 115 resolved · 5 aborted</text>
 <rect x="460" y="850" width="760" height="22" rx="4" fill="#1b2831"/>
-<rect x="460.0" y="850" width="360.0" height="22" fill="#47d16c"><title>Hit / success: 54 (47.4%)</title></rect>
-<rect x="820.0" y="850" width="300.0" height="22" fill="#f0b84b"><title>Tail miss: 45 (39.5%)</title></rect>
-<rect x="1120.0" y="850" width="86.7" height="22" fill="#f2764a"><title>FD-table miss: 13 (11.4%)</title></rect>
-<rect x="1206.7" y="850" width="13.3" height="22" fill="#b18cff"><title>Other failure: 2 (1.8%)</title></rect>
-<text x="1240" y="866" class="hit" font-size="17" font-weight="700">47.4%</text>
+<rect x="460.0" y="850" width="363.5" height="22" fill="#47d16c"><title>Hit / success: 55 (47.8%)</title></rect>
+<rect x="823.5" y="850" width="297.4" height="22" fill="#f0b84b"><title>Tail miss: 45 (39.1%)</title></rect>
+<rect x="1120.9" y="850" width="85.9" height="22" fill="#f2764a"><title>FD-table miss: 13 (11.3%)</title></rect>
+<rect x="1206.8" y="850" width="13.2" height="22" fill="#b18cff"><title>Other failure: 2 (1.7%)</title></rect>
+<text x="1240" y="866" class="hit" font-size="17" font-weight="700">47.8%</text>
 <text x="1310" y="866" class="muted" font-size="10">hit rate</text>
 <text x="30" y="964" class="note">Current r116 · probe757 · rounds=192 pages=576 lateSplit=0 splitFree=0 drainBytes=0 drainWrites=0 maxTail=3 retryB=0 skipGrow=1 writev=1 earlyCleanup=1</text>
 <text x="30" y="984" class="muted" font-size="11">change: file → payload.probe757.js; smart appcache fd detection/close added</text>
