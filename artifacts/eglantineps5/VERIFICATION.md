@@ -11,15 +11,18 @@ Date: 2026-12-23. Retail PS5 `CFI-7119 B01X`, firmware **14.00**, Kraken
   `8b7c5121858b19c5142ac67639bf3e91e741370b99617caa2efd1bda77502f79`.
 - Patched ZIP `EglantinePS5-v1.000.004-14.00-libcfix.zip`:
   `119,987,492` B, SHA-256
-  `a309839e5ad8ae297e03fb7aa5309a4843fd937365cfd3e075768459bd5def7d`.
+  `146b30f1625c550d0ba2be5a5b7ae75f27a2e1b724c4f0d0f7a9ec3639b696fb`.
 - `PPSA98515/sce_module/libc.prx` upstream SHA-256
   `e6ff45d16adf687855cc3b33b0c8a4132b6504360b221e0a34c7e99fb3ba0036`
   → patched SHA-256
   `f8ef6543bed7bad256e10577e027d35ea2e059bb4a4d1bd90c9395115e298536`
   (Kraken canonical-NID hash repair; same bytes as
   `artifacts/retroarch/libc.prx`).
-- All other file payloads are upstream unchanged; `PPSA98515/eboot.bin` SHA-256
-  `73025aa3938108ed6ddc3cb8c8f3b560ad3da3eb439db779020c08607b84b922`.
+- `PPSA98515/eboot.bin` is also patched for the Kraken update lock:
+  FSELF offset `0x296470` changed `55` → `c3` (`UpdateNotice::Start` returns
+  immediately, so no update check/offer); SHA-256
+  `89fadb378efb50a71f0fbbf2272b498b0126a0da8c9ff9c2e0f0bc590c5d9a37`.
+  All other file payloads are upstream unchanged.
 - ZIP entries are stored `0777`.
 
 ## Deployment

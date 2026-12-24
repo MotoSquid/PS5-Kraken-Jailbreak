@@ -280,8 +280,15 @@ Kraken hero banner, and a searchable deck with list/grid views and four tabs:
   download/install progress bar. **Remove** calls `POST /packages/remove` to
   delete the package from `/data/homebrew/` so ShadowMountPlus stops
   re-registering it on its next scan (if a stale tile remains on Home, delete it
-  once or restart HEN). Large archives (RetroArch is 1.44 GB / ~2.4 GB
+  once or restart HEN). Large archives (RetroArch is ~1.56 GB / ~2.4 GB
   unpacked) can take a few minutes.
+  **Update lock:** Kraken-pinned package builds disable in-app update
+  prompts/options (ProsperoStore, RecompStore, EglantinePS5, Orbit Store,
+  RetroArch's Online Updater; Mariachii has no self-updater). Update a port
+  with **Reinstall** in the Payload Deck after it has been tested. The test
+  console keeps the original upstream packages so upstream updates remain
+  visible; staged Kraken packages and re-enable notes live in the FORGE
+  workspace directory `Research/PS5-Kraken-Packages/`.
 - **SAVED** — verified copies stored on the console in `/data/inkjet/payloads/`
   with **Run** and **Delete** actions (`/payloads/saved*` endpoints).
 - **BOOKMARKS** — local browser bookmarks persisted with `localStorage`; the
@@ -564,9 +571,9 @@ retail **PS5 14.00** unless stated otherwise.
 
 - **What it is:** Orbit Store 1.9.7 service (`orbit-store.elf`) and native TV
   app image `PPSA99177.ffpkg` (218,824,704 B, SHA-256
-  `71424fb71b112912292aad7b5d230d9197258e421fa1bb2aa17b1051a020b4c1`,
+  `9fdc9a02d4ff038a8ac3256fc9af696963c4260d274bd2960971a0852fc195f7`,
   upstream native app 1.13.7). Patched service ELF SHA-256
-  `37fd4bb57816d7e92665aa9bf0c67a6639012332be44b05c4810e4ae4b54ee07`.
+  `912faac0dbefb7276798bcb19cf76156cf669e6cb113e4b49d3c32d977d96580`.
 - **What we did to make it work:**
   - added a **PS5 14.00 branch** to the embedded Payload SDK runtime
     `__kernel_init` (previously accepted firmware only up to `0x13600000` and
@@ -579,6 +586,10 @@ retail **PS5 14.00** unless stated otherwise.
     hung Orbit before `main()`;
   - supplied shared global fakelib dependencies (below) so Orbit-extracted
     games don't crash on the system AMPR stub;
+  - redirected Orbit announcements to Kraken's `orbit.json`, replacing
+    "Orbit is now on PS4!" with **"Orbit is now on PS5!"**;
+  - disabled in-app Orbit service/TV-app update offers (`available=false`)
+    so update controls are hidden until Kraken republishes a tested build;
   - deployed `orbit-store.elf` as HEN autostart payload and
     `PPSA99177.ffpkg` under `/data/homebrew`.
 - **Verified:** service reaches TCP `34177` (`/api/v1/system` 200, version
@@ -635,14 +646,18 @@ retail **PS5 14.00** unless stated otherwise.
 
 - **What it is:** **optional** folder build; release asset
   [`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
-  (`1,549,823,020` B, SHA-256
-  `224559828611288fdbadd677cf0a751e753aceebe72dc18436a3c993f3c96359`).
+  (`1,560,043,458` B, SHA-256
+  `3ca290cfcf4a0344cafe525b2b489a427ad2c84b3fe99312734543855e24b1c9`).
 - **What we did to make it work:**
   - `libc.prx` canonical-NID SysV hash repair (`e6ff45d1…` → `f8ef6543…`),
     all 2,566 exports/102 imports resolved; `eboot.bin` and all other files are
     upstream unchanged;
   - added `config/frontend.cfg` (`frontend_start = "retroarch"`) and
     `/data/homebrew/dev.conf` for Lapy;
+  - hid RetroArch's Online Updater/core updater in the seed `retroarch.cfg`
+    (`menu_show_online_updater`, `menu_show_core_updater`,
+    `menu_show_legacy_thumbnail_updater` = `"false"`) so updates flow through
+    the Payload Deck;
   - paired with the P3 `SYS_mprotect` widening hook so libretro cores load;
     ShadowMountPlus mounts `/data/homebrew/PPSA99169` on demand — no manual
     `mount-retro.elf` needed (`mount-retro.elf` remains a fallback);
@@ -694,7 +709,12 @@ retail **PS5 14.00** unless stated otherwise.
   emulators); the all-homebrew counterpart to Orbit Store.
 - **What we did to make it work:**
   - replaced `PPSA99000/sce_module/libc.prx` (`e6ff45d1…`) with Kraken's
-    canonical-NID fixed libc (`f8ef6543…`); all other files upstream;
+    canonical-NID fixed libc (`f8ef6543…`);
+  - rebuilt `PPSA99000/eboot.bin` from upstream `10eeb0d` with the Kraken
+    update lock: no in-app ProsperoStore self-update check/offer, no
+    "Check for a newer ProsperoStore" settings row, and no catalog update
+    offers for the Kraken-ported title IDs (`PPSA99000`, `PPSA92000`,
+    `PPSA99169`, `PPSA98515`, `PPSA99021`, `PPSA99177`);
   - deployed `/data/homebrew/PPSA99000` with `0777` modes and registered via
     ShadowMountPlus 1.7beta13;
   - documented required AniketosHEN app-jailbreak allowlist: add `PPSA99000`
@@ -703,8 +723,8 @@ retail **PS5 14.00** unless stated otherwise.
     `/data` denies `opendir`, and ProsperoStore hangs before its first frame
     waiting for elevation (debug trace captured).
 - **Release asset:** [`PPSA99000-01.000.123-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99000-01.000.123-14.00-libcfix.zip)
-  (`32,449,258` B, SHA-256
-  `08693350f30c9ef3bc8f52e70029e5ffb62685ddbbec84349ce8348d9500016f`;
+  (`32,494,604` B, SHA-256
+  `d55a21617d5bdddabf048e55375736c1c3a0eaeac1dd44502850d019d5f5e6e5`;
   checksum file in `artifacts/prospero-store/`).
 - **Verified:** retail 14.00 from Home tile: 315-app signed catalog online and
   icons loaded; installed ChihiroStation (`PPSA98662`, 27 MB) and launched it
@@ -733,12 +753,16 @@ retail **PS5 14.00** unless stated otherwise.
     making Open/copier fail; rebuilt launcher starts, writes status and opens
     an app via system launch;
   - appended `PPSA99000,PPSA92000` to the HEN app-jailbreak allowlist and
-    deployed `/data/homebrew/PPSA92000` with `0777` modes.
+    deployed `/data/homebrew/PPSA92000` with `0777` modes;
+  - patched `PPSA92000/eboot.bin` with the Kraken update lock so the store's
+    own release check always yields no self-update offer; rebuilt the full
+    `RecompStore-Installer-14.00.elf` with the update-locked ZIP embedded;
+    `Settings > Check for Updates` still refreshes apps/catalog.
 - **Release assets:**
   [`PPSA92000-04.000.000-14.00-libcfix-payloads.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip)
-  (`25,740,203` B, SHA-256 `a0259a8bf32c3a8d05b5c2cc7afcca584f89dc0b160fb00ccc4c45c4a73f18b7`),
+  (`25,740,203` B, SHA-256 `5be13f974e0c1fe8461828a545627b181cd480fd148c3d97444dc6f6451a7a0b`),
   [`RecompStore-Installer-14.00.elf`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/RecompStore-Installer-14.00.elf)
-  (`26,796,232` B, SHA-256 `b5c9dc21ea4c4d3c520d765f71fe35e68fe06cc663389270c9895b04b6d27e41`),
+  (`26,796,232` B, SHA-256 `f02bd11fe1df7ce0954c082bc4657167369c2500f044d172d268081c109759d6`),
   and individual rebuilt payloads under `artifacts/recomp-store/payloads/`.
   Checksum files are in `artifacts/recomp-store/`.
 - **Verified:** launched to first-run checks all green; catalog browsed;
@@ -757,14 +781,15 @@ retail **PS5 14.00** unless stated otherwise.
 
 - **What it is:** unofficial PS5 port of Eglantine/Eden (`PPSA98515`),
   Switch 2/1-capable emulator (`EglantinePS5-v1.000.004-14.00-libcfix.zip`,
-  `119,987,492` B, SHA-256 `a309839e…`; GPL-3.0-or-later). Unencrypted `.nup`
+  `119,987,492` B, SHA-256 `146b30f1…`; GPL-3.0-or-later). Unencrypted `.nup`
   files and extracted folders run without keys/firmware; encrypted `.nsp`/`.xci`
   need your own keys and extracted firmware NCAs. No games/keys/firmware are
   bundled.
 - **What we did to make it work:**
   - replaced `PPSA98515/sce_module/libc.prx` (`e6ff45d1…`) with Kraken's
-    canonical-NID fixed libc (`f8ef6543…`); all other files are upstream, and
-    ZIP entries are stored `0777`;
+    canonical-NID fixed libc (`f8ef6543…`);
+  - patched `PPSA98515/eboot.bin` (`UpdateNotice::Start` → immediate `ret`)
+    to disable the in-app update check/offer; ZIP entries are stored `0777`;
   - deployed `/data/homebrew/PPSA98515` with `0777` modes, added `PPSA98515`
     to the AniketosHEN `[app_jailbreak] exact_title_ids` allowlist, and used
     ShadowMountPlus 1.7beta13 + TCP `9021` loader.
@@ -790,8 +815,9 @@ retail **PS5 14.00** unless stated otherwise.
   files; games go in `/data/mariachii/roms/` (or USB `mariachii/roms/`).
 - **What we did to make it work:**
   - replaced `PPSA99021/sce_module/libc.prx` (`e6ff45d1…`) with the same fixed
-    libc (`f8ef6543…`); all other files are upstream, and ZIP entries are
-    stored `0777`;
+    libc (`f8ef6543…`); Mariachii has no in-app self-updater, so no eboot
+    update-lock patch was needed; all other files are upstream and ZIP entries
+    are stored `0777`;
   - added `PPSA99021` to the HEN app-jailbreak allowlist and documented the
     `/data/homebrew/PPSA99021` + `/data/mariachii/` setup.
 - **Release asset:** [`Mariachii-01.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/Mariachii-01.000.004-14.00-libcfix.zip)
@@ -872,7 +898,7 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 | Orbit browser page shows “Can’t use this feature” | Automatic PS5 system browser toast on the Vikingfile provider page; not an Orbit failure. Leave the page open and wait — Orbit still captures the download link. AkiraBox did not show it |
 | Orbit download fails with “provider temporarily unavailable” | Vikingfile S3 rate limit (`SlowDown` HTTP 503). Use `downloadConnections=1`, `concurrentDownloads=1`, `downloadRetries=10` and resume/retry; check host network too |
 | RetroArch core loading fails with `EACCES`/errno 13 | Make sure the **P3 kstuff** artifact is the current one (`86ef057d…`) with the no-TF `SYS_mprotect` hook and is actually loaded on this boot; reload HEN |
-| Extracted game fails `CE-107750-0` | Extraction modes were not `0777`. Use patched Orbit service `37fd4bb5…` or `chmod -R 777` the game folder; check under `/data/homebrew` |
+| Extracted game fails `CE-107750-0` | Extraction modes were not `0777`. Use patched Orbit service `912faac0…` or `chmod -R 777` the game folder; check under `/data/homebrew` |
 | Unity game crashes with `CE-108264-1` / `0xa0020318` | Check `/data/shadowmount/fakelib` and `/data/shadowmount/emus` contain the global fakelib files (`0777`) and SMP is the patched 14.00 build; retry launch |
 | Safe Mode after power-cycle / only Reset available | **Known risk — the reinstall deletes all user data, but the console is not dead.** Follow [PS5 14.00 crash recovery](docs/RECOVERY.md): download the official **14.00 Recovery PUP**, put it at `PS5/UPDATE/PS5UPDATE.PUP` on a FAT32/exFAT USB drive, boot Safe Mode, and select **Reset PS5 (Reinstall System Software)**. The console returns to clean stock 14.00. Try Sony’s non-destructive recovery first if options are available (Clear Cache, Rebuild Database, Repair Console Storage); capture any error code/photo and report it in an issue |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |

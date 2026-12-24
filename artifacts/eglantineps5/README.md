@@ -10,20 +10,24 @@ This package contains no game files, keys, firmware, or BIOS.
 
 - **Release asset:** [`EglantinePS5-v1.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/EglantinePS5-v1.000.004-14.00-libcfix.zip)
 - **Size:** `119,987,492` bytes
-- **SHA-256:** `a309839e5ad8ae297e03fb7aa5309a4843fd937365cfd3e075768459bd5def7d`
+- **SHA-256:** `146b30f1625c550d0ba2be5a5b7ae75f27a2e1b724c4f0d0f7a9ec3639b696fb`
   (also in `EglantinePS5-v1.000.004-14.00-libcfix.zip.sha256`)
 - **Upstream:** [`heydemoura/EglantinePS5`](https://github.com/heydemoura/EglantinePS5)
   release `v1.000.004` (prerelease, 2026-11-24)
 - Upstream release ZIP: `EglantinePS5-v1.000.004.zip` — `38,940,373` bytes,
   SHA-256 `8b7c5121858b19c5142ac67639bf3e91e741370b99617caa2efd1bda77502f79`
-- **Only file changed:** `PPSA98515/sce_module/libc.prx` replaced with Kraken's
-  canonical-NID-hash-fixed clean-room libc
-  (`e6ff45d16adf687855cc3b33b0c8a4132b6504360b221e0a34c7e99fb3ba0036` →
-  `f8ef6543bed7bad256e10577e027d35ea2e059bb4a4d1bd90c9395115e298536`,
-  same bytes as `artifacts/retroarch/libc.prx`). Every other file is upstream
-  unchanged, including `eboot.bin` (`83,113,982` B, SHA-256
-  `73025aa3938108ed6ddc3cb8c8f3b560ad3da3eb439db779020c08607b84b922`).
-  ZIP entries are stored with `0777` modes for folder deployment.
+- **Changed files:**
+  - `PPSA98515/sce_module/libc.prx` replaced with Kraken's
+    canonical-NID-hash-fixed clean-room libc
+    (`e6ff45d16adf687855cc3b33b0c8a4132b6504360b221e0a34c7e99fb3ba0036` →
+    `f8ef6543bed7bad256e10577e027d35ea2e059bb4a4d1bd90c9395115e298536`,
+    same bytes as `artifacts/retroarch/libc.prx`).
+  - `PPSA98515/eboot.bin` (`83,113,982` B, SHA-256
+    `89fadb378efb50a71f0fbbf2272b498b0126a0da8c9ff9c2e0f0bc590c5d9a37`)
+    patched at FSELF offset `0x296470` (`55` → `c3` at the
+    `UpdateNotice::Start` entry) to disable the in-app update check/offer for
+    the Kraken-pinned build. All other files are upstream unchanged; ZIP
+    entries are stored `0777`.
 
 ## What it is
 
@@ -110,9 +114,11 @@ Tested on retail PS5 `CFI-7119 B01X`, firmware **14.00**, with Kraken `probe757`
   were 19.0.1; keys/firmware are **not** bundled here.
 - Not every Switch 1 dump was tested (for example Pokémon Legends: Arceus
   remained untested).
-- The packaged `self-updater.elf` updates from the upstream release channel;
-  if an upstream update replaces `sce_module/libc.prx`, re-apply the Kraken
-  libc fix or use this release asset.
+- The packaged `self-updater.elf` remains, but the update check is disabled
+  in this Kraken build. Use **Payload Deck → Reinstall** to move to a tested
+  release. To re-enable in-app updates later, restore the `0x55` byte at
+  FSELF offset `0x296470` in `PPSA98515/eboot.bin` (and re-apply Kraken
+  patches if an upstream update replaces `libc.prx`).
 - No Sony or Nintendo files are bundled; use only dumps you own.
 
 ## Credits

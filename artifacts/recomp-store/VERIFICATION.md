@@ -8,10 +8,14 @@ AniketosHEN 2.1 + ShadowMountPlus 1.7beta13 + payload loader TCP 9021.
 
 - Patched folder ZIP `PPSA92000-04.000.000-14.00-libcfix-payloads.zip`
   `25,740,203` B, SHA-256
-  `a0259a8bf32c3a8d05b5c2cc7afcca584f89dc0b160fb00ccc4c45c4a73f18b7`.
+  `5be13f974e0c1fe8461828a545627b181cd480fd148c3d97444dc6f6451a7a0b`.
 - Full installer `RecompStore-Installer-14.00.elf` `26,796,232` B, SHA-256
-  `b5c9dc21ea4c4d3c520d765f71fe35e68fe06cc663389270c9895b04b6d27e41`
+  `f02bd11fe1df7ce0954c082bc4657167369c2500f044d172d268081c109759d6`
   (built with patched ZIP embedded; not separately executed on console).
+- Update lock: `PPSA92000/eboot.bin` patched at FSELF offset `0x1c4356`
+  (`74 41` → `eb 41`); new eboot SHA-256
+  `ad1ea5af58eb75886ecf240d3593d0297c3c6aa2a7664eecad05b9b8358e93b7`.
+  `RecompStore-Installer-14.00.elf` rebuilt with the update-locked ZIP embedded.
 - Rebuilt payloads:
   - launcher `0c6682ce…` (129,168 B)
   - copier `38eff3e9…` (1,083,480 B)

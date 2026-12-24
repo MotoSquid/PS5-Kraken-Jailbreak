@@ -1,0 +1,36 @@
+{
+  "announcements": [
+    {
+      "id": "orbit-sunset-2026-12-01",
+      "title": "Orbit is winding down, but it keeps working",
+      "message": "After a long run, Orbit is stepping back: this is the last update. Everything you have installed keeps working, and the catalogue, downloads and support pages stay online. There just won't be new games, features or fixes from here on. Thank you for being part of it. ❤️"
+    },
+    {
+      "id": "orbitnet-coming-soon-2026-11-16",
+      "title": "OrbitNet is coming soon: online multiplayer for jailbroken PS5s",
+      "message": "From the developer of Orbit. getorbitnet.com",
+      "endsAt": "2026-12-01T00:00:00Z",
+      "minVersion": "1.8.4"
+    },
+    {
+      "id": "orbit-ps5-launch-kraken",
+      "title": "🎉 Orbit is now on PS5!",
+      "message": "Orbit Store is running on your PS5 with downloads, setup and library tools ready on the console.",
+      "minVersion": "1.8.4"
+    },
+    {
+      "id": "crypto-support-2026-11-04",
+      "title": "You can now support Orbit with crypto",
+      "message": "If you’d like to help with development costs, you can now contribute via crypto. It’s entirely optional, and Orbit stays free. Open Support Orbit in Settings to view the options.",
+      "endsAt": "2026-11-18T00:00:00Z",
+      "minVersion": "1.8.5"
+    },
+    {
+      "id": "catalogue-2200-games-2026-11-03",
+      "title": "Orbit reaches 2,200 games and 5,100 download options!",
+      "message": "Plus 628 DLCs and add-ons with 630 options. Refresh the catalogue in Settings to see the latest additions.",
+      "endsAt": "2026-11-17T00:00:00Z",
+      "minVersion": "1.8.4"
+    }
+  ]
+}

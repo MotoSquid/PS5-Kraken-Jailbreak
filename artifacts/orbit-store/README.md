@@ -6,12 +6,14 @@ folder games/images are created with `0777` permissions.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|
-| `orbit-store.elf` (patched service) | 60,174,944 | `37fd4bb57816d7e92665aa9bf0c67a6639012332be44b05c4810e4ae4b54ee07` |
-| `PPSA99177.ffpkg` (native TV app image) | 218,824,704 | `71424fb71b112912292aad7b5d230d9197258e421fa1bb2aa17b1051a020b4c1` |
+| `orbit-store.elf` (patched service) | 60,174,944 | `912faac0dbefb7276798bcb19cf76156cf669e6cb113e4b49d3c32d977d96580` |
+| `PPSA99177.ffpkg` (native TV app image) | 218,824,704 | `9fdc9a02d4ff038a8ac3256fc9af696963c4260d274bd2960971a0852fc195f7` |
 
 Upstream service `orbit_store.elf` (unpatched) SHA-256:
 `4e62fd3f7ab9f81686b22d0f641048ea8a044206fa6a00dc1c87ad7a2ad97f99`.
-`PPSA99177.ffpkg` is unmodified upstream Orbit Store 1.9.7 (native app 1.13.7).
+`PPSA99177.ffpkg` is upstream Orbit Store 1.9.7 (native app 1.13.7) with the
+same Kraken-patched service ELF embedded at `/PPSA99177/orbit/orbit_store.elf`;
+both copies carry the 14.00 runtime/0777 patches and the Kraken update lock.
 Both `orbit-store.elf` and `PPSA99177.ffpkg` are published as release assets
 with `.sha256` files; this repo includes the patch scripts, stubs, checksums,
 README and global fakelib copies.
@@ -80,6 +82,24 @@ README and global fakelib copies.
    `concurrentDownloads=1`, `downloadRetries=10` to avoid Vikingfile S3
    `SlowDown` 503 bursts. These are Orbit app settings, not baked into the ELF.
 
+5. **Kraken update lock + PS5 announcement**
+   ([`patch_orbit_store_kraken_updates.py`](patch_orbit_store_kraken_updates.py)):
+   - both copies of the announcement feed URL are redirected from upstream
+     `announcements.json` to
+     `https://raw.githubusercontent.com/MotoSquid/PS5-Kraken-Jailbreak/main/orbit.json`
+     (root `orbit.json`), which replaces the upstream "Orbit is now on PS4!"
+     notice with **"🎉 Orbit is now on PS5!"** and a PS5/Kraken message;
+   - `updates_status` (`0x73cca`) and `tvapp_status` (`0x71015`) force the
+     JSON `available` field to `false` (`41 0f 44 d6` → `44 89 f2 90`), so the
+     native TV app and browser settings hide their Update Orbit / TV app /
+     download-service update controls. Tested builds move through **Payload
+     Deck → Reinstall** instead of upstream self-updates.
+   - The two byte patches are applied to `orbit-store.elf` and to the embedded
+     service inside `PPSA99177.ffpkg` (image service shift `0x48000`). To
+     re-enable upstream updates later, restore the original 4 bytes at those
+     offsets and the upstream announcement URL in a copy built from the
+     unmodified Orbit source bundle, then retest on the console.
+
 ## Install on Kraken 14.00
 
 1. Load the patched service as a HEN payload named `orbit-store.elf` and
@@ -115,7 +135,10 @@ README and global fakelib copies.
 - Extraction test (`unpack`) produced `0777` (`511`) for all files and
   directories; Alisa (`PPSA14735`), Ascendshaft (`PPSA12408`) and Everlune
   (`PPSA20274`) downloaded, extracted, were registered by SMP and launched.
-- Unmodified app image hash matches upstream Orbit Store 1.9.7.
+- App image bundle carries the Kraken-patched service and update lock; the
+  update-lock/PS5-announcement build is prepared from the verified 1.9.7
+  source/binary and awaits console re-check (the test console keeps the
+  original update-enabled package to observe upstream releases).
 
 ## Notes and caveats
 

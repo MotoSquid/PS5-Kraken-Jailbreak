@@ -109,16 +109,18 @@ a clear folder to run.
 
 - Upstream: [`saawant12/orbit-store-ps5`](https://github.com/saawant12/orbit-store-ps5)
   v1.9.7 (`orbit_store.elf` SHA-256 `4e62fd3f…`, native TV app image
-  `PPSA99177.ffpkg` 218,824,704 bytes SHA-256 `71424fb7…`, native app 1.13.7).
+  `PPSA99177.ffpkg` 218,824,704 bytes SHA-256 `9fdc9a02…`, native app 1.13.7).
 - `orbit-store.elf` release asset (patched service) — 60,174,944 bytes,
-  SHA-256 `37fd4bb57816d7e92665aa9bf0c67a6639012332be44b05c4810e4ae4b54ee07`.
+  SHA-256 `912faac0dbefb7276798bcb19cf76156cf669e6cb113e4b49d3c32d977d96580`.
 - Patches: 14.00 `__kernel_init` stub at VA `0x6f2a00` (accepts `0x14000000`
-  and installs 14.00 kernel offsets) and extractor/copy mode immediates changed
-  to `0777` (10 sites in `extract.c`/`files.c`); no early `umask(0)` (HEN
-  payloads already run umask `0000`). Patch scripts and stubs are in
+  and installs 14.00 kernel offsets), extractor/copy mode immediates changed
+  to `0777` (10 sites in `extract.c`/`files.c`), and Kraken update lock
+  (`announcements` URL -> Kraken `orbit.json` with "Orbit is now on PS5!";
+  `updates_status`/`tvapp_status` `available=false`); no early `umask(0)`
+  (HEN payloads already run umask `0000`). Patch scripts and stubs are in
   `artifacts/orbit-store/`.
-- App image `PPSA99177.ffpkg` is unmodified upstream; release asset, checksum
-  in `artifacts/orbit-store/PPSA99177.ffpkg.sha256`.
+- App image `PPSA99177.ffpkg` carries the same patched service copy; release
+  asset, checksum in `artifacts/orbit-store/PPSA99177.ffpkg.sha256`.
 - Companion global fakelib: ampr_emu 0.4.2.1, pgo_stub 0.6 and dlc_emu 0.3
   nolog under `/data/shadowmount/fakelib` and latest emulator overrides under
   `/data/shadowmount/emus`; copies and hashes in
@@ -130,13 +132,14 @@ a clear folder to run.
 ## RetroArch PS5 v4.7.0-beta-4 folder build (optional)
 
 - Release asset: `PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip` —
-  `1,549,823,020` bytes, SHA-256
-  `224559828611288fdbadd677cf0a751e753aceebe72dc18436a3c993f3c96359`.
+  `1,560,043,458` bytes, SHA-256
+  `3ca290cfcf4a0344cafe525b2b489a427ad2c84b3fe99312734543855e24b1c9`.
 - **Not source-rebuilt:** upstream `mihawk-99/PS5_RetroArch` v4.7.0-beta-4
   folder release (`PS5_RetroArch-v4.7.0-beta-4.zip`, SHA-256
   `31510fb32b1e0b2b3c41d1232f5730ec9d8e4c248c7d6b5a63adddd5f880a455`), with
   `sce_module/libc.prx` replaced by our canonical-NID-hash repair
-  (`e6ff45d1…` → `f8ef6543…`), plus `config/frontend.cfg` and root `dev.conf`.
+  (`e6ff45d1…` → `f8ef6543…`), plus `config/frontend.cfg`, root `dev.conf`, and
+  seed `retroarch.cfg` keys hiding the Online Updater/core updater.
   `eboot.bin` is unchanged (`22e1814e…`).
 - Verified on retail 14.00 with P3 kstuff + AniketosHEN 2.1: Vulkan/RADV XMB
   at 3840x2160, ~119–125 fps, WebUI port 6769 and Lapy elevation; no bundled
@@ -174,9 +177,10 @@ a clear folder to run.
   `v1.000.123` (commit `10eeb0d6be37518d2f1e9386ffb3cdd4e7adae9f`, GPL-3.0),
   release `PPSA99000.zip` SHA-256 `a7e5818e…`.
 - Patched release asset `PPSA99000-01.000.123-14.00-libcfix.zip`
-  — `32,449,258` bytes, SHA-256 `08693350…`; only
-  `PPSA99000/sce_module/libc.prx` changed (`e6ff45d1…` -> `f8ef6543…`)
-  and ZIP entries stored `0777`; checksum in `artifacts/prospero-store/`.
+  — `32,494,604` bytes, SHA-256 `d55a2161…`; `PPSA99000/sce_module/libc.prx`
+  changed (`e6ff45d1…` -> `f8ef6543…`) and `eboot.bin` rebuilt with the Kraken
+  update lock (no self-update prompt/row; Kraken-ported IDs suppressed) and
+  ZIP entries stored `0777`; checksum in `artifacts/prospero-store/`.
 - Requires ShadowMountPlus + 9021 loader + AniketosHEN
   `[app_jailbreak] exact_title_ids` containing `PPSA99000` (and
   `PPSA92000`); verified on retail 14.00: HEN elevation succeeds
@@ -193,12 +197,14 @@ a clear folder to run.
   GPL-3.0-or-later), release `PPSA92000.zip` SHA-256 `e972a974…`.
 - Patched release assets (v1.1.0):
   `PPSA92000-04.000.000-14.00-libcfix-payloads.zip` (`25,740,203` B, SHA-256
-  `a0259a8b…`), `RecompStore-Installer-14.00.elf` (`26,796,232` B, SHA-256
-  `b5c9dc21…`), and rebuilt payloads under `artifacts/recomp-store/payloads/`;
+  `5be13f97…`), `RecompStore-Installer-14.00.elf` (`26,796,232` B, SHA-256
+  `f02bd11f…`), and rebuilt payloads under `artifacts/recomp-store/payloads/`;
   checksums in `artifacts/recomp-store/`.
 - Changes: fixed `libc.prx`; rebuilt launcher/copier/receiver/installer with
   upstream ps5-payload-sdk to fix 14.00 startup failure seen in upstream
-  Mihawk-fork payloads; HEN allowlist entry `PPSA92000`.
+  Mihawk-fork payloads; patched `eboot.bin` with the Kraken update lock
+  (store self-update yields no offer) and rebuilt the full installer with the
+  update-locked ZIP; HEN allowlist entry `PPSA92000`.
 - Verified on retail 14.00: UI first-run checks green, catalog/network,
   installed Prospero Themes (`PPSA90210`, 9.3 MB) and PKG Folderizer
   (`PPSA99180`, 60 MB, 209 files) via rebuilt copier fast path; normal
@@ -213,10 +219,10 @@ a clear folder to run.
   `EglantinePS5-v1.000.004.zip` `38,940,373` B, SHA-256 `8b7c5121…`.
 - Patched release asset `EglantinePS5-v1.000.004-14.00-libcfix.zip`
   — `119,987,492` bytes, SHA-256
-  `a309839e5ad8ae297e03fb7aa5309a4843fd937365cfd3e075768459bd5def7d`;
-  only `PPSA98515/sce_module/libc.prx` changed (`e6ff45d1…` -> `f8ef6543…`),
-  `eboot.bin` unchanged, ZIP entries stored `0777`; checksum in
-  `artifacts/eglantineps5/`.
+  `146b30f1625c550d0ba2be5a5b7ae75f27a2e1b724c4f0d0f7a9ec3639b696fb`;
+  `PPSA98515/sce_module/libc.prx` changed (`e6ff45d1…` -> `f8ef6543…`),
+  `eboot.bin` patched to disable `UpdateNotice::Start` (in-app update check),
+  ZIP entries stored `0777`; checksum in `artifacts/eglantineps5/`.
 - Requires ShadowMountPlus + TCP 9021 loader + AniketosHEN allowlist entry
   `PPSA98515`; verified on retail 14.00 with Zelda: Ocarina of Time
   `v131072` `.nup` and Metroid Dread `.xci` booting on Vulkan/RADV; 14.10

@@ -8,19 +8,27 @@ closest "Orbit Store, but for all PS5 homebrew" app.
 ## Artifact
 
 - **Release asset:** [`PPSA99000-01.000.123-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99000-01.000.123-14.00-libcfix.zip)
-- **Size:** `32,449,258` bytes
-- **SHA-256:** `08693350f30c9ef3bc8f52e70029e5ffb62685ddbbec84349ce8348d9500016f`
+- **Size:** `32,494,604` bytes
+- **SHA-256:** `d55a21617d5bdddabf048e55375736c1c3a0eaeac1dd44502850d019d5f5e6e5`
   (also in `PPSA99000-01.000.123-14.00-libcfix.zip.sha256`)
 - **Upstream:** [`darkxex/ProsperoStore`](https://github.com/darkxex/ProsperoStore)
   tag `v1.000.123`, commit `10eeb0d6be37518d2f1e9386ffb3cdd4e7adae9f`
   (release 2026-12-20)
 - Upstream release ZIP: `PPSA99000.zip` — `32,017,619` bytes, SHA-256
   `a7e5818ef1ef85cc540d8550c8091bb1a89038cccaa24c85b02ba739f9f1500c`
-- **Only file changed:** `PPSA99000/sce_module/libc.prx` replaced with Kraken's
-  canonical-NID-hash-fixed clean-room libc
-  (`e6ff45d1…` → `f8ef6543bed7bad256e10577e027d35ea2e059bb4a4d1bd90c9395115e298536`,
-  same bytes as `artifacts/retroarch/libc.prx`). Every other file is upstream.
-  ZIP entries are stored with `0777` modes for folder deployment.
+- **Changed files:**
+  - `PPSA99000/sce_module/libc.prx` replaced with Kraken's
+    canonical-NID-hash-fixed clean-room libc
+    (`e6ff45d1…` → `f8ef6543bed7bad256e10577e027d35ea2e059bb4a4d1bd90c9395115e298536`,
+    same bytes as `artifacts/retroarch/libc.prx`).
+  - `PPSA99000/eboot.bin` (`33,103,197` B, SHA-256
+    `13583fcd704fc34e1f0918d386581987eee790930cf726789743fd26ac1bf9e7`)
+    rebuilt from upstream commit `10eeb0d` with the **Kraken update lock**:
+    the in-app ProsperoStore self-update check/offer is disabled, the
+    Settings "Check for a newer ProsperoStore" row is removed, and catalog
+    updates are suppressed for the Kraken-ported title IDs (`PPSA99000`,
+    `PPSA92000`, `PPSA99169`, `PPSA98515`, `PPSA99021`, `PPSA99177`). All
+    other files are upstream; ZIP entries are stored `0777`.
 
 ## Required Kraken / AniketosHEN configuration
 

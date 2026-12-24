@@ -5,14 +5,14 @@ Orbit Store. Install it only if you want the bundled RetroArch/libretro setup.
 
 **Release asset:** [`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
 
-- Size: `1,549,823,020` bytes
-- SHA-256: `224559828611288fdbadd677cf0a751e753aceebe72dc18436a3c993f3c96359`
+- Size: `1,560,043,458` bytes
+- SHA-256: `3ca290cfcf4a0344cafe525b2b489a427ad2c84b3fe99312734543855e24b1c9`
   (also in `PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip.sha256`)
 
 > **Terminology:** this is **not** rebuilt from RetroArch source. It is the
 > upstream PS5 RetroArch v4.7.0-beta-4 folder release with our `libc.prx`
-> canonical-NID-hash repair and deployment config added. `eboot.bin` is
-> unchanged from upstream.
+> canonical-NID-hash repair, deployment config added, and the Online Updater
+> hidden in the seed config. `eboot.bin` is unchanged from upstream.
 
 ## Provenance
 
@@ -25,10 +25,11 @@ Orbit Store. Install it only if you want the bundled RetroArch/libretro setup.
 | Repaired `sce_module/libc.prx` | `1,284,674` bytes, SHA-256 `f8ef6543bed7bad256e10577e027d35ea2e059bb4a4d1bd90c9395115e298536` |
 | Upstream libc bug | SysV `DT_HASH` was built from raw `NID#D#A` names; PS5 libkernel resolves canonical names like `bzQExy189ZI#libc#libc` (`NID#<library_name>#<module_name>`). |
 | Local repair | Rebuilt the libc SysV hash chains with canonical names at FSELF offset `0x10efb0 + 0x253a0`; verified all `2,566` exports and `102` imports resolve. Standalone copy: `artifacts/retroarch/libc.prx`. |
-| Added config | `PPSA99169/config/frontend.cfg` (`frontend_start = "retroarch"`, 29 bytes) and root-level `dev.conf` (Lapy: `DEV_SERVER=127.0.0.1` / `DEV_PORT=8080`, 35 bytes). |
+| Added config | `PPSA99169/config/frontend.cfg` (`frontend_start = "retroarch"`, 29 bytes), root-level `dev.conf` (Lapy: `DEV_SERVER=127.0.0.1` / `DEV_PORT=8080`, 35 bytes), and in the `PPSA99169/retroarch.cfg` seed: `menu_show_online_updater = "false"`, `menu_show_core_updater = "false"`, `menu_show_legacy_thumbnail_updater = "false"` (Kraken update lock; hide Online Updater/update options). |
 | Folder helper | `artifacts/retroarch/mount-retro.elf` (SHA-256 `b0b923e37ab124f8a5cbb9f6c4bf3136cb957cf929eb35b257bbbd969c2cc37c`), source in `mount-retro.c`. |
 
-`libc.prx` is the only modified executable in the archive. All other files
+`libc.prx` is the only modified executable in the archive. The other change
+is the `retroarch.cfg` seed config update-lock keys above; all other files
 (RetroArch, cores, WebUI, Lapy, assets, licences) are upstream v4.7.0-beta-4.
 
 ## Install on Kraken 14.00

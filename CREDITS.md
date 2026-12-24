@@ -72,7 +72,8 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 - **[saawant12 / Orbit Store](https://github.com/saawant12/orbit-store-ps5)** —
   Orbit Store 1.9.7 download service (`orbit_store.elf`) and native TV app
   image (`PPSA99177.ffpkg`), GPL-3.0-or-later. Kraken adds the PS5 14.00
-  service runtime branch and automatic `0777` extractor/copy permissions; see
+  service runtime branch, automatic `0777` extractor/copy permissions, the
+  "Orbit is now on PS5!" announcement feed, and an in-app update lock; see
   [`artifacts/orbit-store/README.md`](artifacts/orbit-store/README.md).
 - **[drakmor](https://github.com/drakmor)** —
   [`ampr_emu`](https://github.com/drakmor/ampr_emu) 0.4.2.1,
@@ -109,13 +110,15 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 - **[darkxex / ProsperoStore](https://github.com/darkxex/ProsperoStore)** —
   v1.000.123 all-homebrew catalog store (GPL-3.0), with BlackBearReloaded
   boilerplate/runtime shim and Lapy helper lineage. Kraken replaces the
-  shared clean-room `libc.prx` canonical hash and documents the AniketosHEN
-  app-jailbreak allowlist requirement; see
+  shared clean-room `libc.prx` canonical hash, disables in-app store/port
+  updates until tested, and documents the AniketosHEN app-jailbreak allowlist
+  requirement; see
   [`artifacts/prospero-store/README.md`](artifacts/prospero-store/README.md).
 - **[elripalda / RecompStore](https://github.com/elripalda/RecompStore)** —
   v4.0.0 recompiled-games/emulators/apps/tools store (GPL-3.0-or-later).
   Kraken fixes `libc.prx`, rebuilds its payloads with upstream ps5-payload-sdk
-  for 14.00 startup, and adds the HEN allowlist entries; see
+  for 14.00 startup, disables the store self-update offer, and adds the HEN
+  allowlist entries; see
   [`artifacts/recomp-store/README.md`](artifacts/recomp-store/README.md).
 
 ## Switch emulators (optional 14.00 packages)
