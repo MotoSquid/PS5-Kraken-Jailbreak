@@ -8,9 +8,36 @@
 
 **Kraken Jailbreak Chain · Web Launcher · AniketosHEN**
 
+![Firmware](https://img.shields.io/badge/firmware-14.00%20%E2%80%93%2014.10-blue)
+![Verified](https://img.shields.io/badge/verified-retail%2014.00-success)
+![Status](https://img.shields.io/badge/status-early%20alpha%2Fbeta-orange)
+![License](https://img.shields.io/badge/license-MIT-green)
+
 <img src="assets/inkjet-1-start.jpg" alt="Inkjet launcher ready screen" width="820">
 
 </div>
+
+---
+
+## Contents
+
+- [What is this?](#what-is-this)
+- [Payload Deck screenshots](#payload-deck-screenshots)
+- [Current Probe](#current-probe)
+- [What you need](#what-you-need)
+- [Quick start](#quick-start)
+- [How to send packages to the console](#how-to-send-packages-to-the-console)
+- [PACKAGES in this Kraken build](#packages-in-this-kraken-build)
+- [Retries are normal (known tail-miss limitation)](#retries-are-normal-known-tail-miss-limitation)
+- [F.A.Q.](#faq)
+- [Troubleshooting](#troubleshooting)
+- [Tester server (remote / public use)](#tester-server-remote--public-use)
+- [How it works (short version)](#how-it-works-short-version)
+- [Known limitations & alpha warning](#known-limitations--alpha-warning)
+- [Credits & research](#credits--research)
+- [License](#license)
+
+---
 
 ## What is this?
 
@@ -28,19 +55,23 @@ then press **Load HEN**:
 
 No terminal commands on the PS5, no Android app, and no YouTube video needed.
 
+### Package stack
+
 Kraken also gathers the tested package stack used on retail **PS5 14.00**:
 
-- **kstuff-ng no-TF P3** — sent automatically before HEN on Load HEN
-- **AniketosHEN 2.1** — 14.00 port with ShellUI watchdog
-- **ShadowMountPlus 1.7beta13** — 14.00 retail-kit fallback + on-demand app mounting
-- **Orbit Store 1.9.7** — 14.00 service patch + `0777` extractor fix
-- **Global fakelib** (`ampr_emu`, `pgo_stub`, `dlc_emu`) — shared folder-game dependencies
-- **RetroArch PS5 v4.7.0-beta-4** — optional folder build
-- **PS5 Payload Manager v0.6.6** — optional payload dashboard on TCP `8084`
-- **ProsperoStore v1.000.123** — optional 14.00 app store (fixed libc + HEN allowlist)
-- **RecompStore v4.0.0** — optional 14.00 app store (fixed libc + rebuilt payloads)
-- **EglantinePS5 v1.000.004** — optional Switch 2/1 emulator (fixed libc; verified with Zelda `.nup` + Metroid Dread `.xci`)
-- **Mariachii 01.000.004** — optional Switch 2 HLE emulator (fixed libc; no keys/firmware needed)
+| Package | Role |
+|---|---|
+| **kstuff-ng no-TF P3** | sent automatically before HEN on Load HEN |
+| **AniketosHEN 2.1** | 14.00 port with ShellUI watchdog |
+| **ShadowMountPlus 1.7beta13** | 14.00 retail-kit fallback + on-demand app mounting |
+| **Orbit Store 1.9.7** | 14.00 service patch + `0777` extractor fix |
+| **Global fakelib** (`ampr_emu`, `pgo_stub`, `dlc_emu`) | shared folder-game dependencies |
+| **RetroArch PS5 v4.7.0-beta-4** | optional folder build |
+| **PS5 Payload Manager v0.6.6** | optional payload dashboard on TCP `8084` |
+| **ProsperoStore v1.000.123** | optional 14.00 app store (fixed libc + HEN allowlist) |
+| **RecompStore v4.0.0** | optional 14.00 app store (fixed libc + rebuilt payloads) |
+| **EglantinePS5 v1.000.004** | optional Switch 2/1 emulator (fixed libc; verified with Zelda `.nup` + Metroid Dread `.xci`) |
+| **Mariachii 01.000.004** | optional Switch 2 HLE emulator (fixed libc; no keys/firmware needed) |
 
 Everything above is documented and downloadable from this repo/releases. See
 [**PACKAGES**](#packages-in-this-kraken-build) for what each piece does, what we
@@ -59,8 +90,6 @@ for installation.
 > [**PS5 14.00 crash recovery — what to do**](docs/RECOVERY.md) to reinstall the
 > official 14.00 Recovery PUP from USB and return to clean stock 14.00. The
 > reinstall erases all user data.
-
----
 
 <details>
 <summary><strong>Proof on a retail PS5 14.00</strong> — screenshots of the live overlay and Toolbox</summary>
@@ -114,6 +143,19 @@ The current probe is `probe757` with smart appcache fd detection/close (`r116`),
 <p align="center">
   <img src="assets/probe-current-mobile.svg" alt="Current probe r116 — attempt timeline, hit rate and outcome mix" width="100%">
 </p>
+
+---
+
+## What you need
+
+| Requirement | Notes |
+|---|---|
+| PS5 on **14.00 or 14.10** | 14.10 is auto-detected and uses `probe1410` |
+| Computer on same LAN | Python 3 installed; standard library only |
+| Ability to change PS5 DNS | Settings → Network → Advanced Settings |
+| User's Guide access | The exploit entry point |
+
+No YouTube, no jailbreak USB, no developer kit.
 
 ---
 
@@ -789,19 +831,6 @@ separate and does not need the exploit rerun while TCP 9021 is alive.
 
 ---
 
-## What you need
-
-| Requirement | Notes |
-|---|---|
-| PS5 on **14.00 or 14.10** | 14.10 is auto-detected and uses `probe1410` |
-| Computer on same LAN | Python 3 installed; standard library only |
-| Ability to change PS5 DNS | Settings → Network → Advanced Settings |
-| User's Guide access | The exploit entry point |
-
-No YouTube, no jailbreak USB, no developer kit.
-
----
-
 ## F.A.Q.
 
 <details>
@@ -953,6 +982,8 @@ Deep research, exploit history and evidence live in the engine repo:
 </details>
 
 ---
+
+## Credits & research
 
 <details>
 <summary><strong>Credits &amp; research</strong></summary>
