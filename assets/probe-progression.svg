@@ -1,27 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1045" width="1400" height="1045" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1068" width="1400" height="1068" role="img">
 <rect width="100%" height="100%" fill="#10161b"/>
 <style>text{font-family:ui-monospace,'DejaVu Sans Mono',monospace;fill:#d7e2e8}.muted{fill:#8496a3}.title{fill:#7ee0ff;font-weight:700;letter-spacing:2px}.k{fill:#8496a3;font-size:12px}.v{fill:#ffffff;font-weight:700}.s{fill:#8496a3;font-size:11px}.lbl{font-size:12px}.note{fill:#c7d3db;font-size:12px}.hit{fill:#47d16c}.tail{fill:#f0b84b}.fd{fill:#f2764a}.other{fill:#b18cff}.legacy{fill:#4da3ff}.legacyfail{fill:#c79bff}</style>
 <text x="30" y="42" class="title" font-size="24">KRAKEN PROBE PROGRESSION</text>
-<text x="30" y="63" class="muted" font-size="12">Probe attempts with probe metadata/result across development logs · updated 2026-12-23 15:27</text>
+<text x="30" y="63" class="muted" font-size="12">Probe attempts with probe metadata/result across development logs · updated 2026-12-23 19:25</text>
 <rect x="30" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="40" y="105" class="k">Probe attempts</text>
-<text x="40" y="131" class="v" font-size="24">1491</text>
+<text x="40" y="131" class="v" font-size="24">1504</text>
 <text x="40" y="149" class="s">has probe data</text>
 <rect x="220" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="230" y="105" class="k">Tail/FD resolved</text>
-<text x="230" y="131" class="v" font-size="24">955</text>
+<text x="230" y="131" class="v" font-size="24">968</text>
 <text x="230" y="149" class="s">hit + tail + FD + other</text>
 <rect x="410" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="420" y="105" class="k">All-time hits</text>
-<text x="420" y="131" class="v" font-size="21">168 (17.6%)</text>
+<text x="420" y="131" class="v" font-size="21">175 (18.1%)</text>
 <text x="420" y="149" class="s">of tail/FD resolved</text>
 <rect x="600" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="610" y="105" class="k">Tail misses</text>
-<text x="610" y="131" class="v" font-size="21">606 (63.5%)</text>
+<text x="610" y="131" class="v" font-size="21">610 (63.0%)</text>
 <text x="610" y="149" class="s">of tail/FD resolved</text>
 <rect x="790" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="800" y="105" class="k">FD misses</text>
-<text x="800" y="131" class="v" font-size="21">164 (17.2%)</text>
+<text x="800" y="131" class="v" font-size="21">166 (17.1%)</text>
 <text x="800" y="149" class="s">of tail/FD resolved</text>
 <rect x="980" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="990" y="105" class="k">Aborted probes</text>
@@ -29,11 +29,11 @@
 <text x="990" y="149" class="s">stopped before result</text>
 <rect x="1170" y="84" width="180" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
 <text x="1180" y="105" class="k">Current revision</text>
-<text x="1180" y="131" class="v" font-size="15">r116 · 46.5% hit</text>
-<text x="1180" y="149" class="s">101 resolved / 106 attempts</text>
+<text x="1180" y="131" class="v" font-size="15">r116 · 47.4% hit</text>
+<text x="1180" y="149" class="s">114 resolved / 119 attempts</text>
 <text x="30" y="184" font-size="15" font-weight="700">Attempt timeline by probe revision</text>
 <text x="1370" y="184" class="muted" font-size="11" text-anchor="end">wrapped grid · each cell = 1 attempt · hover for revision details</text>
-<rect x="30" y="194" width="1340" height="383" rx="8" fill="#121a20" stroke="#2b3a44"/>
+<rect x="30" y="194" width="1340" height="406" rx="8" fill="#121a20" stroke="#2b3a44"/>
 <rect x="74.0" y="212.0" width="1292.0" height="20" fill="#18242c"><title>r1 early — diagnostic micro-probes (legacy VERDICT/result; not scored as hit/tail/FD)</title></rect>
 <rect x="74.0" y="235.0" width="1292.0" height="20" fill="#18242c"><title>r1 early — diagnostic micro-probes (legacy VERDICT/result; not scored as hit/tail/FD)</title></rect>
 <rect x="74.0" y="258.0" width="1292.0" height="20" fill="#18242c"><title>r1 early — diagnostic micro-probes (legacy VERDICT/result; not scored as hit/tail/FD)</title></rect>
@@ -162,7 +162,8 @@
 <rect x="138.6" y="511.0" width="762.3" height="20" fill="#1b2831"><title>r114 probe757 — pages 640→576; probe 640→576</title></rect>
 <rect x="900.9" y="511.0" width="271.3" height="20" fill="#18242c"><title>r115 probe757 — splitFree 1→0; lateSplit 1→0</title></rect>
 <rect x="1172.2" y="511.0" width="193.8" height="20" fill="#1b2831"><title>r116 probe757 — file → payload.probe757.js; smart appcache fd detection/close added</title></rect>
-<rect x="74.0" y="534.0" width="1175.7" height="20" fill="#1b2831"><title>r116 probe757 — file → payload.probe757.js; smart appcache fd detection/close added</title></rect>
+<rect x="74.0" y="534.0" width="1292.0" height="20" fill="#1b2831"><title>r116 probe757 — file → payload.probe757.js; smart appcache fd detection/close added</title></rect>
+<rect x="74.0" y="557.0" width="51.7" height="20" fill="#1b2831"><title>r116 probe757 — file → payload.probe757.js; smart appcache fd detection/close added</title></rect>
 <line x1="1211.0" y1="303.0" x2="1211.0" y2="325.0" stroke="#7d93a2" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
 <line x1="1223.9" y1="303.0" x2="1223.9" y2="325.0" stroke="#7d93a2" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
 <line x1="1236.8" y1="303.0" x2="1236.8" y2="325.0" stroke="#7d93a2" stroke-width="1" stroke-dasharray="2 2" opacity="0.8"/>
@@ -1769,6 +1770,19 @@
 <rect x="1211.76" y="534" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1489 P756 — Hit / success — hit</title></rect>
 <rect x="1224.68" y="534" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1490 P756 — Hit / success — hit</title></rect>
 <rect x="1237.60" y="534" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1491 P756 — Hit / success — hit</title></rect>
+<rect x="1250.52" y="534" width="11.32" height="16" rx="1.5" fill="#f0b84b"><title>#1492 P756 — Tail miss — tail page missed</title></rect>
+<rect x="1263.44" y="534" width="11.32" height="16" rx="1.5" fill="#f0b84b"><title>#1493 P756 — Tail miss — tail page missed</title></rect>
+<rect x="1276.36" y="534" width="11.32" height="16" rx="1.5" fill="#f2764a"><title>#1494 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="1289.28" y="534" width="11.32" height="16" rx="1.5" fill="#f0b84b"><title>#1495 P756 — Tail miss — tail page missed</title></rect>
+<rect x="1302.20" y="534" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1496 P756 — Hit / success — hit</title></rect>
+<rect x="1315.12" y="534" width="11.32" height="16" rx="1.5" fill="#f0b84b"><title>#1497 P756 — Tail miss — tail page missed</title></rect>
+<rect x="1328.04" y="534" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1498 P756 — Hit / success — hit</title></rect>
+<rect x="1340.96" y="534" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1499 P756 — Hit / success — hit</title></rect>
+<rect x="1353.88" y="534" width="11.32" height="16" rx="1.5" fill="#f2764a"><title>#1500 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="74.80" y="557" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1501 P756 — Hit / success — hit</title></rect>
+<rect x="87.72" y="557" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1502 P756 — Hit / success — hit</title></rect>
+<rect x="100.64" y="557" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1503 P756 — Hit / success — hit</title></rect>
+<rect x="113.56" y="557" width="11.32" height="16" rx="1.5" fill="#47d16c"><title>#1504 P756 — Hit / success — hit</title></rect>
 <text x="68" y="224" fill="#778a97" font-size="10" text-anchor="end">1–100</text>
 <text x="68" y="247" fill="#778a97" font-size="10" text-anchor="end">101–200</text>
 <text x="68" y="270" fill="#778a97" font-size="10" text-anchor="end">201–300</text>
@@ -1783,71 +1797,72 @@
 <text x="68" y="477" fill="#778a97" font-size="10" text-anchor="end">1101–1200</text>
 <text x="68" y="500" fill="#778a97" font-size="10" text-anchor="end">1201–1300</text>
 <text x="68" y="523" fill="#778a97" font-size="10" text-anchor="end">1301–1400</text>
-<text x="68" y="546" fill="#778a97" font-size="10" text-anchor="end">1401–1491</text>
-<text x="74" y="570" class="muted" font-size="10">attempt # left → right, then top → bottom · dashed lines mark probe changes</text>
-<rect x="30" y="586" width="10" height="10" rx="2" fill="#47d16c"/>
-<text x="45" y="595" class="muted" font-size="10">Hit / success</text>
-<rect x="218" y="586" width="10" height="10" rx="2" fill="#f0b84b"/>
-<text x="233" y="595" class="muted" font-size="10">Tail miss</text>
-<rect x="406" y="586" width="10" height="10" rx="2" fill="#f2764a"/>
-<text x="421" y="595" class="muted" font-size="10">FD-table miss</text>
-<rect x="594" y="586" width="10" height="10" rx="2" fill="#b18cff"/>
-<text x="609" y="595" class="muted" font-size="10">Other failure</text>
-<rect x="782" y="586" width="10" height="10" rx="2" fill="#4da3ff"/>
-<text x="797" y="595" class="muted" font-size="10">Legacy probe OK</text>
-<rect x="970" y="586" width="10" height="10" rx="2" fill="#c79bff"/>
-<text x="985" y="595" class="muted" font-size="10">Legacy probe fail</text>
-<rect x="1158" y="586" width="10" height="10" rx="2" fill="#65727f"/>
-<text x="1173" y="595" class="muted" font-size="10">Aborted / interrupted</text>
-<text x="30" y="623" font-size="15" font-weight="700">Outcome mix by probe era</text>
-<text x="1370" y="623" class="muted" font-size="11" text-anchor="end">tail/FD bars = resolved outcomes · diagnostic row = legacy OK/fail + aborted</text>
-<rect x="30" y="633" width="1340" height="274" rx="8" fill="#121a20" stroke="#2b3a44"/>
-<text x="48" y="671" class="lbl">Early diagnostic probes P184–P672 (legacy VERDICT)</text>
-<text x="48" y="686" class="muted" font-size="10">488 attempts · 475 legacy OK · 2 fail · 11 aborted</text>
-<rect x="460" y="659" width="760" height="22" rx="4" fill="#1b2831"/>
-<rect x="460.0" y="659" width="739.8" height="22" fill="#4da3ff"><title>Diagnostic probe OK (legacy): 475 (97.3%)</title></rect>
-<rect x="1199.8" y="659" width="3.1" height="22" fill="#c79bff"><title>Diagnostic probe failed (legacy): 2 (0.4%)</title></rect>
-<rect x="1202.9" y="659" width="17.1" height="22" fill="#65727f"><title>Aborted / interrupted: 11 (2.3%)</title></rect>
-<text x="1240" y="675" class="muted" font-size="13" font-weight="700">diagnostic</text>
-<text x="48" y="713" class="lbl">Tail/FD probes P673–P710</text>
-<text x="48" y="728" class="muted" font-size="10">103 attempts · 99 resolved · 4 aborted</text>
-<rect x="460" y="701" width="760" height="22" rx="4" fill="#1b2831"/>
-<rect x="460.0" y="701" width="145.9" height="22" fill="#47d16c"><title>Hit / success: 19 (19.2%)</title></rect>
-<rect x="605.9" y="701" width="514.3" height="22" fill="#f0b84b"><title>Tail miss: 67 (67.7%)</title></rect>
-<rect x="1120.2" y="701" width="23.0" height="22" fill="#f2764a"><title>FD-table miss: 3 (3.0%)</title></rect>
-<rect x="1143.2" y="701" width="76.8" height="22" fill="#b18cff"><title>Other failure: 10 (10.1%)</title></rect>
-<text x="1240" y="717" class="hit" font-size="17" font-weight="700">19.2%</text>
-<text x="1310" y="717" class="muted" font-size="10">hit rate</text>
-<text x="48" y="755" class="lbl">Tail/FD probes P711–P755</text>
-<text x="48" y="770" class="muted" font-size="10">213 attempts · 198 resolved · 15 aborted</text>
-<rect x="460" y="743" width="760" height="22" rx="4" fill="#1b2831"/>
-<rect x="460.0" y="743" width="142.0" height="22" fill="#47d16c"><title>Hit / success: 37 (18.7%)</title></rect>
-<rect x="602.0" y="743" width="399.2" height="22" fill="#f0b84b"><title>Tail miss: 104 (52.5%)</title></rect>
-<rect x="1001.2" y="743" width="214.9" height="22" fill="#f2764a"><title>FD-table miss: 56 (28.3%)</title></rect>
-<rect x="1216.2" y="743" width="3.8" height="22" fill="#b18cff"><title>Other failure: 1 (0.5%)</title></rect>
-<text x="1240" y="759" class="hit" font-size="17" font-weight="700">18.7%</text>
-<text x="1310" y="759" class="muted" font-size="10">hit rate</text>
-<text x="48" y="797" class="lbl">P756 / probe757 (pre-smart-close)</text>
-<text x="48" y="812" class="muted" font-size="10">581 attempts · 557 resolved · 24 aborted</text>
-<rect x="460" y="785" width="760" height="22" rx="4" fill="#1b2831"/>
-<rect x="460.0" y="785" width="88.7" height="22" fill="#47d16c"><title>Hit / success: 65 (11.7%)</title></rect>
-<rect x="548.7" y="785" width="537.6" height="22" fill="#f0b84b"><title>Tail miss: 394 (70.7%)</title></rect>
-<rect x="1086.3" y="785" width="128.3" height="22" fill="#f2764a"><title>FD-table miss: 94 (16.9%)</title></rect>
-<rect x="1214.5" y="785" width="5.5" height="22" fill="#b18cff"><title>Other failure: 4 (0.7%)</title></rect>
-<text x="1240" y="801" class="hit" font-size="17" font-weight="700">11.7%</text>
-<text x="1310" y="801" class="muted" font-size="10">hit rate</text>
-<text x="48" y="839" class="lbl">P756 / probe757 + smart-close (current)</text>
-<text x="48" y="854" class="muted" font-size="10">106 attempts · 101 resolved · 5 aborted</text>
-<rect x="460" y="827" width="760" height="22" rx="4" fill="#1b2831"/>
-<rect x="460.0" y="827" width="353.7" height="22" fill="#47d16c"><title>Hit / success: 47 (46.5%)</title></rect>
-<rect x="813.7" y="827" width="308.5" height="22" fill="#f0b84b"><title>Tail miss: 41 (40.6%)</title></rect>
-<rect x="1122.2" y="827" width="82.8" height="22" fill="#f2764a"><title>FD-table miss: 11 (10.9%)</title></rect>
-<rect x="1205.0" y="827" width="15.0" height="22" fill="#b18cff"><title>Other failure: 2 (2.0%)</title></rect>
-<text x="1240" y="843" class="hit" font-size="17" font-weight="700">46.5%</text>
-<text x="1310" y="843" class="muted" font-size="10">hit rate</text>
-<text x="30" y="941" class="note">Current r116 · probe757 · rounds=192 pages=576 lateSplit=0 splitFree=0 drainBytes=0 drainWrites=0 maxTail=3 retryB=0 skipGrow=1 writev=1 earlyCleanup=1</text>
-<text x="30" y="961" class="muted" font-size="11">change: file → payload.probe757.js; smart appcache fd detection/close added</text>
-<text x="30" y="983" class="muted" font-size="11">Aborted = probe data seen, then stopped before result: possible OOM, system-software error, browser/console crash, Guide close/reload or host restart (logs rarely name the cause).</text>
-<text x="30" y="1001" class="muted" font-size="11">Tail/FD accuracy uses P673+ resolved probes; P184–P672 legacy diagnostic probes are shown separately. 1393 no-probe BOOT attempts excluded.</text>
-<text x="30" y="1025" class="muted" font-size="11">Full report: probe_tracker.html · live host endpoint: /probe/tracker · history: probe_history.jsonl</text>
+<text x="68" y="546" fill="#778a97" font-size="10" text-anchor="end">1401–1500</text>
+<text x="68" y="569" fill="#778a97" font-size="10" text-anchor="end">1501–1504</text>
+<text x="74" y="593" class="muted" font-size="10">attempt # left → right, then top → bottom · dashed lines mark probe changes</text>
+<rect x="30" y="609" width="10" height="10" rx="2" fill="#47d16c"/>
+<text x="45" y="618" class="muted" font-size="10">Hit / success</text>
+<rect x="218" y="609" width="10" height="10" rx="2" fill="#f0b84b"/>
+<text x="233" y="618" class="muted" font-size="10">Tail miss</text>
+<rect x="406" y="609" width="10" height="10" rx="2" fill="#f2764a"/>
+<text x="421" y="618" class="muted" font-size="10">FD-table miss</text>
+<rect x="594" y="609" width="10" height="10" rx="2" fill="#b18cff"/>
+<text x="609" y="618" class="muted" font-size="10">Other failure</text>
+<rect x="782" y="609" width="10" height="10" rx="2" fill="#4da3ff"/>
+<text x="797" y="618" class="muted" font-size="10">Legacy probe OK</text>
+<rect x="970" y="609" width="10" height="10" rx="2" fill="#c79bff"/>
+<text x="985" y="618" class="muted" font-size="10">Legacy probe fail</text>
+<rect x="1158" y="609" width="10" height="10" rx="2" fill="#65727f"/>
+<text x="1173" y="618" class="muted" font-size="10">Aborted / interrupted</text>
+<text x="30" y="646" font-size="15" font-weight="700">Outcome mix by probe era</text>
+<text x="1370" y="646" class="muted" font-size="11" text-anchor="end">tail/FD bars = resolved outcomes · diagnostic row = legacy OK/fail + aborted</text>
+<rect x="30" y="656" width="1340" height="274" rx="8" fill="#121a20" stroke="#2b3a44"/>
+<text x="48" y="694" class="lbl">Early diagnostic probes P184–P672 (legacy VERDICT)</text>
+<text x="48" y="709" class="muted" font-size="10">488 attempts · 475 legacy OK · 2 fail · 11 aborted</text>
+<rect x="460" y="682" width="760" height="22" rx="4" fill="#1b2831"/>
+<rect x="460.0" y="682" width="739.8" height="22" fill="#4da3ff"><title>Diagnostic probe OK (legacy): 475 (97.3%)</title></rect>
+<rect x="1199.8" y="682" width="3.1" height="22" fill="#c79bff"><title>Diagnostic probe failed (legacy): 2 (0.4%)</title></rect>
+<rect x="1202.9" y="682" width="17.1" height="22" fill="#65727f"><title>Aborted / interrupted: 11 (2.3%)</title></rect>
+<text x="1240" y="698" class="muted" font-size="13" font-weight="700">diagnostic</text>
+<text x="48" y="736" class="lbl">Tail/FD probes P673–P710</text>
+<text x="48" y="751" class="muted" font-size="10">103 attempts · 99 resolved · 4 aborted</text>
+<rect x="460" y="724" width="760" height="22" rx="4" fill="#1b2831"/>
+<rect x="460.0" y="724" width="145.9" height="22" fill="#47d16c"><title>Hit / success: 19 (19.2%)</title></rect>
+<rect x="605.9" y="724" width="514.3" height="22" fill="#f0b84b"><title>Tail miss: 67 (67.7%)</title></rect>
+<rect x="1120.2" y="724" width="23.0" height="22" fill="#f2764a"><title>FD-table miss: 3 (3.0%)</title></rect>
+<rect x="1143.2" y="724" width="76.8" height="22" fill="#b18cff"><title>Other failure: 10 (10.1%)</title></rect>
+<text x="1240" y="740" class="hit" font-size="17" font-weight="700">19.2%</text>
+<text x="1310" y="740" class="muted" font-size="10">hit rate</text>
+<text x="48" y="778" class="lbl">Tail/FD probes P711–P755</text>
+<text x="48" y="793" class="muted" font-size="10">213 attempts · 198 resolved · 15 aborted</text>
+<rect x="460" y="766" width="760" height="22" rx="4" fill="#1b2831"/>
+<rect x="460.0" y="766" width="142.0" height="22" fill="#47d16c"><title>Hit / success: 37 (18.7%)</title></rect>
+<rect x="602.0" y="766" width="399.2" height="22" fill="#f0b84b"><title>Tail miss: 104 (52.5%)</title></rect>
+<rect x="1001.2" y="766" width="214.9" height="22" fill="#f2764a"><title>FD-table miss: 56 (28.3%)</title></rect>
+<rect x="1216.2" y="766" width="3.8" height="22" fill="#b18cff"><title>Other failure: 1 (0.5%)</title></rect>
+<text x="1240" y="782" class="hit" font-size="17" font-weight="700">18.7%</text>
+<text x="1310" y="782" class="muted" font-size="10">hit rate</text>
+<text x="48" y="820" class="lbl">P756 / probe757 (pre-smart-close)</text>
+<text x="48" y="835" class="muted" font-size="10">581 attempts · 557 resolved · 24 aborted</text>
+<rect x="460" y="808" width="760" height="22" rx="4" fill="#1b2831"/>
+<rect x="460.0" y="808" width="88.7" height="22" fill="#47d16c"><title>Hit / success: 65 (11.7%)</title></rect>
+<rect x="548.7" y="808" width="537.6" height="22" fill="#f0b84b"><title>Tail miss: 394 (70.7%)</title></rect>
+<rect x="1086.3" y="808" width="128.3" height="22" fill="#f2764a"><title>FD-table miss: 94 (16.9%)</title></rect>
+<rect x="1214.5" y="808" width="5.5" height="22" fill="#b18cff"><title>Other failure: 4 (0.7%)</title></rect>
+<text x="1240" y="824" class="hit" font-size="17" font-weight="700">11.7%</text>
+<text x="1310" y="824" class="muted" font-size="10">hit rate</text>
+<text x="48" y="862" class="lbl">P756 / probe757 + smart-close (current)</text>
+<text x="48" y="877" class="muted" font-size="10">119 attempts · 114 resolved · 5 aborted</text>
+<rect x="460" y="850" width="760" height="22" rx="4" fill="#1b2831"/>
+<rect x="460.0" y="850" width="360.0" height="22" fill="#47d16c"><title>Hit / success: 54 (47.4%)</title></rect>
+<rect x="820.0" y="850" width="300.0" height="22" fill="#f0b84b"><title>Tail miss: 45 (39.5%)</title></rect>
+<rect x="1120.0" y="850" width="86.7" height="22" fill="#f2764a"><title>FD-table miss: 13 (11.4%)</title></rect>
+<rect x="1206.7" y="850" width="13.3" height="22" fill="#b18cff"><title>Other failure: 2 (1.8%)</title></rect>
+<text x="1240" y="866" class="hit" font-size="17" font-weight="700">47.4%</text>
+<text x="1310" y="866" class="muted" font-size="10">hit rate</text>
+<text x="30" y="964" class="note">Current r116 · probe757 · rounds=192 pages=576 lateSplit=0 splitFree=0 drainBytes=0 drainWrites=0 maxTail=3 retryB=0 skipGrow=1 writev=1 earlyCleanup=1</text>
+<text x="30" y="984" class="muted" font-size="11">change: file → payload.probe757.js; smart appcache fd detection/close added</text>
+<text x="30" y="1006" class="muted" font-size="11">Aborted = probe data seen, then stopped before result: possible OOM, system-software error, browser/console crash, Guide close/reload or host restart (logs rarely name the cause).</text>
+<text x="30" y="1024" class="muted" font-size="11">Tail/FD accuracy uses P673+ resolved probes; P184–P672 legacy diagnostic probes are shown separately. 1394 no-probe BOOT attempts excluded.</text>
+<text x="30" y="1048" class="muted" font-size="11">Full report: probe_tracker.html · live host endpoint: /probe/tracker · history: probe_history.jsonl</text>
 </svg>

@@ -1387,6 +1387,127 @@ def render_progression_svg(report, generated_at=None) -> str:
     return "\n".join(out)
 
 
+def render_current_svg(report, generated_at=None) -> str:
+    """SVG summary + attempt timeline for the current probe revision only."""
+    generated_at = generated_at or _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+    esc = lambda s: html.escape(str(s), quote=True)
+    cur = report.get("current")
+    if not cur:
+        return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 220" width="1400" height="220" role="img">'
+                '<rect width="100%" height="100%" fill="#10161b"/>'
+                '<text x="30" y="60" fill="#7ee0ff" font-size="24" font-weight="700">KRAKEN CURRENT PROBE</text>'
+                '<text x="30" y="95" fill="#8496a3" font-size="13">No probe attempts recorded yet.</text></svg>')
+    rev_id = cur["id"]
+    attempts = [a for a in report.get("attempts", []) if a.get("_revision") == rev_id]
+    n = len(attempts)
+    counts = cur.get("counts") or {}
+    total = cur.get("total", n)
+    resolved = cur.get("resolved", 0)
+    aborted = cur.get("aborted", 0)
+    hit_rate = cur.get("hit_rate", 0.0)
+    rate = lambda k: (100.0 * counts.get(k, 0) / resolved) if resolved else 0.0
+    width = 1400
+    esc_attr = esc
+    out = []
+    out.append('<rect width="100%" height="100%" fill="#10161b"/>')
+    out.append('<style>text{font-family:ui-monospace,\'DejaVu Sans Mono\',monospace;fill:#d7e2e8}.muted{fill:#8496a3}.title{fill:#7ee0ff;font-weight:700;letter-spacing:2px}.k{fill:#8496a3;font-size:12px}.v{fill:#ffffff;font-weight:700}.s{fill:#8496a3;font-size:11px}.lbl{font-size:12px}.note{fill:#c7d3db;font-size:12px}.hit{fill:#47d16c}.tail{fill:#f0b84b}.fd{fill:#f2764a}.other{fill:#b18cff}.legacy{fill:#4da3ff}.legacyfail{fill:#c79bff}</style>')
+    out.append('<text x="30" y="42" class="title" font-size="24">KRAKEN CURRENT PROBE</text>')
+    out.append('<text x="30" y="63" class="muted" font-size="12">%s · %s · %s · updated %s</text>' % (
+        esc(rev_id), esc(cur.get("family") or "probe"), esc(cur.get("smart_style") or ""), esc(generated_at)))
+    cards = [
+        ("Current revision", rev_id, "%s · %s" % (cur.get("family") or "probe", cur.get("smart_style") or "current")),
+        ("Attempts", str(total), "%d resolved · %d aborted" % (resolved, aborted)),
+        ("Hit rate", "%.1f%%" % hit_rate, "%d hits" % counts.get("hit", 0)),
+        ("Tail misses", "%d (%.1f%%)" % (counts.get("tail_miss", 0), rate("tail_miss")), "of resolved"),
+        ("FD misses", "%d (%.1f%%)" % (counts.get("fd_miss", 0), rate("fd_miss")), "of resolved"),
+        ("Other failures", "%d (%.1f%%)" % (counts.get("other", 0), rate("other")), "of resolved"),
+    ]
+    cw, gap, x0, y0 = 215, 10, 30, 84
+    for i, (k, v, sub) in enumerate(cards):
+        x = x0 + i * (cw + gap)
+        out.append('<rect x="%d" y="%d" width="%d" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>' % (x, y0, cw))
+        out.append('<text x="%d" y="%d" class="k">%s</text>' % (x + 10, y0 + 21, esc(k)))
+        fs = 15 if len(v) > 15 else 18 if len(v) > 13 else 21 if len(v) > 10 else 24
+        out.append('<text x="%d" y="%d" class="v" font-size="%d">%s</text>' % (x + 10, y0 + 47, fs, esc(v)))
+        out.append('<text x="%d" y="%d" class="s">%s</text>' % (x + 10, y0 + 65, esc(sub)))
+
+    # Current-probe attempt timeline
+    ty = 194
+    out.append('<text x="30" y="%d" font-size="15" font-weight="700">Current probe attempt timeline</text>' % (ty - 10))
+    out.append('<text x="1370" y="%d" class="muted" font-size="11" text-anchor="end">each cell = 1 attempt · hover for attempt details</text>' % (ty - 10))
+    tx, tw = 30, 1340
+    cols = min(max(1, n), 60)
+    left = tx + 52
+    cell_w = (tw - 56) / cols
+    row_h, bar_h = 38, 28
+    rows = max(1, (n + cols - 1) // cols)
+    th = 28 + rows * row_h + 10
+    out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="#121a20" stroke="#2b3a44"/>' % (tx, ty, tw, th))
+    top = ty + 16
+    for i, a in enumerate(attempts):
+        row, col = divmod(i, cols)
+        x = left + col * cell_w + 1
+        y = top + row * row_h
+        outcome = a.get("outcome", "aborted")
+        colr = OUTCOME_COLORS.get(outcome, "#b18cff")
+        title = "#%d/%d %s — %s%s" % (
+            i + 1, n, a.get("probe_tag") or rev_id,
+            OUTCOME_LABELS.get(outcome, outcome),
+            (" — " + str(a.get("reason"))) if a.get("reason") else "")
+        if a.get("outcome") == "aborted":
+            title += " [" + (a.get("abort_kind") or "interrupted") + "]"
+        if a.get("started_at"):
+            title += " " + _iso(a.get("started_at"))
+        out.append('<rect x="%.2f" y="%d" width="%.2f" height="%d" rx="2" fill="%s"><title>%s</title></rect>' % (
+            x, y, max(0.8, cell_w - 2.4), bar_h, colr, esc_attr(title)))
+    for row in range(rows):
+        lo = row * cols + 1
+        hi = min(n, (row + 1) * cols)
+        label = str(lo) if lo == hi else "%d–%d" % (lo, hi)
+        out.append('<text x="%d" y="%d" fill="#778a97" font-size="11" text-anchor="end">%s</text>' % (
+            left - 8, top + row * row_h + 18, esc(label)))
+    out.append('<text x="%d" y="%d" class="muted" font-size="10">attempt # left → right, then top → bottom · grey cells are aborted / interrupted attempts</text>' % (
+        left, ty + th - 7))
+    legend_y = ty + th + 20
+    lx = tx
+    for k, label in [("hit", "Hit / success"), ("tail_miss", "Tail miss"), ("fd_miss", "FD-table miss"),
+                     ("other", "Other failure"), ("aborted", "Aborted / interrupted")]:
+        out.append('<rect x="%d" y="%d" width="10" height="10" rx="2" fill="%s"/>' % (lx, legend_y - 9, OUTCOME_COLORS[k]))
+        out.append('<text x="%d" y="%d" class="muted" font-size="10">%s</text>' % (lx + 15, legend_y, esc(label)))
+        lx += 220
+
+    # Resolved outcome mix for current probe
+    py = legend_y + 38
+    out.append('<text x="30" y="%d" font-size="15" font-weight="700">Outcome mix (resolved attempts)</text>' % (py - 10))
+    out.append('<text x="1370" y="%d" class="muted" font-size="11" text-anchor="end">current revision only · aborted attempts shown separately</text>' % (py - 10))
+    out.append('<rect x="30" y="%d" width="1340" height="112" rx="8" fill="#121a20" stroke="#2b3a44"/>' % py)
+    bx, bw, by, bh = 48, 1260, py + 26, 30
+    out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="5" fill="#1b2831"/>' % (bx, by, bw, bh))
+    if resolved:
+        cx = bx
+        for k in RESOLVED:
+            cnt = counts.get(k, 0)
+            if not cnt:
+                continue
+            seg = bw * cnt / resolved
+            out.append('<rect x="%.1f" y="%d" width="%.1f" height="%d" fill="%s"><title>%s: %d (%.1f%%)</title></rect>' % (
+                cx, by, max(0.8, seg), bh, OUTCOME_COLORS[k], esc(OUTCOME_LABELS[k]), cnt, 100.0 * cnt / resolved))
+            if seg >= 80:
+                short_label = {"hit": "Hit", "tail_miss": "Tail", "fd_miss": "FD", "other": "Other"}.get(k, OUTCOME_LABELS[k])
+                out.append('<text x="%.1f" y="%d" fill="#10161b" font-size="12" font-weight="700" text-anchor="middle">%s %d (%.1f%%)</text>' % (
+                    cx + seg / 2, by + 20, esc(short_label), cnt, 100.0 * cnt / resolved))
+            cx += seg
+    out.append('<text x="%d" y="%d" class="muted" font-size="11">%d resolved outcomes · %d aborted / interrupted attempt%s kept in the timeline and attempt total</text>' % (
+        bx, py + 84, resolved, aborted, "" if aborted == 1 else "s"))
+    foot_y = py + 112 + 30
+    out.append('<text x="30" y="%d" class="note">%s</text>' % (foot_y, esc("Current probe: %s · %s" % (rev_id, cur.get("meta_summary") or ""))))
+    out.append('<text x="30" y="%d" class="muted" font-size="11">%s</text>' % (foot_y + 20, esc("Rates use resolved attempts (hit + tail miss + FD miss + other). Full historical record: probe_tracker.html · history: probe_history.jsonl · live endpoint: /probe/current.svg")))
+    height = foot_y + 44
+    out.insert(0, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img">' % (width, height, width, height))
+    out.append('</svg>')
+    return "\n".join(out)
+
+
 def render_html(report, generated_at=None) -> str:
     overall = report["overall"]
     current = report["current"]
@@ -1578,6 +1699,7 @@ def main(argv=None):
     ap.add_argument("--replace", action="store_true", help="with --import-log: replace history instead of append")
     ap.add_argument("--report", default="", help="write standalone HTML report to this path")
     ap.add_argument("--svg", default="", help="write compact progression SVG infographic to this path")
+    ap.add_argument("--current-svg", default="", help="write current-probe SVG summary to this path")
     ap.add_argument("--json", default="", help="write stats JSON to this path")
     ap.add_argument("--compact-json", action="store_true", help="omit per-attempt events from --json")
     ap.add_argument("--quiet", action="store_true")
@@ -1595,6 +1717,8 @@ def main(argv=None):
         Path(args.report).write_text(render_html(report), encoding="utf-8")
     if args.svg:
         Path(args.svg).write_text(render_progression_svg(report), encoding="utf-8")
+    if args.current_svg:
+        Path(args.current_svg).write_text(render_current_svg(report), encoding="utf-8")
     if args.json:
         json_obj = report_summary(report) if args.compact_json else report
         Path(args.json).write_text(json.dumps(json_obj, indent=2), encoding="utf-8")

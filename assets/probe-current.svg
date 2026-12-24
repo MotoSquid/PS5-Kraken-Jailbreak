@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 552" width="1400" height="552" role="img">
+<rect width="100%" height="100%" fill="#10161b"/>
+<style>text{font-family:ui-monospace,'DejaVu Sans Mono',monospace;fill:#d7e2e8}.muted{fill:#8496a3}.title{fill:#7ee0ff;font-weight:700;letter-spacing:2px}.k{fill:#8496a3;font-size:12px}.v{fill:#ffffff;font-weight:700}.s{fill:#8496a3;font-size:11px}.lbl{font-size:12px}.note{fill:#c7d3db;font-size:12px}.hit{fill:#47d16c}.tail{fill:#f0b84b}.fd{fill:#f2764a}.other{fill:#b18cff}.legacy{fill:#4da3ff}.legacyfail{fill:#c79bff}</style>
+<text x="30" y="42" class="title" font-size="24">KRAKEN CURRENT PROBE</text>
+<text x="30" y="63" class="muted" font-size="12">r116 · probe757 · smart-close · updated 2026-12-23 19:25</text>
+<rect x="30" y="84" width="215" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
+<text x="40" y="105" class="k">Current revision</text>
+<text x="40" y="131" class="v" font-size="24">r116</text>
+<text x="40" y="149" class="s">probe757 · smart-close</text>
+<rect x="255" y="84" width="215" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
+<text x="265" y="105" class="k">Attempts</text>
+<text x="265" y="131" class="v" font-size="24">119</text>
+<text x="265" y="149" class="s">114 resolved · 5 aborted</text>
+<rect x="480" y="84" width="215" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
+<text x="490" y="105" class="k">Hit rate</text>
+<text x="490" y="131" class="v" font-size="24">47.4%</text>
+<text x="490" y="149" class="s">54 hits</text>
+<rect x="705" y="84" width="215" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
+<text x="715" y="105" class="k">Tail misses</text>
+<text x="715" y="131" class="v" font-size="24">45 (39.5%)</text>
+<text x="715" y="149" class="s">of resolved</text>
+<rect x="930" y="84" width="215" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
+<text x="940" y="105" class="k">FD misses</text>
+<text x="940" y="131" class="v" font-size="24">13 (11.4%)</text>
+<text x="940" y="149" class="s">of resolved</text>
+<rect x="1155" y="84" width="215" height="78" rx="8" fill="#151f26" stroke="#2b3a44"/>
+<text x="1165" y="105" class="k">Other failures</text>
+<text x="1165" y="131" class="v" font-size="24">2 (1.8%)</text>
+<text x="1165" y="149" class="s">of resolved</text>
+<text x="30" y="184" font-size="15" font-weight="700">Current probe attempt timeline</text>
+<text x="1370" y="184" class="muted" font-size="11" text-anchor="end">each cell = 1 attempt · hover for attempt details</text>
+<rect x="30" y="194" width="1340" height="114" rx="8" fill="#121a20" stroke="#2b3a44"/>
+<rect x="83.00" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#1/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="104.40" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#2/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="125.80" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#3/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="147.20" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#4/119 P756 — Hit / success — hit</title></rect>
+<rect x="168.60" y="210" width="19.00" height="28" rx="2" fill="#f2764a"><title>#5/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="190.00" y="210" width="19.00" height="28" rx="2" fill="#f2764a"><title>#6/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="211.40" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#7/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="232.80" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#8/119 P756 — Hit / success — hit</title></rect>
+<rect x="254.20" y="210" width="19.00" height="28" rx="2" fill="#65727f"><title>#9/119 P756 — Aborted / interrupted — probe stopped before result; page reloaded (cause not logged) [page_reload]</title></rect>
+<rect x="275.60" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#10/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="297.00" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#11/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="318.40" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#12/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="339.80" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#13/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="361.20" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#14/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="382.60" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#15/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="404.00" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#16/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="425.40" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#17/119 P756 — Hit / success — hit</title></rect>
+<rect x="446.80" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#18/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="468.20" y="210" width="19.00" height="28" rx="2" fill="#65727f"><title>#19/119 P756 — Aborted / interrupted — probe stopped before result; page reloaded (cause not logged) [page_reload]</title></rect>
+<rect x="489.60" y="210" width="19.00" height="28" rx="2" fill="#b18cff"><title>#20/119 P756 — Other failure — GC_EAGAIN</title></rect>
+<rect x="511.00" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#21/119 P756 — Hit / success — hit</title></rect>
+<rect x="532.40" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#22/119 P756 — Hit / success — hit</title></rect>
+<rect x="553.80" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#23/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="575.20" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#24/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="596.60" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#25/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="618.00" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#26/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="639.40" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#27/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="660.80" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#28/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="682.20" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#29/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="703.60" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#30/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="725.00" y="210" width="19.00" height="28" rx="2" fill="#f2764a"><title>#31/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="746.40" y="210" width="19.00" height="28" rx="2" fill="#f2764a"><title>#32/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="767.80" y="210" width="19.00" height="28" rx="2" fill="#f2764a"><title>#33/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="789.20" y="210" width="19.00" height="28" rx="2" fill="#65727f"><title>#34/119 P756 — Aborted / interrupted — probe stopped before result; page reloaded (cause not logged) [page_reload]</title></rect>
+<rect x="810.60" y="210" width="19.00" height="28" rx="2" fill="#b18cff"><title>#35/119 P756 — Other failure — GC_EAGAIN</title></rect>
+<rect x="832.00" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#36/119 P756 — Hit / success — hit</title></rect>
+<rect x="853.40" y="210" width="19.00" height="28" rx="2" fill="#f2764a"><title>#37/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="874.80" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#38/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="896.20" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#39/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="917.60" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#40/119 P756 — Hit / success — hit</title></rect>
+<rect x="939.00" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#41/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="960.40" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#42/119 P756 — Tail miss — tail page missed (no Pxxx$ result)</title></rect>
+<rect x="981.80" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#43/119 P756 — Hit / success — hit</title></rect>
+<rect x="1003.20" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#44/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="1024.60" y="210" width="19.00" height="28" rx="2" fill="#f2764a"><title>#45/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="1046.00" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#46/119 P756 — Hit / success — hit</title></rect>
+<rect x="1067.40" y="210" width="19.00" height="28" rx="2" fill="#65727f"><title>#47/119 P756 — Aborted / interrupted — host restarted before probe outcome [host_restart]</title></rect>
+<rect x="1088.80" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#48/119 P756 — Hit / success — hit</title></rect>
+<rect x="1110.20" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#49/119 P756 — Hit / success — hit</title></rect>
+<rect x="1131.60" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#50/119 P756 — Hit / success — hit</title></rect>
+<rect x="1153.00" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#51/119 P756 — Hit / success — hit</title></rect>
+<rect x="1174.40" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#52/119 P756 — Hit / success — hit</title></rect>
+<rect x="1195.80" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#53/119 P756 — Hit / success — hit</title></rect>
+<rect x="1217.20" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#54/119 P756 — Hit / success — hit</title></rect>
+<rect x="1238.60" y="210" width="19.00" height="28" rx="2" fill="#65727f"><title>#55/119 P756 — Aborted / interrupted — probe stopped before result; page reloaded (cause not logged) [page_reload]</title></rect>
+<rect x="1260.00" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#56/119 P756 — Hit / success — hit</title></rect>
+<rect x="1281.40" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#57/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="1302.80" y="210" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#58/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="1324.20" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#59/119 P756 — Hit / success — hit</title></rect>
+<rect x="1345.60" y="210" width="19.00" height="28" rx="2" fill="#47d16c"><title>#60/119 P756 — Hit / success — hit</title></rect>
+<rect x="83.00" y="248" width="19.00" height="28" rx="2" fill="#f2764a"><title>#61/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="104.40" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#62/119 P756 — Hit / success — hit</title></rect>
+<rect x="125.80" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#63/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="147.20" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#64/119 P756 — Hit / success — hit</title></rect>
+<rect x="168.60" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#65/119 P756 — Hit / success — hit</title></rect>
+<rect x="190.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#66/119 P756 — Hit / success — hit</title></rect>
+<rect x="211.40" y="248" width="19.00" height="28" rx="2" fill="#f2764a"><title>#67/119 P756 — FD-table miss — tail hit but fd-table target missed</title></rect>
+<rect x="232.80" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#68/119 P756 — Hit / success — hit</title></rect>
+<rect x="254.20" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#69/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="275.60" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#70/119 P756 — Hit / success — hit</title></rect>
+<rect x="297.00" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#71/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="318.40" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#72/119 P756 — Hit / success — hit</title></rect>
+<rect x="339.80" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#73/119 P756 — Hit / success — hit</title></rect>
+<rect x="361.20" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#74/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="382.60" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#75/119 P756 — Hit / success — hit</title></rect>
+<rect x="404.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#76/119 P756 — Hit / success — hit</title></rect>
+<rect x="425.40" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#77/119 P756 — Tail miss — tail page missed</title></rect>
+<rect x="446.80" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#78/119 P756 — Hit / success — hit</title></rect>
+<rect x="468.20" y="248" width="19.00" height="28" rx="2" fill="#f2764a"><title>#79/119 P756 — FD-table miss — tail hit but fd-table target missed 2026-12-23 00:40:52</title></rect>
+<rect x="489.60" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#80/119 P756 — Hit / success — hit 2026-12-23 00:42:40</title></rect>
+<rect x="511.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#81/119 P756 — Hit / success — hit 2026-12-23 00:49:36</title></rect>
+<rect x="532.40" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#82/119 P756 — Hit / success — hit 2026-12-23 00:54:07</title></rect>
+<rect x="553.80" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#83/119 P756 — Tail miss — tail page missed 2026-12-23 01:01:58</title></rect>
+<rect x="575.20" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#84/119 P756 — Tail miss — tail page missed 2026-12-23 01:02:41</title></rect>
+<rect x="596.60" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#85/119 P756 — Tail miss — tail page missed 2026-12-23 01:03:28</title></rect>
+<rect x="618.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#86/119 P756 — Hit / success — hit 2026-12-23 01:05:39</title></rect>
+<rect x="639.40" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#87/119 P756 — Hit / success — hit 2026-12-23 01:10:15</title></rect>
+<rect x="660.80" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#88/119 P756 — Hit / success — hit 2026-12-23 01:15:40</title></rect>
+<rect x="682.20" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#89/119 P756 — Tail miss — tail page missed 2026-12-23 01:21:46</title></rect>
+<rect x="703.60" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#90/119 P756 — Hit / success — hit 2026-12-23 01:23:23</title></rect>
+<rect x="725.00" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#91/119 P756 — Tail miss — tail page missed 2026-12-23 01:29:18</title></rect>
+<rect x="746.40" y="248" width="19.00" height="28" rx="2" fill="#f2764a"><title>#92/119 P756 — FD-table miss — tail hit but fd-table target missed 2026-12-23 01:30:16</title></rect>
+<rect x="767.80" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#93/119 P756 — Hit / success — hit 2026-12-23 01:31:43</title></rect>
+<rect x="789.20" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#94/119 P756 — Tail miss — tail page missed 2026-12-23 01:35:39</title></rect>
+<rect x="810.60" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#95/119 P756 — Tail miss — tail page missed 2026-12-23 01:36:26</title></rect>
+<rect x="832.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#96/119 P756 — Hit / success — hit 2026-12-23 01:37:24</title></rect>
+<rect x="853.40" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#97/119 P756 — Hit / success — hit 2026-12-23 02:04:03</title></rect>
+<rect x="874.80" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#98/119 P756 — Hit / success — hit 2026-12-23 06:14:56</title></rect>
+<rect x="896.20" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#99/119 P756 — Tail miss — tail page missed 2026-12-23 06:59:55</title></rect>
+<rect x="917.60" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#100/119 P756 — Hit / success — hit 2026-12-23 07:01:07</title></rect>
+<rect x="939.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#101/119 P756 — Hit / success — hit 2026-12-23 07:33:41</title></rect>
+<rect x="960.40" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#102/119 P756 — Hit / success — hit 2026-12-23 10:06:49</title></rect>
+<rect x="981.80" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#103/119 P756 — Tail miss — tail page missed 2026-12-23 12:33:07</title></rect>
+<rect x="1003.20" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#104/119 P756 — Hit / success — hit 2026-12-23 12:34:57</title></rect>
+<rect x="1024.60" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#105/119 P756 — Hit / success — hit 2026-12-23 15:09:08</title></rect>
+<rect x="1046.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#106/119 P756 — Hit / success — hit 2026-12-23 15:16:08</title></rect>
+<rect x="1067.40" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#107/119 P756 — Tail miss — tail page missed 2026-12-23 16:11:08</title></rect>
+<rect x="1088.80" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#108/119 P756 — Tail miss — tail page missed 2026-12-23 16:11:50</title></rect>
+<rect x="1110.20" y="248" width="19.00" height="28" rx="2" fill="#f2764a"><title>#109/119 P756 — FD-table miss — tail hit but fd-table target missed 2026-12-23 16:13:27</title></rect>
+<rect x="1131.60" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#110/119 P756 — Tail miss — tail page missed 2026-12-23 16:14:26</title></rect>
+<rect x="1153.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#111/119 P756 — Hit / success — hit 2026-12-23 16:15:15</title></rect>
+<rect x="1174.40" y="248" width="19.00" height="28" rx="2" fill="#f0b84b"><title>#112/119 P756 — Tail miss — tail page missed 2026-12-23 17:50:17</title></rect>
+<rect x="1195.80" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#113/119 P756 — Hit / success — hit 2026-12-23 17:51:22</title></rect>
+<rect x="1217.20" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#114/119 P756 — Hit / success — hit 2026-12-23 18:33:37</title></rect>
+<rect x="1238.60" y="248" width="19.00" height="28" rx="2" fill="#f2764a"><title>#115/119 P756 — FD-table miss — tail hit but fd-table target missed 2026-12-23 18:51:13</title></rect>
+<rect x="1260.00" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#116/119 P756 — Hit / success — hit 2026-12-23 18:52:46</title></rect>
+<rect x="1281.40" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#117/119 P756 — Hit / success — hit 2026-12-23 18:58:05</title></rect>
+<rect x="1302.80" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#118/119 P756 — Hit / success — hit 2026-12-23 19:08:01</title></rect>
+<rect x="1324.20" y="248" width="19.00" height="28" rx="2" fill="#47d16c"><title>#119/119 P756 — Hit / success — hit 2026-12-23 19:21:29</title></rect>
+<text x="74" y="228" fill="#778a97" font-size="11" text-anchor="end">1–60</text>
+<text x="74" y="266" fill="#778a97" font-size="11" text-anchor="end">61–119</text>
+<text x="82" y="301" class="muted" font-size="10">attempt # left → right, then top → bottom · grey cells are aborted / interrupted attempts</text>
+<rect x="30" y="319" width="10" height="10" rx="2" fill="#47d16c"/>
+<text x="45" y="328" class="muted" font-size="10">Hit / success</text>
+<rect x="250" y="319" width="10" height="10" rx="2" fill="#f0b84b"/>
+<text x="265" y="328" class="muted" font-size="10">Tail miss</text>
+<rect x="470" y="319" width="10" height="10" rx="2" fill="#f2764a"/>
+<text x="485" y="328" class="muted" font-size="10">FD-table miss</text>
+<rect x="690" y="319" width="10" height="10" rx="2" fill="#b18cff"/>
+<text x="705" y="328" class="muted" font-size="10">Other failure</text>
+<rect x="910" y="319" width="10" height="10" rx="2" fill="#65727f"/>
+<text x="925" y="328" class="muted" font-size="10">Aborted / interrupted</text>
+<text x="30" y="356" font-size="15" font-weight="700">Outcome mix (resolved attempts)</text>
+<text x="1370" y="356" class="muted" font-size="11" text-anchor="end">current revision only · aborted attempts shown separately</text>
+<rect x="30" y="366" width="1340" height="112" rx="8" fill="#121a20" stroke="#2b3a44"/>
+<rect x="48" y="392" width="1260" height="30" rx="5" fill="#1b2831"/>
+<rect x="48.0" y="392" width="596.8" height="30" fill="#47d16c"><title>Hit / success: 54 (47.4%)</title></rect>
+<text x="346.4" y="412" fill="#10161b" font-size="12" font-weight="700" text-anchor="middle">Hit 54 (47.4%)</text>
+<rect x="644.8" y="392" width="497.4" height="30" fill="#f0b84b"><title>Tail miss: 45 (39.5%)</title></rect>
+<text x="893.5" y="412" fill="#10161b" font-size="12" font-weight="700" text-anchor="middle">Tail 45 (39.5%)</text>
+<rect x="1142.2" y="392" width="143.7" height="30" fill="#f2764a"><title>FD-table miss: 13 (11.4%)</title></rect>
+<text x="1214.1" y="412" fill="#10161b" font-size="12" font-weight="700" text-anchor="middle">FD 13 (11.4%)</text>
+<rect x="1285.9" y="392" width="22.1" height="30" fill="#b18cff"><title>Other failure: 2 (1.8%)</title></rect>
+<text x="48" y="450" class="muted" font-size="11">114 resolved outcomes · 5 aborted / interrupted attempts kept in the timeline and attempt total</text>
+<text x="30" y="508" class="note">Current probe: r116 · rounds=192 pages=576 lateSplit=0 splitFree=0 drainBytes=0 drainWrites=0 maxTail=3 retryB=0 skipGrow=1 writev=1 earlyCleanup=1</text>
+<text x="30" y="528" class="muted" font-size="11">Rates use resolved attempts (hit + tail miss + FD miss + other). Full historical record: probe_tracker.html · history: probe_history.jsonl · live endpoint: /probe/current.svg</text>
+</svg>

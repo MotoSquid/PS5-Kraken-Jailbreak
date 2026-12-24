@@ -1,28 +1,28 @@
 {
   "overall": {
-    "total": 1491,
-    "resolved": 955,
+    "total": 1504,
+    "resolved": 968,
     "aborted": 59,
-    "model_total": 1003,
+    "model_total": 1016,
     "model_aborted": 48,
     "legacy_ok": 475,
     "legacy_fail": 2,
     "legacy_total": 477,
-    "excluded_no_probe": 1393,
+    "excluded_no_probe": 1394,
     "counts": {
-      "hit": 168,
-      "tail_miss": 606,
-      "fd_miss": 164,
+      "hit": 175,
+      "tail_miss": 610,
+      "fd_miss": 166,
       "other": 17,
       "legacy_ok": 475,
       "legacy_fail": 2,
       "aborted": 59
     },
     "rates": {
-      "hit": 17.591623036649214,
-      "tail_miss": 63.455497382198956,
-      "fd_miss": 17.172774869109947,
-      "other": 1.780104712041885
+      "hit": 18.078512396694215,
+      "tail_miss": 63.01652892561984,
+      "fd_miss": 17.14876033057851,
+      "other": 1.756198347107438
     }
   },
   "abort_kinds": {
@@ -65,31 +65,31 @@
     "meta_raw": "rounds=192|pages=576|dups=8220|pre=4000|post=4220|fakeOff=0x100|expReorder=0|expFree=pfirst|expDrain=0|expDrainW=0|expSplit=0|expSkipGrow=1|expMaxTail=3|expRetryB=0|probe=576|lateSplit=0|writev=1|earlyCleanup=1",
     "smart_style": "smart-close",
     "first_attempt": 1385,
-    "last_attempt": 1490,
+    "last_attempt": 1503,
     "first_seen": 1798008052.047339,
-    "last_seen": 1798060647.1688843,
+    "last_seen": 1798075369.9934945,
     "note": "file \u2192 payload.probe757.js; smart appcache fd detection/close added",
     "era": "p757_smart",
     "counts": {
-      "tail_miss": 41,
-      "hit": 47,
-      "fd_miss": 11,
+      "tail_miss": 45,
+      "hit": 54,
+      "fd_miss": 13,
       "aborted": 5,
       "other": 2
     },
-    "total": 106,
-    "resolved": 101,
+    "total": 119,
+    "resolved": 114,
     "legacy_ok": 0,
     "legacy_fail": 0,
     "aborted": 5,
-    "hit_rate": 46.53465346534654,
-    "tail_miss_rate": 40.59405940594059,
-    "fd_miss_rate": 10.891089108910892,
-    "other_rate": 1.9801980198019802,
+    "hit_rate": 47.36842105263158,
+    "tail_miss_rate": 39.473684210526315,
+    "fd_miss_rate": 11.403508771929825,
+    "other_rate": 1.7543859649122806,
     "meta_summary": "rounds=192 pages=576 lateSplit=0 splitFree=0 drainBytes=0 drainWrites=0 maxTail=3 retryB=0 skipGrow=1 writev=1 earlyCleanup=1",
     "sha_short": "a2e90af5b471",
     "first_seen_text": "2026-12-23 00:40:52",
-    "last_seen_text": "2026-12-23 15:17:27"
+    "last_seen_text": "2026-12-23 19:22:49"
   },
   "revisions": [
     {
@@ -4899,31 +4899,31 @@
       "meta_raw": "rounds=192|pages=576|dups=8220|pre=4000|post=4220|fakeOff=0x100|expReorder=0|expFree=pfirst|expDrain=0|expDrainW=0|expSplit=0|expSkipGrow=1|expMaxTail=3|expRetryB=0|probe=576|lateSplit=0|writev=1|earlyCleanup=1",
       "smart_style": "smart-close",
       "first_attempt": 1385,
-      "last_attempt": 1490,
+      "last_attempt": 1503,
       "first_seen": 1798008052.047339,
-      "last_seen": 1798060647.1688843,
+      "last_seen": 1798075369.9934945,
       "note": "file \u2192 payload.probe757.js; smart appcache fd detection/close added",
       "era": "p757_smart",
       "counts": {
-        "tail_miss": 41,
-        "hit": 47,
-        "fd_miss": 11,
+        "tail_miss": 45,
+        "hit": 54,
+        "fd_miss": 13,
         "aborted": 5,
         "other": 2
       },
-      "total": 106,
-      "resolved": 101,
+      "total": 119,
+      "resolved": 114,
       "legacy_ok": 0,
       "legacy_fail": 0,
       "aborted": 5,
-      "hit_rate": 46.53465346534654,
-      "tail_miss_rate": 40.59405940594059,
-      "fd_miss_rate": 10.891089108910892,
-      "other_rate": 1.9801980198019802,
+      "hit_rate": 47.36842105263158,
+      "tail_miss_rate": 39.473684210526315,
+      "fd_miss_rate": 11.403508771929825,
+      "other_rate": 1.7543859649122806,
       "meta_summary": "rounds=192 pages=576 lateSplit=0 splitFree=0 drainBytes=0 drainWrites=0 maxTail=3 retryB=0 skipGrow=1 writev=1 earlyCleanup=1",
       "sha_short": "a2e90af5b471",
       "first_seen_text": "2026-12-23 00:40:52",
-      "last_seen_text": "2026-12-23 15:17:27"
+      "last_seen_text": "2026-12-23 19:22:49"
     }
   ]
 }

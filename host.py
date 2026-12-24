@@ -562,6 +562,23 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
             return None
+        if path_only in ("/probe/current.svg", "/probe/current"):
+            try:
+                report = probe_tracker_instance().stats()
+                body = probe_tracker.render_current_svg(report).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except Exception as exc:
+                body = ("probe current error: %s" % exc).encode("utf-8")
+                self.send_response(500)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            return None
         if path_only in ("/probe/progression.svg", "/probe/progression"):
             try:
                 report = probe_tracker_instance().stats()

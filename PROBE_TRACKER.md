@@ -51,8 +51,8 @@ diagnostic + 48 tail/FD): 58 page reloads and 1 host restart.
   `host.py`; includes no-probe BOOT records for provenance, excluded at report time).
 - `probe_tracker.html` — full standalone report (aborted breakdown, timeline,
   cumulative tail/FD hit-rate graph, per-revision table).
-- `assets/probe-progression.svg` — compact README-friendly progression
-  infographic.
+- `assets/probe-current.svg` — current-probe-only README summary and timeline.
+- `assets/probe-progression.svg` — full historical progression record.
 - `probe_stats.json` — compact machine-readable summary (generated on demand).
 
 ## While host.py is running
@@ -62,8 +62,9 @@ attempts to `probe_history.jsonl`. Open:
 
 - `https://<host-ip>/probe/tracker` — full self-contained HTML report with
   abort breakdown, timeline, cumulative hit-rate graph and per-revision table.
-- `https://<host-ip>/probe/progression.svg` — compact SVG infographic suitable
-  for embedding (same style as `assets/probe-progression.svg`).
+- `https://<host-ip>/probe/current.svg` — current probe revision summary and
+  attempt timeline.
+- `https://<host-ip>/probe/progression.svg` — full historical SVG record.
 - `https://<host-ip>/probe/stats.json` — compact JSON summary.
 
 No external packages or CDN are required. If `host.py` is launched without
@@ -80,7 +81,8 @@ python3 probe_tracker.py --import-log --replace \
     --log ../galberik-userland/host.log \
     --log host.log \
     --history probe_history.jsonl --report probe_tracker.html \
-    --svg assets/probe-progression.svg --json probe_stats.json --compact-json
+    --svg assets/probe-progression.svg --current-svg assets/probe-current.svg \
+    --json probe_stats.json --compact-json
 ```
 
 `--log` can be repeated in chronological order; each log gets stable attempt
@@ -116,12 +118,12 @@ again.
 
 ## Current snapshot (2026-12-23)
 
-2,884 logged BOOT attempts total, 1,393 without probe data excluded →
-**1,491 probe attempts** (488 P184–P672 legacy diagnostic + 1,003 tail/FD):
+2,898 logged BOOT attempts total, 1,394 without probe data excluded →
+**1,504 probe attempts** (488 P184–P672 legacy diagnostic + 1,016 tail/FD):
 
 - P184–P672 diagnostic: 475 legacy OK, 2 failed, 11 aborted
-- Tail/FD resolved: 955 — 168 hits (17.6%), 606 tail misses (63.5%),
-  164 FD misses (17.2%), 17 other failures (1.8%)
+- Tail/FD resolved: 968 — 175 hits (18.1%), 610 tail misses (63.0%),
+  166 FD misses (17.1%), 17 other failures (1.8%)
 - Tail/FD aborted: 48 (59 aborted probe attempts total including early diagnostic)
-- Current smart-close revision `r116`: 106 attempts, 101 resolved, 47 hits
-  (46.5%), 41 tail misses (40.6%), 11 FD misses (10.9%), 2 other (2.0%), 5 aborted
+- Current smart-close revision `r116`: 119 attempts, 114 resolved, 54 hits
+  (47.4%), 45 tail misses (39.5%), 13 FD misses (11.4%), 2 other (1.8%), 5 aborted
