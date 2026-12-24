@@ -1,5 +1,6 @@
 __pycache__/
 *.pyc
+cache/
 host.log
 certs/_tmp*
 Tester/logs/

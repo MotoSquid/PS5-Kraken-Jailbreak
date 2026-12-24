@@ -39,6 +39,10 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
   (bundled in AniketosHEN)
 - **[ps5-payload-dev](https://github.com/ps5-payload-dev/elfldr)** — elfldr /
   PS5 Payload SDK (John Törnblom and contributors)
+- **[mja00 / ps5-payload-portal](https://github.com/mja00/ps5-payload-portal)** —
+  open-source (GPL-3.0) browser payload launcher whose catalog/browser concept
+  inspired Inkjet's independent MIT-licensed Payloads panel (`host.py`
+  `/payloads/catalog` + `/payloads/run`); no portal code is vendored.
 
 ## kstuff-ng no-TF payload (experimental)
 

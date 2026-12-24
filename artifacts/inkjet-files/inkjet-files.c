@@ -1,0 +1,321 @@
+/*
+ * inkjet-files.elf — tiny console-side storage helper for Inkjet's Payloads
+ * panel (save / list / delete payloads under /data/inkjet/payloads).
+ *
+ * Loaded raw on TCP 9021 by host.py; serves a simple line protocol on TCP 9049:
+ *
+ *   LIST\n                              -> OK <count>\nFILE <name> <size> <sha>\n...END\n
+ *   SAVE <name> <size> <sha256>\n<data> -> OK saved <name> <size>\n | ERROR ...
+ *   DELETE <name>\n                     -> OK deleted 0|1\n | ERROR ...
+ *   QUIT\n                              -> OK bye\n
+ *
+ * Only safe base names are accepted; bytes are hashed while written to a temp
+ * file and renamed only after the pinned size and SHA-256 match.
+ */
+#include <arpa/inet.h>
+#include <ctype.h>
+#include <dirent.h>
+#include <errno.h>
+#include <netinet/in.h>
+#include <signal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/time.h>
+#include <unistd.h>
+
+#include "sha256.h"
+
+#ifndef PORT
+#define PORT 9049
+#endif
+
+#define INKJET_ROOT "/data/inkjet"
+#define PAYLOAD_DIR INKJET_ROOT "/payloads"
+#define MAX_NAME 96
+#define MAX_LINE 512
+#define MAX_PAYLOAD_BYTES (256u * 1024 * 1024)
+
+static int send_all(int fd, const void *data, size_t len) {
+  const char *p = data;
+  while (len) {
+    ssize_t n = send(fd, p, len, 0);
+    if (n <= 0) return -1;
+    p += n;
+    len -= (size_t)n;
+  }
+  return 0;
+}
+
+static int reply(int fd, const char *text) {
+  return send_all(fd, text, strlen(text));
+}
+
+static int make_dir(const char *path) {
+  if (mkdir(path, 0777) && errno != EEXIST) return -1;
+  return 0;
+}
+
+static int valid_name(const char *name) {
+  size_t len = strlen(name);
+  if (len == 0 || len > MAX_NAME) return 0;
+  if (name[0] == '.' || strstr(name, "..")) return 0;
+  for (size_t i = 0; i < len; i++) {
+    unsigned char c = (unsigned char)name[i];
+    if (!(isalnum(c) || c == '.' || c == '_' || c == '-' || c == '@' || c == '+')) return 0;
+  }
+  return 1;
+}
+
+static int valid_sha256(const char *hex) {
+  if (strlen(hex) != 64) return 0;
+  for (int i = 0; i < 64; i++) {
+    if (!isxdigit((unsigned char)hex[i])) return 0;
+  }
+  return 1;
+}
+
+static void path_of(char *out, size_t size, const char *name) {
+  snprintf(out, size, PAYLOAD_DIR "/%s", name);
+}
+
+static int hash_file(const char *path, char hex[65], uint64_t *size) {
+  FILE *f = fopen(path, "rb");
+  if (!f) return -1;
+  sha256_ctx ctx;
+  sha256_init(&ctx);
+  uint8_t buf[16384];
+  uint64_t total = 0;
+  for (;;) {
+    size_t got = fread(buf, 1, sizeof(buf), f);
+    if (got) {
+      sha256_update(&ctx, buf, got);
+      total += got;
+    }
+    if (got < sizeof(buf)) {
+      if (ferror(f)) {
+        fclose(f);
+        return -1;
+      }
+      break;
+    }
+  }
+  fclose(f);
+  uint8_t digest[32];
+  sha256_final(&ctx, digest);
+  sha256_hex(digest, hex);
+  if (size) *size = total;
+  return 0;
+}
+
+static int read_line(int fd, char *line, size_t size) {
+  size_t used = 0;
+  while (used + 1 < size) {
+    char c;
+    ssize_t n = recv(fd, &c, 1, 0);
+    if (n <= 0) return -1;
+    if (c == '\n') break;
+    if (c != '\r') line[used++] = c;
+  }
+  line[used] = 0;
+  return 0;
+}
+
+static void do_list(int fd) {
+  DIR *dir = opendir(PAYLOAD_DIR);
+  if (!dir) {
+    reply(fd, "ERROR cannot open payload directory\n");
+    return;
+  }
+  struct dirent *entry;
+  char names[256][MAX_NAME + 1];
+  size_t count = 0;
+  while (count < 256 && (entry = readdir(dir))) {
+    if (entry->d_name[0] == '.' || !valid_name(entry->d_name)) continue;
+    size_t len = strlen(entry->d_name);
+    if (len < 5 || strcmp(entry->d_name + len - 4, ".elf")) continue;
+    strncpy(names[count], entry->d_name, MAX_NAME);
+    names[count][MAX_NAME] = 0;
+    count++;
+  }
+  closedir(dir);
+  char header[64];
+  snprintf(header, sizeof(header), "OK %zu\n", count);
+  reply(fd, header);
+  for (size_t i = 0; i < count; i++) {
+    char path[512], hex[65];
+    uint64_t size = 0;
+    path_of(path, sizeof(path), names[i]);
+    if (hash_file(path, hex, &size)) continue;
+    char line[256];
+    snprintf(line, sizeof(line), "FILE %s %llu %s\n", names[i], (unsigned long long)size, hex);
+    if (reply(fd, line)) break;
+  }
+  reply(fd, "END\n");
+}
+
+static void do_save(int fd, const char *name, uint64_t size, const char *expected) {
+  if (!valid_name(name)) {
+    reply(fd, "ERROR invalid name\n");
+    return;
+  }
+  if (size == 0 || size > MAX_PAYLOAD_BYTES) {
+    reply(fd, "ERROR invalid size\n");
+    return;
+  }
+  char expected_lower[65];
+  for (int i = 0; i < 64; i++) expected_lower[i] = (char)tolower((unsigned char)expected[i]);
+  expected_lower[64] = 0;
+  if (!valid_sha256(expected_lower)) {
+    reply(fd, "ERROR invalid sha256\n");
+    return;
+  }
+  char final_path[512], part_path[540];
+  path_of(final_path, sizeof(final_path), name);
+  snprintf(part_path, sizeof(part_path), "%s.part.%d", final_path, (int)getpid());
+  FILE *out = fopen(part_path, "wb");
+  if (!out) {
+    reply(fd, "ERROR cannot create temp file\n");
+    return;
+  }
+  sha256_ctx ctx;
+  sha256_init(&ctx);
+  uint64_t got = 0;
+  uint8_t buf[16384];
+  int failed = 0;
+  while (got < size) {
+    uint64_t want = size - got;
+    if (want > sizeof(buf)) want = sizeof(buf);
+    ssize_t n = recv(fd, buf, (size_t)want, 0);
+    if (n <= 0) {
+      failed = 1;
+      break;
+    }
+    if (fwrite(buf, 1, (size_t)n, out) != (size_t)n) {
+      failed = 1;
+      break;
+    }
+    sha256_update(&ctx, buf, (size_t)n);
+    got += (uint64_t)n;
+  }
+  int close_error = fflush(out) || fsync(fileno(out));
+  close_error |= fclose(out) != 0;
+  if (failed || got != size) {
+    unlink(part_path);
+    reply(fd, "ERROR transfer incomplete\n");
+    return;
+  }
+  if (close_error) {
+    unlink(part_path);
+    reply(fd, "ERROR write failed\n");
+    return;
+  }
+  uint8_t digest[32];
+  char actual[65];
+  sha256_final(&ctx, digest);
+  sha256_hex(digest, actual);
+  if (strcmp(actual, expected_lower)) {
+    unlink(part_path);
+    reply(fd, "ERROR hash mismatch\n");
+    return;
+  }
+  if (rename(part_path, final_path)) {
+    unlink(part_path);
+    reply(fd, "ERROR rename failed\n");
+    return;
+  }
+  char line[256];
+  snprintf(line, sizeof(line), "OK saved %s %llu\n", name, (unsigned long long)size);
+  reply(fd, line);
+}
+
+static void do_delete(int fd, const char *name) {
+  if (!valid_name(name)) {
+    reply(fd, "ERROR invalid name\n");
+    return;
+  }
+  char path[512];
+  path_of(path, sizeof(path), name);
+  if (unlink(path) == 0) {
+    reply(fd, "OK deleted 1\n");
+  } else if (errno == ENOENT) {
+    reply(fd, "OK deleted 0\n");
+  } else {
+    reply(fd, "ERROR delete failed\n");
+  }
+}
+
+static int handle(int fd) {
+  char line[MAX_LINE];
+  if (read_line(fd, line, sizeof(line))) return -1;
+  if (!strcmp(line, "LIST")) {
+    do_list(fd);
+  } else if (!strcmp(line, "QUIT")) {
+    reply(fd, "OK bye\n");
+    return 1;
+  } else if (!strncmp(line, "SAVE ", 5)) {
+    char name[MAX_NAME + 1], sha[80];
+    unsigned long long size = 0;
+    char extra = 0;
+    if (sscanf(line + 5, "%96s %llu %79s %c", name, &size, sha, &extra) != 3) {
+      reply(fd, "ERROR expected SAVE <name> <size> <sha256>\n");
+    } else {
+      do_save(fd, name, (uint64_t)size, sha);
+    }
+  } else if (!strncmp(line, "DELETE ", 7)) {
+    char name[MAX_NAME + 1], extra = 0;
+    if (sscanf(line + 7, "%96s %c", name, &extra) != 1) {
+      reply(fd, "ERROR expected DELETE <name>\n");
+    } else {
+      do_delete(fd, name);
+    }
+  } else {
+    reply(fd, "ERROR unknown command\n");
+  }
+  return 0;
+}
+
+int main(void) {
+  setvbuf(stdout, NULL, _IONBF, 0);
+  signal(SIGPIPE, SIG_IGN);
+  if (make_dir(INKJET_ROOT) || make_dir(PAYLOAD_DIR)) {
+    printf("[inkjet-files] ERROR cannot create %s\n", PAYLOAD_DIR);
+    return 1;
+  }
+  int server = socket(AF_INET, SOCK_STREAM, 0);
+  if (server < 0) {
+    printf("[inkjet-files] ERROR socket failed\n");
+    return 1;
+  }
+  int on = 1;
+  setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on));
+  struct sockaddr_in addr;
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_addr.s_addr = htonl(INADDR_ANY);
+  addr.sin_port = htons(PORT);
+  if (bind(server, (struct sockaddr *)&addr, sizeof(addr)) || listen(server, 8)) {
+    printf("[inkjet-files] OK: already running\n");
+    close(server);
+    return 0;
+  }
+  printf("[inkjet-files] OK: ready on port %d\n", PORT);
+  for (;;) {
+    int fd = accept(server, NULL, NULL);
+    if (fd < 0) {
+      if (errno == EINTR || errno == ECONNABORTED) continue;
+      break;
+    }
+    struct timeval tv = {.tv_sec = 30};
+    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    int quit = handle(fd);
+    close(fd);
+    if (quit == 1) break;
+  }
+  close(server);
+  return 0;
+}

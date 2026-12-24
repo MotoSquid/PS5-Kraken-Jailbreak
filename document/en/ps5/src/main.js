@@ -145,6 +145,24 @@ const inkjet = {
   stateTimer: null,
   hostState: null,
   progress: null,
+  payloadBtn: null,
+  payloadPanel: null,
+  payloadList: null,
+  payloadStatus: null,
+  payloadOutput: null,
+  payloadCloseBtn: null,
+  payloadTabs: null,
+  payloadTabPayloads: null,
+  payloadTabPackages: null,
+  payloadTabSaved: null,
+  payloadTab: 'payloads',
+  payloadData: null,
+  savedFiles: null,
+  savedLoaded: false,
+  savedBusy: false,
+  savedError: null,
+  payloadBusy: false,
+  payloadPs5Ip: '',
 };
 
 function inkjetSetStatus(text, kind) {
@@ -196,6 +214,813 @@ function inkjetShowBanner() {
     panel.insertBefore(img, panel.firstChild);
   }
   inkjetEnsureShelluiButton();
+  inkjetEnsurePayloadButton();
+}
+
+function inkjetEnsurePayloadButton() {
+  if (!document.getElementById('payload-browser-style')) {
+    const style = document.createElement('style');
+    style.id = 'payload-browser-style';
+    style.textContent = [
+      '#payload-browser{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:flex;flex-direction:column;',
+      'padding:16px 18px 18px;overflow:hidden;box-sizing:border-box;color:#d8e7ee;',
+      'font-family:\'Lucida Console\',\'Courier New\',\'Menlo\',monospace;',
+      'background:radial-gradient(1100px 520px at 12% -10%,rgba(40,121,138,.35),transparent 60%),',
+      'radial-gradient(900px 520px at 98% 108%,rgba(9,55,78,.55),transparent 58%),',
+      'linear-gradient(180deg,#030c14 0%,#051622 52%,#020a10 100%);}',
+      '#payload-browser::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;opacity:.55;',
+      'background:url("assets/kraken-payload-bg.jpg") center/cover no-repeat,url("assets/kraken-banner.jpg") center 25%/cover no-repeat;}',
+      '#payload-browser > *{position:relative;z-index:1;}',
+      '#payload-browser[hidden]{display:none !important;}',
+      '#payload-browser .pb-head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;width:100%;max-width:1100px;margin:0 auto;',
+      'min-height:132px;padding:18px 20px;box-sizing:border-box;border-radius:12px;border:1px solid #1b6c86;',
+      'background:linear-gradient(90deg,rgba(3,12,20,.94) 0%,rgba(3,12,20,.55) 48%,rgba(3,12,20,.88) 100%),',
+      'url("assets/kraken-payload-header.jpg") center 38%/cover no-repeat,',
+      'url("assets/kraken-banner.jpg") center 38%/cover no-repeat;',
+      'box-shadow:inset 0 0 38px rgba(53,195,230,.12),0 8px 24px rgba(0,0,0,.35);}',
+      '#payload-browser .pb-brand{flex:1 1 240px;min-width:0;}',
+      '#payload-browser .pb-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#7ee0ff;margin-bottom:4px;text-shadow:0 1px 4px #000;}',
+      '#payload-browser .pb-title{font-size:24px;font-weight:700;letter-spacing:.16em;color:#fdf5d9;margin:0;text-shadow:0 0 16px rgba(53,195,230,.55),0 2px 0 #02090f;}',
+      '#payload-browser .pb-status{flex:1 1 260px;font-size:12px;line-height:1.45;color:#d9edf4;padding:8px 10px;',
+      'background:rgba(3,12,20,.72);border:1px solid rgba(53,195,230,.22);border-radius:8px;}',
+      '#payload-browser .pb-status.ok{color:#9cf3b0;border-color:rgba(143,240,164,.35);}',
+      '#payload-browser .pb-status.err{color:#ffab99;border-color:rgba(255,139,139,.4);}',
+      '#payload-browser .pb-status.busy{color:#ffbe5c;border-color:rgba(255,190,92,.4);}',
+      '#payload-browser .pb-tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;max-width:1100px;margin:12px auto 0;}',
+      '#payload-browser .pb-tab{min-width:150px;padding:10px 16px;border-radius:8px;border:1px solid #1f6d86;',
+      'background:rgba(4,20,30,.78);color:#a7d8e8;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;cursor:pointer;}',
+      '#payload-browser .pb-tab:hover:not(:disabled){border-color:#63d8f5;color:#fdf5d9;}',
+      '#payload-browser .pb-tab:focus{outline:2px solid #ffbe5c;outline-offset:2px;}',
+      '#payload-browser .pb-tab.active{background:linear-gradient(180deg,#137a99 0%,#0a3e52 100%);border-color:#63d8f5;color:#fdf5d9;',
+      'box-shadow:0 0 14px rgba(53,195,230,.18);}',
+      '#payload-browser .pb-tab.pb-tab-package.active{background:linear-gradient(180deg,#8a5a18 0%,#4a2e0c 100%);border-color:#ffbe5c;color:#fff2d6;',
+      'box-shadow:0 0 14px rgba(255,190,92,.18);}',
+      '#payload-browser .pb-tab.pb-tab-saved.active{background:linear-gradient(180deg,#1d7a68 0%,#0b4038 100%);border-color:#7ef0c0;color:#effff8;',
+      'box-shadow:0 0 14px rgba(126,240,192,.16);}',
+      '#payload-browser .pb-tab:disabled{opacity:.4;cursor:default;}',
+      '#payload-browser .pb-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}',
+      '#payload-browser .pb-save{min-width:88px;background:rgba(4,20,30,.82);color:#cfeef8;border-color:#2c8aa6;box-shadow:none;}',
+      '#payload-browser .pb-save:hover:not(:disabled){background:rgba(13,54,70,.92);}',
+      '#payload-browser .pb-delete{min-width:88px;background:linear-gradient(180deg,#7a3520 0%,#4a1d10 100%);border-color:#d6855f;color:#ffe7d6;box-shadow:none;}',
+      '#payload-browser .pb-delete:hover:not(:disabled){background:linear-gradient(180deg,#94452a 0%,#5e2615 100%);}',
+      '#payload-browser .pb-row.pb-saved{border-left-color:#7ef0c0;}',
+      '#payload-browser .pb-badge-saved{border-color:rgba(126,240,192,.55);color:#7ef0c0;}',
+      '#payload-browser .pb-list{display:grid;gap:10px;width:100%;max-width:1100px;margin:12px auto 0;flex:1 1 auto;min-height:0;',
+      'overflow:auto;padding-right:4px;align-content:start;}',
+      '#payload-browser .pb-row{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;border:1px solid #15506a;',
+      'border-left:3px solid #35c3e6;background:linear-gradient(180deg,rgba(10,33,46,.92) 0%,rgba(5,20,30,.94) 100%);',
+      'box-shadow:0 2px 10px rgba(0,0,0,.22);transition:border-color .15s,box-shadow .15s;}',
+      '#payload-browser .pb-row:focus-within,#payload-browser .pb-row:hover{border-color:#63d8f5;border-left-color:#ffbe5c;',
+      'box-shadow:0 0 0 1px rgba(99,216,245,.16),0 6px 20px rgba(0,0,0,.35);}',
+      '#payload-browser .pb-info{flex:1 1 auto;min-width:0;}',
+      '#payload-browser .pb-name{font-size:14px;font-weight:700;color:#fdf5d9;letter-spacing:.02em;}',
+      '#payload-browser .pb-meta{margin-top:3px;font-size:11px;color:#68b8cf;}',
+      '#payload-browser .pb-desc{margin-top:6px;font-size:12px;color:#c7dbe4;line-height:1.45;}',
+      '#payload-browser .pb-notes{margin-top:5px;font-size:11px;color:#ffbe5c;line-height:1.4;}',
+      '#payload-browser .pb-run{min-width:110px;padding:10px 16px;border:1px solid #63d8f5;border-radius:8px;',
+      'background:linear-gradient(180deg,#137a99 0%,#0a3e52 100%);color:#fdf5d9;font-family:inherit;font-size:13px;font-weight:700;',
+      'letter-spacing:.03em;cursor:pointer;box-shadow:0 0 14px rgba(53,195,230,.16),inset 0 1px 0 rgba(255,255,255,.12);}',
+      '#payload-browser .pb-run:hover:not(:disabled){background:linear-gradient(180deg,#1a94b8 0%,#0c5068 100%);}',
+      '#payload-browser .pb-run:focus{outline:2px solid #ffbe5c;outline-offset:2px;}',
+      '#payload-browser .pb-run:disabled{opacity:.4;cursor:default;box-shadow:none;}',
+      '#payload-browser .pb-close{min-width:0;align-self:flex-start;background:rgba(4,20,30,.82);border-color:#2c8aa6;color:#fdf5d9;}',
+      '#payload-browser .pb-error{padding:12px 14px;border:1px solid #7a4a1d;border-radius:10px;background:rgba(54,30,12,.75);color:#ffd6a1;font-size:12px;}',
+      '#payload-browser .pb-section{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 2px 0;padding:10px 12px;border-radius:8px;',
+      'background:rgba(3,12,20,.72);border:1px solid rgba(255,190,92,.28);}',
+      '#payload-browser .pb-section-title{font-size:12px;font-weight:700;letter-spacing:.16em;color:#ffbe5c;text-transform:uppercase;}',
+      '#payload-browser .pb-section-note{flex:1 1 300px;font-size:11px;line-height:1.4;color:#9fc9d6;}',
+      '#payload-browser .pb-row.pb-package{border-left-color:#ffbe5c;border-color:#2b5564;',
+      'background:linear-gradient(180deg,rgba(12,34,42,.88) 0%,rgba(6,21,28,.92) 100%);}',
+      '#payload-browser .pb-badge{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:4px;vertical-align:2px;',
+      'border:1px solid rgba(255,190,92,.55);color:#ffbe5c;font-size:9px;letter-spacing:.12em;}',
+      '#payload-browser .pb-output{flex:0 0 auto;width:100%;max-width:1100px;max-height:22vh;overflow:auto;margin:12px auto 0;padding:10px 12px;',
+      'box-sizing:border-box;border:1px solid #15506a;border-radius:8px;background:rgba(2,10,16,.92);color:#b8dce8;font-size:11px;',
+      'line-height:1.45;white-space:pre-wrap;word-break:break-word;}',
+      '@media (max-width:720px){#payload-browser .pb-head{min-height:112px;padding:14px;}#payload-browser .pb-title{font-size:20px;}',
+      '#payload-browser .pb-row{flex-wrap:wrap;}#payload-browser .pb-run{width:100%;}}',
+    ].join('');
+    document.head.appendChild(style);
+  }
+  if (inkjet.payloadBtn && document.body.contains(inkjet.payloadBtn)) return;
+  let btn = document.getElementById('btn-payloads');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'btn-payloads';
+    btn.type = 'button';
+    btn.textContent = 'Payloads';
+    btn.title = 'Browse and run payloads from the host catalog';
+    const actions = document.getElementById('actions');
+    const anchor = inkjet.shelluiBtn && inkjet.shelluiBtn.parentNode === actions ? inkjet.shelluiBtn : inkjet.henBtn;
+    if (actions && anchor && anchor.parentNode === actions) {
+      actions.insertBefore(btn, anchor.nextSibling);
+    } else if (actions) {
+      actions.appendChild(btn);
+    } else {
+      return;
+    }
+  }
+  inkjet.payloadBtn = btn;
+  btn.addEventListener('click', inkjetOpenPayloads);
+}
+
+function inkjetEnsurePayloadPanel() {
+  if (inkjet.payloadPanel && document.body.contains(inkjet.payloadPanel)) return inkjet.payloadPanel;
+  const panel = document.createElement('section');
+  panel.id = 'payload-browser';
+  panel.hidden = true;
+  panel.setAttribute('aria-label', 'Payloads');
+  const head = document.createElement('div');
+  head.className = 'pb-head';
+  const brand = document.createElement('div');
+  brand.className = 'pb-brand';
+  const kicker = document.createElement('div');
+  kicker.className = 'pb-kicker';
+  kicker.textContent = 'INKJET // KRAKEN PAYLOAD DECK';
+  const title = document.createElement('h2');
+  title.className = 'pb-title';
+  title.textContent = 'PAYLOADS';
+  brand.appendChild(kicker);
+  brand.appendChild(title);
+  const status = document.createElement('div');
+  status.className = 'pb-status';
+  status.textContent = 'Browse and run payloads from the host catalog.';
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'pb-run pb-close';
+  close.textContent = 'Close';
+  close.addEventListener('click', inkjetClosePayloads);
+  head.appendChild(brand);
+  head.appendChild(status);
+  head.appendChild(close);
+  const tabs = document.createElement('div');
+  tabs.className = 'pb-tabs';
+  tabs.setAttribute('role', 'tablist');
+  const payloadsTab = document.createElement('button');
+  payloadsTab.type = 'button';
+  payloadsTab.className = 'pb-tab';
+  payloadsTab.setAttribute('role', 'tab');
+  payloadsTab.textContent = 'PAYLOADS';
+  payloadsTab.addEventListener('click', function () { inkjetSwitchPayloadTab('payloads'); });
+  const packagesTab = document.createElement('button');
+  packagesTab.type = 'button';
+  packagesTab.className = 'pb-tab pb-tab-package';
+  packagesTab.setAttribute('role', 'tab');
+  packagesTab.textContent = 'PACKAGES';
+  packagesTab.addEventListener('click', function () { inkjetSwitchPayloadTab('packages'); });
+  const savedTab = document.createElement('button');
+  savedTab.type = 'button';
+  savedTab.className = 'pb-tab pb-tab-saved';
+  savedTab.setAttribute('role', 'tab');
+  savedTab.textContent = 'SAVED';
+  savedTab.addEventListener('click', function () { inkjetSwitchPayloadTab('saved'); });
+  tabs.appendChild(payloadsTab);
+  tabs.appendChild(packagesTab);
+  tabs.appendChild(savedTab);
+  const list = document.createElement('div');
+  list.className = 'pb-list';
+  list.id = 'pb-list';
+  const output = document.createElement('pre');
+  output.className = 'pb-output';
+  output.id = 'pb-output';
+  output.hidden = true;
+  panel.appendChild(head);
+  panel.appendChild(tabs);
+  panel.appendChild(list);
+  panel.appendChild(output);
+  (document.getElementById('inkjet') || document.body).appendChild(panel);
+  inkjet.payloadPanel = panel;
+  inkjet.payloadTabs = tabs;
+  inkjet.payloadTabPayloads = payloadsTab;
+  inkjet.payloadTabPackages = packagesTab;
+  inkjet.payloadTabSaved = savedTab;
+  inkjet.payloadList = list;
+  inkjet.payloadStatus = status;
+  inkjet.payloadOutput = output;
+  inkjet.payloadCloseBtn = close;
+  return panel;
+}
+
+function inkjetSwitchPayloadTab(tab) {
+  inkjet.payloadTab = tab === 'packages' ? 'packages' : tab === 'saved' ? 'saved' : 'payloads';
+  if (inkjet.payloadTab === 'saved') {
+    inkjetUpdatePayloadTabs();
+    if (inkjet.savedFiles === null && !inkjet.savedBusy) {
+      inkjetLoadSavedPayloads();
+    } else {
+      inkjetRenderSavedPayloads();
+    }
+  } else if (inkjet.payloadData) {
+    inkjetRenderPayloads(inkjet.payloadData);
+  } else {
+    inkjetUpdatePayloadTabs();
+  }
+  const active = inkjet.payloadTab === 'packages' ? inkjet.payloadTabPackages :
+    inkjet.payloadTab === 'saved' ? inkjet.payloadTabSaved : inkjet.payloadTabPayloads;
+  if (active) {
+    try { active.focus(); } catch (ignore_focus) {}
+  }
+}
+
+function inkjetSetPayloadStatus(text, kind) {
+  if (!inkjet.payloadStatus) return;
+  inkjet.payloadStatus.textContent = String(text);
+  inkjet.payloadStatus.className = 'pb-status ' + (kind || '');
+}
+
+function inkjetSetPayloadBusy(busy) {
+  inkjet.payloadBusy = !!busy;
+  if (!inkjet.payloadList) return;
+  const buttons = inkjet.payloadList.querySelectorAll('.pb-run');
+  for (let i = 0; i < buttons.length; i++) {
+    buttons[i].disabled = !!busy || !inkjet.jailbroken;
+  }
+}
+
+function inkjetOpenPayloads() {
+  inkjetEnsurePayloadPanel();
+  if (!inkjet.payloadPanel) return;
+  inkjet.payloadPanel.hidden = false;
+  inkjet.payloadOutput.hidden = true;
+  inkjet.payloadOutput.textContent = '';
+  inkjet.payloadTab = 'payloads';
+  inkjet.savedFiles = null;
+  inkjet.savedLoaded = false;
+  inkjet.savedError = null;
+  if (inkjet.payloadBtn) inkjet.payloadBtn.disabled = true;
+  inkjetSetPayloadStatus('Loading payloads…', 'busy');
+  inkjetLoadPayloadCatalog();
+}
+
+function inkjetClosePayloads() {
+  if (inkjet.payloadPanel) inkjet.payloadPanel.hidden = true;
+  if (inkjet.payloadBtn) {
+    inkjet.payloadBtn.disabled = !inkjet.jailbroken;
+    try { inkjet.payloadBtn.focus(); } catch (ignore_focus) {}
+  }
+}
+
+function inkjetLoadPayloadCatalog() {
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/payloads/catalog?t=' + Date.now(), true);
+    xhr.timeout = 15000;
+    xhr.onload = function () {
+      let data = null;
+      try { data = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
+      const list = inkjet.payloadList;
+      if (!list) return;
+      if (xhr.status >= 200 && xhr.status < 300 && data && Array.isArray(data.payloads)) {
+        inkjet.payloadPs5Ip = data.ps5_ip || '';
+        inkjetRenderPayloads(data);
+        return;
+      }
+      inkjetSetPayloadStatus((data && data.error) || ('Could not load payloads (HTTP ' + xhr.status + ').'), 'err');
+      list.replaceChildren();
+      const error = document.createElement('div');
+      error.className = 'pb-error';
+      error.textContent = (data && data.error) || 'Could not load the payload catalog.';
+      list.appendChild(error);
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'pb-run';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', function () {
+        inkjetSetPayloadStatus('Loading payloads…', 'busy');
+        inkjetLoadPayloadCatalog();
+      });
+      list.appendChild(retry);
+      try { retry.focus(); } catch (ignore_focus) {}
+    };
+    xhr.onerror = function () {
+      inkjetSetPayloadStatus('Could not reach the host payload catalog.', 'err');
+    };
+    xhr.ontimeout = function () {
+      inkjetSetPayloadStatus('Loading the payload catalog timed out.', 'err');
+    };
+    xhr.send();
+  } catch (error) {
+    inkjetSetPayloadStatus('Could not load payloads: ' + String((error && error.message) || error), 'err');
+  }
+}
+
+function inkjetUpdatePayloadTabs() {
+  const data = inkjet.payloadData;
+  const all = data && Array.isArray(data.payloads) ? data.payloads : [];
+  const payloadCount = all.filter(function (p) { return p.type !== 'package'; }).length;
+  const packageCount = all.filter(function (p) { return p.type === 'package'; }).length;
+  if (inkjet.payloadTabPayloads) {
+    inkjet.payloadTabPayloads.textContent = 'PAYLOADS (' + payloadCount + ')';
+    inkjet.payloadTabPayloads.className = 'pb-tab' + (inkjet.payloadTab === 'payloads' ? ' active' : '');
+    inkjet.payloadTabPayloads.setAttribute('aria-selected', inkjet.payloadTab === 'payloads' ? 'true' : 'false');
+  }
+  if (inkjet.payloadTabPackages) {
+    inkjet.payloadTabPackages.textContent = 'PACKAGES (' + packageCount + ')';
+    inkjet.payloadTabPackages.disabled = !packageCount;
+    inkjet.payloadTabPackages.className = 'pb-tab pb-tab-package' + (inkjet.payloadTab === 'packages' ? ' active' : '');
+    inkjet.payloadTabPackages.setAttribute('aria-selected', inkjet.payloadTab === 'packages' ? 'true' : 'false');
+  }
+  if (inkjet.payloadTabSaved) {
+    const savedCount = Array.isArray(inkjet.savedFiles) ? inkjet.savedFiles.length : null;
+    inkjet.payloadTabSaved.textContent = savedCount === null ? 'SAVED' : 'SAVED (' + savedCount + ')';
+    inkjet.payloadTabSaved.className = 'pb-tab pb-tab-saved' + (inkjet.payloadTab === 'saved' ? ' active' : '');
+    inkjet.payloadTabSaved.setAttribute('aria-selected', inkjet.payloadTab === 'saved' ? 'true' : 'false');
+  }
+  if (inkjet.payloadTab === 'packages' && !packageCount && inkjet.payloadTabPayloads) {
+    inkjet.payloadTab = 'payloads';
+    inkjet.payloadTabPayloads.className = 'pb-tab active';
+    inkjet.payloadTabPayloads.setAttribute('aria-selected', 'true');
+  }
+}
+
+function inkjetRenderPayloads(data) {
+  const list = inkjet.payloadList;
+  if (!list) return;
+  inkjet.payloadData = data;
+  inkjetUpdatePayloadTabs();
+  if (inkjet.payloadTab === 'saved') {
+    inkjetRenderSavedPayloads();
+    return;
+  }
+  list.replaceChildren();
+  const order = { system: 0, networking: 1, utilities: 2, files: 3, games: 4 };
+  const all = Array.isArray(data.payloads) ? data.payloads : [];
+  const payloads = all.filter(function (p) { return p.type !== 'package'; }).sort(function (a, b) {
+    const ca = order[a.category] === undefined ? 9 : order[a.category];
+    const cb = order[b.category] === undefined ? 9 : order[b.category];
+    if (ca !== cb) return ca - cb;
+    return String(a.name).localeCompare(String(b.name));
+  });
+  const packages = all.filter(function (p) { return p.type === 'package'; }).sort(function (a, b) {
+    return String(a.name).localeCompare(String(b.name));
+  });
+  const showPackages = inkjet.payloadTab === 'packages';
+  if (data.busy) {
+    inkjetSetPayloadStatus('Another payload is being sent to the console…', 'busy');
+  } else if (!inkjet.jailbroken) {
+    inkjetSetPayloadStatus('Jailbreak first to run payloads.', 'err');
+  } else if (showPackages) {
+    inkjetSetPayloadStatus('Folder-app packages are install-only — extract under /data/homebrew with 0777 (no Run button).', '');
+  } else {
+    inkjetSetPayloadStatus('Choose a payload, then Run or Save it to the console. Use Packages for folder-app archives.', '');
+  }
+  function addRow(item, isPackage) {
+    const row = document.createElement('div');
+    row.className = 'pb-row' + (isPackage ? ' pb-package' : '');
+    const info = document.createElement('div');
+    info.className = 'pb-info';
+    const name = document.createElement('div');
+    name.className = 'pb-name';
+    name.textContent = item.name;
+    if (isPackage) {
+      const badge = document.createElement('span');
+      badge.className = 'pb-badge';
+      badge.textContent = 'FOLDER APP';
+      name.appendChild(badge);
+    }
+    const meta = document.createElement('div');
+    meta.className = 'pb-meta';
+    const metaParts = [String(item.category || '')];
+    if (isPackage) metaParts.push('folder app');
+    const fw = Array.isArray(item.firmware) ? item.firmware : [];
+    if (fw.length) {
+      metaParts.push(fw.map(function (f) {
+        return f.version + (f.status === 'works' ? ' ✓' : f.status === 'partial' ? ' ~' : ' ✗');
+      }).join(', '));
+    } else {
+      metaParts.push('untested');
+    }
+    const bytes = Number(item.size) || 0;
+    metaParts.push(bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB');
+    if (item.web_port) metaParts.push('port ' + item.web_port);
+    if (isPackage && item.filename) metaParts.push(item.filename);
+    if (isPackage && item.target) metaParts.push('→ ' + item.target);
+    meta.textContent = metaParts.join(' · ');
+    const desc = document.createElement('div');
+    desc.className = 'pb-desc';
+    desc.textContent = item.description;
+    info.appendChild(name);
+    info.appendChild(meta);
+    info.appendChild(desc);
+    if (item.notes) {
+      const notes = document.createElement('div');
+      notes.className = 'pb-notes';
+      notes.textContent = item.notes;
+      info.appendChild(notes);
+    }
+    row.appendChild(info);
+    if (!isPackage) {
+      const actions = document.createElement('div');
+      actions.className = 'pb-actions';
+      const run = document.createElement('button');
+      run.type = 'button';
+      run.className = 'pb-run';
+      run.textContent = 'Run';
+      run.disabled = !!data.busy || !inkjet.jailbroken;
+      run.addEventListener('click', function () {
+        inkjetRunPayload(item);
+      });
+      const save = document.createElement('button');
+      save.type = 'button';
+      save.className = 'pb-run pb-save';
+      save.textContent = 'Save';
+      save.title = 'Save a verified copy to the console (/data/inkjet/payloads)';
+      save.disabled = !!data.busy || !inkjet.jailbroken;
+      save.addEventListener('click', function () {
+        inkjetSavePayload(item);
+      });
+      actions.appendChild(run);
+      actions.appendChild(save);
+      row.appendChild(actions);
+    }
+    list.appendChild(row);
+  }
+  if (showPackages) {
+    const section = document.createElement('div');
+    section.className = 'pb-section';
+    const sectionTitle = document.createElement('div');
+    sectionTitle.className = 'pb-section-title';
+    sectionTitle.textContent = 'Folder-app packages';
+    const sectionNote = document.createElement('div');
+    sectionNote.className = 'pb-section-note';
+    sectionNote.textContent = 'Install-only archives — not ELF payloads, so no Run button. Extract under /data/homebrew with 0777 and use ShadowMountPlus / HEN as noted.';
+    section.appendChild(sectionTitle);
+    section.appendChild(sectionNote);
+    list.appendChild(section);
+    packages.forEach(function (item) { addRow(item, true); });
+  } else {
+    payloads.forEach(function (item) { addRow(item, false); });
+  }
+  const shown = showPackages ? packages.length : payloads.length;
+  if (!shown) {
+    const empty = document.createElement('div');
+    empty.className = 'pb-error';
+    empty.textContent = showPackages ? 'No folder-app packages in the catalog.' : 'No ELF payloads in the catalog.';
+    list.appendChild(empty);
+  } else if (!showPackages) {
+    const first = list.querySelector('.pb-run');
+    if (first) {
+      try { first.focus(); } catch (ignore_focus) {}
+    }
+  }
+}
+
+function inkjetSavePayload(item) {
+  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  inkjetSetPayloadBusy(true);
+  inkjet.payloadOutput.hidden = true;
+  inkjet.payloadOutput.textContent = '';
+  inkjetSetPayloadStatus('Saving ' + item.name + ' to the console (/data/inkjet/payloads)…', 'busy');
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/payloads/save', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 180000;
+    xhr.onload = function () {
+      let res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
+      inkjetSetPayloadBusy(false);
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        inkjetSetPayloadStatus('Saved ' + item.name + ' to ' + (res.path || res.name) + '. Use the SAVED tab to run or delete it.', 'ok');
+        inkjetLoadSavedPayloads(true);
+      } else {
+        inkjetSetPayloadStatus((res && res.error) || ('Save failed (HTTP ' + xhr.status + ').'), 'err');
+      }
+    };
+    xhr.onerror = function () {
+      inkjetSetPayloadBusy(false);
+      inkjetSetPayloadStatus('Could not reach the host to save ' + item.name + '.', 'err');
+    };
+    xhr.ontimeout = function () {
+      inkjetSetPayloadBusy(false);
+      inkjetSetPayloadStatus('Saving ' + item.name + ' timed out waiting for the host.', 'err');
+    };
+    xhr.send(JSON.stringify({ id: item.id }));
+  } catch (error) {
+    inkjetSetPayloadBusy(false);
+    inkjetSetPayloadStatus('Could not save ' + item.name + ': ' + String((error && error.message) || error), 'err');
+  }
+}
+
+function inkjetLoadSavedPayloads(background) {
+  if (inkjet.savedBusy) return;
+  inkjet.savedBusy = true;
+  if (!background) {
+    inkjet.savedFiles = null;
+    inkjet.savedError = null;
+    inkjetUpdatePayloadTabs();
+    if (inkjet.payloadTab === 'saved') inkjetRenderSavedPayloads();
+    if (inkjet.payloadTab === 'saved') inkjetSetPayloadStatus('Loading saved payloads from the console…', 'busy');
+  }
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/payloads/saved?t=' + Date.now(), true);
+    xhr.timeout = 20000;
+    xhr.onload = function () {
+      inkjet.savedBusy = false;
+      let res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok && Array.isArray(res.files)) {
+        inkjet.savedFiles = res.files;
+        inkjet.savedLoaded = true;
+        inkjet.savedError = null;
+        inkjetUpdatePayloadTabs();
+        if (inkjet.payloadTab === 'saved') inkjetRenderSavedPayloads();
+      } else {
+        const msg = (res && res.error) || ('Could not load saved payloads (HTTP ' + xhr.status + ').');
+        if (!background) {
+          inkjet.savedError = msg;
+          inkjet.savedFiles = [];
+          inkjetUpdatePayloadTabs();
+          if (inkjet.payloadTab === 'saved') {
+            inkjetRenderSavedPayloads();
+            inkjetSetPayloadStatus(msg, 'err');
+          }
+        }
+      }
+    };
+    xhr.onerror = function () {
+      inkjet.savedBusy = false;
+      if (!background) {
+        inkjet.savedError = 'Could not reach the host to list saved payloads.';
+        inkjet.savedFiles = [];
+        inkjetUpdatePayloadTabs();
+        if (inkjet.payloadTab === 'saved') {
+          inkjetRenderSavedPayloads();
+          inkjetSetPayloadStatus(inkjet.savedError, 'err');
+        }
+      }
+    };
+    xhr.ontimeout = function () {
+      inkjet.savedBusy = false;
+      if (!background) {
+        inkjet.savedError = 'Listing saved payloads timed out.';
+        inkjet.savedFiles = [];
+        inkjetUpdatePayloadTabs();
+        if (inkjet.payloadTab === 'saved') {
+          inkjetRenderSavedPayloads();
+          inkjetSetPayloadStatus(inkjet.savedError, 'err');
+        }
+      }
+    };
+    xhr.send();
+  } catch (error) {
+    inkjet.savedBusy = false;
+    if (!background) {
+      inkjet.savedError = 'Could not list saved payloads: ' + String((error && error.message) || error);
+      inkjet.savedFiles = [];
+      inkjetUpdatePayloadTabs();
+      if (inkjet.payloadTab === 'saved') {
+        inkjetRenderSavedPayloads();
+        inkjetSetPayloadStatus(inkjet.savedError, 'err');
+      }
+    }
+  }
+}
+
+function inkjetRenderSavedPayloads() {
+  const list = inkjet.payloadList;
+  if (!list) return;
+  inkjetUpdatePayloadTabs();
+  list.replaceChildren();
+  if (inkjet.savedBusy && inkjet.savedFiles === null) {
+    inkjetSetPayloadStatus('Loading saved payloads from the console…', 'busy');
+    const loading = document.createElement('div');
+    loading.className = 'pb-meta';
+    loading.textContent = 'Loading saved payloads…';
+    list.appendChild(loading);
+    return;
+  }
+  if (inkjet.savedError) {
+    inkjetSetPayloadStatus(inkjet.savedError, 'err');
+    const error = document.createElement('div');
+    error.className = 'pb-error';
+    error.textContent = inkjet.savedError;
+    list.appendChild(error);
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'pb-run';
+    retry.textContent = 'Retry';
+    retry.addEventListener('click', function () {
+      inkjetLoadSavedPayloads();
+    });
+    list.appendChild(retry);
+    try { retry.focus(); } catch (ignore_focus) {}
+    return;
+  }
+  if (!inkjet.jailbroken) {
+    inkjetSetPayloadStatus('Jailbreak first to use saved payloads.', 'err');
+  } else {
+    inkjetSetPayloadStatus('Saved copies live on the console in /data/inkjet/payloads. Run or Delete them below.', '');
+  }
+  const section = document.createElement('div');
+  section.className = 'pb-section';
+  const sectionTitle = document.createElement('div');
+  sectionTitle.className = 'pb-section-title';
+  sectionTitle.textContent = 'Saved payloads';
+  const sectionNote = document.createElement('div');
+  sectionNote.className = 'pb-section-note';
+  sectionNote.textContent = 'Verified copies stored on the console. Run launches the saved file on the console; Delete removes it from /data/inkjet/payloads.';
+  section.appendChild(sectionTitle);
+  section.appendChild(sectionNote);
+  list.appendChild(section);
+  const files = Array.isArray(inkjet.savedFiles) ? inkjet.savedFiles : [];
+  files.forEach(function (file) {
+    const row = document.createElement('div');
+    row.className = 'pb-row pb-saved';
+    const info = document.createElement('div');
+    info.className = 'pb-info';
+    const name = document.createElement('div');
+    name.className = 'pb-name';
+    name.textContent = file.name;
+    const badge = document.createElement('span');
+    badge.className = 'pb-badge pb-badge-saved';
+    badge.textContent = 'SAVED';
+    name.appendChild(badge);
+    const meta = document.createElement('div');
+    meta.className = 'pb-meta';
+    const bytes = Number(file.size) || 0;
+    const metaParts = [String(file.id || 'saved'), 'v' + String(file.version || 'local')];
+    metaParts.push(bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB');
+    if (file.sha256) metaParts.push(String(file.sha256).slice(0, 12) + '…');
+    meta.textContent = metaParts.join(' · ');
+    const desc = document.createElement('div');
+    desc.className = 'pb-desc';
+    desc.textContent = 'file:/data/inkjet/payloads/' + file.name;
+    info.appendChild(name);
+    info.appendChild(meta);
+    info.appendChild(desc);
+    const actions = document.createElement('div');
+    actions.className = 'pb-actions';
+    const run = document.createElement('button');
+    run.type = 'button';
+    run.className = 'pb-run';
+    run.textContent = 'Run';
+    run.disabled = inkjet.payloadBusy || !inkjet.jailbroken;
+    run.addEventListener('click', function () { inkjetRunSavedPayload(file); });
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'pb-run pb-delete';
+    del.textContent = 'Delete';
+    del.disabled = inkjet.payloadBusy || !inkjet.jailbroken;
+    del.addEventListener('click', function () { inkjetDeleteSavedPayload(file); });
+    actions.appendChild(run);
+    actions.appendChild(del);
+    row.appendChild(info);
+    row.appendChild(actions);
+    list.appendChild(row);
+  });
+  if (!files.length) {
+    const empty = document.createElement('div');
+    empty.className = 'pb-error';
+    empty.textContent = 'No saved payloads yet. Open the PAYLOADS tab and press Save next to a payload.';
+    list.appendChild(empty);
+  } else {
+    const first = list.querySelector('.pb-run');
+    if (first) {
+      try { first.focus(); } catch (ignore_focus) {}
+    }
+  }
+}
+
+function inkjetRunSavedPayload(file) {
+  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  inkjetSetPayloadBusy(true);
+  inkjet.payloadOutput.hidden = true;
+  inkjet.payloadOutput.textContent = '';
+  inkjetSetPayloadStatus('Running saved ' + file.name + ' on the console…', 'busy');
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/payloads/saved/run', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 90000;
+    xhr.onload = function () {
+      let res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
+      inkjetSetPayloadBusy(false);
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        const stateText = res.state === 'finished' ? 'ran and exited' :
+          res.state === 'silent' ? 'was sent (no output yet)' : 'is running on the console';
+        let message = 'Saved ' + file.name + ' ' + stateText + ' (' + res.elapsed + 's).';
+        if (res.web_port) {
+          const host = inkjet.payloadPs5Ip || '<PS5-IP>';
+          message += ' Dashboard: http://127.0.0.1:' + res.web_port + ' on the PS5, or http://' + host + ':' + res.web_port + ' from another device.';
+        }
+        inkjetSetPayloadStatus(message, res.state === 'finished' ? 'ok' : 'busy');
+        if (res.output) {
+          inkjet.payloadOutput.textContent = String(res.output).slice(-8000);
+          inkjet.payloadOutput.hidden = false;
+        }
+        if (res.id === 'aniketoshen') setTimeout(inkjetRefreshState, 1500);
+      } else {
+        const message = (res && res.error) || ('Saved payload run failed (HTTP ' + xhr.status + ').');
+        inkjetSetPayloadStatus(message, 'err');
+        if (res && res.output) {
+          inkjet.payloadOutput.textContent = String(res.output).slice(-8000);
+          inkjet.payloadOutput.hidden = false;
+        }
+      }
+    };
+    xhr.onerror = function () {
+      inkjetSetPayloadBusy(false);
+      inkjetSetPayloadStatus('Could not reach the host to run saved ' + file.name + '.', 'err');
+    };
+    xhr.ontimeout = function () {
+      inkjetSetPayloadBusy(false);
+      inkjetSetPayloadStatus('Running saved ' + file.name + ' timed out waiting for the host.', 'err');
+    };
+    xhr.send(JSON.stringify({ name: file.name }));
+  } catch (error) {
+    inkjetSetPayloadBusy(false);
+    inkjetSetPayloadStatus('Could not run saved ' + file.name + ': ' + String((error && error.message) || error), 'err');
+  }
+}
+
+function inkjetDeleteSavedPayload(file) {
+  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  inkjetSetPayloadBusy(true);
+  inkjetSetPayloadStatus('Deleting ' + file.name + ' from console storage…', 'busy');
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/payloads/saved/delete', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 30000;
+    xhr.onload = function () {
+      let res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
+      inkjetSetPayloadBusy(false);
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        inkjetSetPayloadStatus(res.deleted ? 'Deleted ' + file.name + ' from console storage.' : file.name + ' was already absent from console storage.', 'ok');
+        inkjetLoadSavedPayloads();
+      } else {
+        inkjetSetPayloadStatus((res && res.error) || ('Delete failed (HTTP ' + xhr.status + ').'), 'err');
+      }
+    };
+    xhr.onerror = function () {
+      inkjetSetPayloadBusy(false);
+      inkjetSetPayloadStatus('Could not reach the host to delete ' + file.name + '.', 'err');
+    };
+    xhr.ontimeout = function () {
+      inkjetSetPayloadBusy(false);
+      inkjetSetPayloadStatus('Deleting ' + file.name + ' timed out waiting for the host.', 'err');
+    };
+    xhr.send(JSON.stringify({ name: file.name }));
+  } catch (error) {
+    inkjetSetPayloadBusy(false);
+    inkjetSetPayloadStatus('Could not delete ' + file.name + ': ' + String((error && error.message) || error), 'err');
+  }
+}
+
+function inkjetRunPayload(item) {
+  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  inkjetSetPayloadBusy(true);
+  inkjet.payloadOutput.hidden = true;
+  inkjet.payloadOutput.textContent = '';
+  inkjetSetPayloadStatus('Sending ' + item.name + ' to the console…', 'busy');
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/payloads/run', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 75000;
+    xhr.onload = function () {
+      let res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
+      inkjetSetPayloadBusy(false);
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        const stateText = res.state === 'finished' ? 'ran and exited' :
+          res.state === 'silent' ? 'was sent (no output yet)' : 'is running on the console';
+        let message = item.name + ' ' + stateText + ' (' + res.elapsed + 's).';
+        if (res.web_port) {
+          const host = inkjet.payloadPs5Ip || '<PS5-IP>';
+          message += ' Dashboard: http://127.0.0.1:' + res.web_port + ' on the PS5, or http://' + host + ':' + res.web_port + ' from another device.';
+        }
+        inkjetSetPayloadStatus(message, res.state === 'finished' ? 'ok' : 'busy');
+        if (res.output) {
+          inkjet.payloadOutput.textContent = String(res.output).slice(-8000);
+          inkjet.payloadOutput.hidden = false;
+        }
+        if (res.id === 'aniketoshen') setTimeout(inkjetRefreshState, 1500);
+      } else {
+        const message = (res && res.error) || ('Payload request failed (HTTP ' + xhr.status + ').');
+        inkjetSetPayloadStatus(message, 'err');
+        if (res && res.output) {
+          inkjet.payloadOutput.textContent = String(res.output).slice(-8000);
+          inkjet.payloadOutput.hidden = false;
+        }
+      }
+    };
+    xhr.onerror = function () {
+      inkjetSetPayloadBusy(false);
+      inkjetSetPayloadStatus('Could not reach the host to run ' + item.name + '.', 'err');
+    };
+    xhr.ontimeout = function () {
+      inkjetSetPayloadBusy(false);
+      inkjetSetPayloadStatus(item.name + ' timed out waiting for the host. It may still have started on the PS5.', 'err');
+    };
+    xhr.send(JSON.stringify({ id: item.id }));
+  } catch (error) {
+    inkjetSetPayloadBusy(false);
+    inkjetSetPayloadStatus('Could not run ' + item.name + ': ' + String((error && error.message) || error), 'err');
+  }
 }
 
 function inkjetEnsureShelluiButton() {
@@ -267,6 +1092,11 @@ function inkjetApplyHostState(state) {
       }
     }
     inkjetEnsureShelluiButton();
+    inkjetEnsurePayloadButton();
+    if (inkjet.payloadBtn) {
+      inkjet.payloadBtn.hidden = false;
+      inkjet.payloadBtn.disabled = inkjet.henBusy || inkjet.shelluiBusy || !!(inkjet.payloadPanel && !inkjet.payloadPanel.hidden);
+    }
     if (inkjet.shelluiBtn && !inkjet.shelluiBusy) {
       const canReset = !!(inkjet.jailbroken && state.hen_running);
       inkjet.shelluiBtn.hidden = !canReset;
@@ -306,6 +1136,10 @@ function inkjetApplyHostState(state) {
       inkjet.shelluiBtn.hidden = true;
       inkjet.shelluiBtn.disabled = true;
     }
+    if (inkjet.payloadBtn) {
+      inkjet.payloadBtn.hidden = true;
+      inkjet.payloadBtn.disabled = true;
+    }
     inkjetSetStatus("Ready — press Jailbreak to start the probe.", '');
   }
 }
@@ -339,6 +1173,7 @@ function inkjetSetHenBusy(busy) {
     inkjet.henBtn.disabled = busy || !inkjet.jailbroken;
     inkjet.henBtn.textContent = busy ? 'Loading HEN…' : 'Load HEN';
   }
+  if (inkjet.payloadBtn) inkjet.payloadBtn.disabled = busy || inkjet.shelluiBusy || !inkjet.jailbroken;
   inkjetSetProgress(busy);
 }
 
@@ -348,6 +1183,7 @@ function inkjetSetHenReady(message) {
     inkjet.henBtn.disabled = false;
     inkjet.henBtn.textContent = 'Reload HEN';
   }
+  if (inkjet.payloadBtn) inkjet.payloadBtn.disabled = inkjet.shelluiBusy || !inkjet.jailbroken;
   inkjetSetProgress(false);
   inkjetSetStatus(message || 'HEN is up. Press Reload HEN if it did not appear.', 'ok');
 }
@@ -523,6 +1359,7 @@ function inkjetSetShelluiBusy(busy) {
   if (inkjet.henBtn) {
     inkjet.henBtn.disabled = busy || inkjet.henBusy || !inkjet.jailbroken;
   }
+  if (inkjet.payloadBtn) inkjet.payloadBtn.disabled = busy || inkjet.henBusy || !inkjet.jailbroken;
   inkjetSetProgress(busy);
 }
 
@@ -614,6 +1451,10 @@ async function inkjetStartJailbreak() {
     if (result && result.ok && globalThis.PS5_PROBE_SUCCESS === true) {
       inkjet.jailbroken = true;
       inkjetShowBanner();
+      if (inkjet.payloadBtn) {
+        inkjet.payloadBtn.hidden = false;
+        inkjet.payloadBtn.disabled = false;
+      }
       inkjetSetStatus(`Jailbreak complete — ready to load HEN (pid ${result.verdict}).`, 'ok');
       if (inkjet.henBtn) {
         inkjet.henBtn.hidden = false;

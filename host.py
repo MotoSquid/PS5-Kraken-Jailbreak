@@ -15,8 +15,10 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.parse
 
 import probe_tracker
+from payload_catalog import CatalogError, PayloadCatalog
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CERT = os.path.join(ROOT, "certs", "localhost.pem")
@@ -34,6 +36,12 @@ AUTO_KSTUFF_CLI = AUTO_KSTUFF_DEFAULT
 SHELLUI_RESET_HELPER = os.path.join(
     ROOT, "artifacts", "shellui-reset", "shellui-toolbox.elf"
 )
+INKJET_FILES_HELPER = os.path.join(
+    ROOT, "artifacts", "inkjet-files", "inkjet-files.elf"
+)
+CONSOLE_PAYLOAD_DIR = "/data/inkjet/payloads"
+CONSOLE_FILES_PORT = 9049
+CONSOLE_FILE_NAME_RE = re.compile(r"^[A-Za-z0-9._@+-]{1,96}$")
 AUTO_HEN = True
 AUTO_HEN_CLI = AUTO_HEN_DEFAULT
 AUTO_KSTUFF = True
@@ -55,6 +63,10 @@ _PROBE_TRACKER_LOCK = threading.Lock()
 ACTIVE_PROBE = os.environ.get("KRAKEN_PROBE_SCRIPT", "")
 _PS5_IP_LOCK = threading.Lock()
 _AUTO_PS5_IP_ANNOUNCED = False
+_PAYLOAD_CATALOG = None
+_PAYLOAD_CATALOG_LOCK = threading.Lock()
+_PAYLOAD_RUN_LOCK = threading.Lock()
+_PAYLOAD_RUN = {"busy": False, "id": None, "started": 0}
 
 
 def learn_ps5_ip(client_address):
@@ -490,6 +502,290 @@ def start_shellui_reset():
     threading.Thread(target=shellui_reset_worker, args=(was_connected,), daemon=True).start()
 
 
+def payload_catalog_instance():
+    global _PAYLOAD_CATALOG
+    if _PAYLOAD_CATALOG is None:
+        with _PAYLOAD_CATALOG_LOCK:
+            if _PAYLOAD_CATALOG is None:
+                _PAYLOAD_CATALOG = PayloadCatalog(ROOT)
+    return _PAYLOAD_CATALOG
+
+
+def send_payload_9021(path, entry):
+    """Send one verified payload ELF raw to socksrv :9021 and collect its output."""
+    with open(path, "rb") as fp:
+        data = fp.read()
+    listen_seconds = float(entry.get("listen_seconds", 5.0))
+    markers = [m.strip() for m in entry.get("stop_marker", "").split("|") if m.strip()]
+    print("[LOG] PAYLOAD: sending %s (%d bytes) to %s:9021" %
+          (entry["id"], len(data), PS5_IP), flush=True)
+    sock = socket.create_connection((PS5_IP, 9021), timeout=10)
+    sock.settimeout(10)
+    start = time.time()
+    try:
+        sock.sendall(data)
+        # elfldr parses the ELF from the stream itself; keep the write side
+        # open while reading its output, like the kstuff/bootstrapper sender.
+        sock.settimeout(0.5)
+        chunks = bytearray()
+        text = ""
+        finished = False
+        stopped = False
+        truncated = False
+        deadline = start + listen_seconds
+        while time.time() < deadline:
+            try:
+                chunk = sock.recv(4096)
+            except socket.timeout:
+                continue
+            if not chunk:
+                finished = True
+                break
+            chunks.extend(chunk)
+            text += chunk.decode("utf-8", "replace")
+            if any(marker in text for marker in markers):
+                stopped = True
+                break
+            if len(chunks) >= 64 * 1024:
+                truncated = True
+                break
+    finally:
+        sock.close()
+    elapsed = round(time.time() - start, 2)
+    text = text.replace("\x00", "")
+    if truncated:
+        text += "\n… output truncated"
+    error = next((line.strip() for line in text.splitlines()
+                  if "[elfldr.elf] Error" in line), "")
+    for line in text.splitlines()[:40]:
+        if line.strip():
+            print("[LOG] PAYLOAD[%s]: %s" % (entry["id"], line[:200]), flush=True)
+    if error:
+        return {"ok": False, "error": error, "state": "failed", "output": text,
+                "bytes": len(data), "elapsed": elapsed}
+    state = "finished" if finished else ("running" if (stopped or text) else "silent")
+    print("[LOG] PAYLOAD: %s %s in %.2fs (%d bytes output)" %
+          (entry["id"], state, elapsed, len(text)), flush=True)
+    return {"ok": True, "state": state, "output": text,
+            "bytes": len(data), "elapsed": elapsed}
+
+
+def valid_console_name(name):
+    return (isinstance(name, str) and bool(CONSOLE_FILE_NAME_RE.match(name)) and
+            not name.startswith(".") and ".." not in name)
+
+
+def console_payload_name(entry):
+    if entry.get("filename"):
+        name = entry["filename"]
+        if len(name) <= 96 and valid_console_name(name):
+            return name
+    version = entry.get("version") or "local"
+    safe_version = re.sub(r"[^A-Za-z0-9._+-]", "_", str(version))[:32] or "local"
+    name = "%s@%s.elf" % (entry["id"], safe_version)
+    if len(name) > 96:
+        name = name[:92] + ".elf"
+    if not valid_console_name(name):
+        raise RuntimeError("invalid console filename for %s" % entry["id"])
+    return name
+
+
+def ensure_console_files_helper(timeout=8.0):
+    """Start the tiny TCP 9049 storage helper on the console if it is not up."""
+    if port_open(PS5_IP, CONSOLE_FILES_PORT, 0.3):
+        return
+    if not os.path.isfile(INKJET_FILES_HELPER):
+        raise RuntimeError("console files helper missing on host: %s" %
+                           os.path.basename(INKJET_FILES_HELPER))
+    with open(INKJET_FILES_HELPER, "rb") as fp:
+        data = fp.read()
+    print("[LOG] PAYLOAD_FILES: starting helper (%d bytes) on %s:%d" %
+          (len(data), PS5_IP, CONSOLE_FILES_PORT), flush=True)
+    sock = socket.create_connection((PS5_IP, 9021), timeout=10)
+    sock.settimeout(0.5)
+    try:
+        sock.sendall(data)
+        deadline = time.time() + 4.0
+        buf = b""
+        while time.time() < deadline:
+            try:
+                chunk = sock.recv(4096)
+            except socket.timeout:
+                continue
+            if not chunk:
+                break
+            buf += chunk
+            text = buf.decode("utf-8", "replace")
+            if "[inkjet-files]" in text and ("ready on port" in text or "already running" in text or "ERROR" in text):
+                print("[LOG] PAYLOAD_FILES: " + text.strip().replace("\n", " | ")[:200], flush=True)
+                break
+            if "[elfldr.elf] Error" in text:
+                print("[LOG] PAYLOAD_FILES: " + text.strip()[:200], flush=True)
+                break
+    finally:
+        sock.close()
+    if not wait_port(PS5_IP, CONSOLE_FILES_PORT, timeout):
+        raise RuntimeError("console files helper did not open TCP %d" % CONSOLE_FILES_PORT)
+
+
+def console_files_request(line, data=None, timeout=30.0):
+    ensure_console_files_helper()
+    sock = socket.create_connection((PS5_IP, CONSOLE_FILES_PORT), timeout=5)
+    sock.settimeout(timeout)
+    try:
+        sock.sendall((line + "\n").encode("utf-8"))
+        if data:
+            sock.sendall(data)
+        collecting_list = line == "LIST"
+        chunks = bytearray()
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            try:
+                chunk = sock.recv(8192)
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            chunks.extend(chunk)
+            if collecting_list and b"\nEND\n" in chunks:
+                break
+            if not collecting_list and b"\n" in chunks:
+                break
+        text = chunks.decode("utf-8", "replace").strip()
+        if not text:
+            raise RuntimeError("console files helper returned no reply for %s" % line.split(" ", 1)[0])
+        return text
+    finally:
+        sock.close()
+
+
+def console_list_saved():
+    text = console_files_request("LIST")
+    lines = text.splitlines()
+    if not lines or not lines[0].startswith("OK "):
+        raise RuntimeError("console files helper list failed: %s" % (lines[0] if lines else "empty"))
+    files = []
+    for line in lines[1:]:
+        if line == "END":
+            break
+        if not line.startswith("FILE "):
+            continue
+        parts = line.split()
+        if len(parts) != 4:
+            continue
+        name, size, sha = parts[1], parts[2], parts[3]
+        if not valid_console_name(name):
+            continue
+        try:
+            size_int = int(size)
+        except ValueError:
+            continue
+        entry = {"name": name, "size": size_int, "sha256": sha}
+        if "@" in name:
+            entry["id"], entry["version"] = name.rsplit("@", 1)
+            entry["version"] = entry["version"].rsplit(".", 1)[0]
+        else:
+            entry["id"] = name[:-4] if name.endswith(".elf") else name
+            entry["version"] = "local"
+        files.append(entry)
+    return files
+
+
+def console_save_payload(entry, path):
+    name = console_payload_name(entry)
+    with open(path, "rb") as fp:
+        data = fp.read()
+    reply = console_files_request("SAVE %s %d %s" % (name, len(data), entry["sha256"]), data=data, timeout=60.0)
+    if not reply.startswith("OK saved "):
+        raise RuntimeError("console files helper save failed: %s" % reply[:200])
+    return name
+
+
+def console_delete_saved(name):
+    reply = console_files_request("DELETE %s" % name)
+    if not reply.startswith("OK deleted "):
+        raise RuntimeError("console files helper delete failed: %s" % reply[:200])
+    return reply.endswith(" 1")
+
+
+def run_elfldr_file_uri(name, listen_seconds=5.0, stop_marker=""):
+    uri = "file:" + CONSOLE_PAYLOAD_DIR + "/" + name
+    target = "/?uri=" + urllib.parse.quote(uri, safe="")
+    markers = [m.strip() for m in stop_marker.split("|") if m.strip()]
+    print("[LOG] PAYLOAD_SAVED: running file:%s on %s:9021" % (uri, PS5_IP), flush=True)
+    sock = socket.create_connection((PS5_IP, 9021), timeout=10)
+    sock.settimeout(10)
+    start = time.time()
+    try:
+        request = ("GET %s HTTP/1.1\r\nHost: 127.0.0.1:9021\r\nConnection: close\r\n\r\n" % target).encode("utf-8")
+        sock.sendall(request)
+        sock.settimeout(0.5)
+        chunks = bytearray()
+        finished = False
+        stopped = False
+        truncated = False
+        deadline = start + float(listen_seconds)
+        while time.time() < deadline:
+            try:
+                chunk = sock.recv(4096)
+            except socket.timeout:
+                continue
+            if not chunk:
+                finished = True
+                break
+            chunks.extend(chunk)
+            text = chunks.decode("utf-8", "replace")
+            if any(marker in text for marker in markers):
+                stopped = True
+                break
+            if len(chunks) >= 128 * 1024:
+                truncated = True
+                break
+    finally:
+        sock.close()
+    elapsed = round(time.time() - start, 2)
+    raw = bytes(chunks)
+    status = 0
+    body = raw
+    if raw.startswith(b"HTTP/"):
+        header_end = raw.find(b"\r\n\r\n")
+        if header_end < 0:
+            return {"ok": False, "error": "elfldr sent an incomplete HTTP response", "state": "failed", "output": "", "elapsed": elapsed}
+        header = raw[:header_end].decode("utf-8", "replace").splitlines()
+        if header:
+            try:
+                status = int(header[0].split()[1])
+            except (IndexError, ValueError):
+                status = 0
+        body = raw[header_end + 4:]
+        if status != 200:
+            return {"ok": False, "error": "elfldr returned HTTP %s" % status, "state": "failed", "output": body.decode("utf-8", "replace"), "elapsed": elapsed}
+    text = body.decode("utf-8", "replace").replace("\x00", "")
+    if truncated:
+        text += "\n… output truncated"
+    error = next((line.strip() for line in text.splitlines() if "[elfldr.elf] Error" in line), "")
+    for line in text.splitlines()[:40]:
+        if line.strip():
+            print("[LOG] PAYLOAD[%s]: %s" % (name, line[:200]), flush=True)
+    if error:
+        return {"ok": False, "error": error, "state": "failed", "output": text, "elapsed": elapsed}
+    state = "finished" if finished else ("running" if (stopped or text) else "silent")
+    print("[LOG] PAYLOAD_SAVED: %s %s in %.2fs (%d bytes output)" %
+          (name, state, elapsed, len(text)), flush=True)
+    return {"ok": True, "state": state, "output": text, "elapsed": elapsed}
+
+
+def catalog_entry_for_saved(saved_entry):
+    try:
+        entries = payload_catalog_instance().load()
+    except CatalogError:
+        return None
+    for entry in entries:
+        if entry["id"] == saved_entry.get("id"):
+            return entry
+    return None
+
+
 class RequestHandler(http.server.SimpleHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 30
@@ -530,12 +826,220 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_json_response(self, code, payload):
+        body = json.dumps(payload).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def handle_payload_catalog(self):
+        note_guide_seen()
+        try:
+            payloads = payload_catalog_instance().public_list()
+            self.send_json_response(200, {
+                "payloads": payloads,
+                "busy": bool(_PAYLOAD_RUN["busy"]),
+                "active": _PAYLOAD_RUN["id"],
+                "ps5_ip": PS5_IP,
+            })
+        except CatalogError as exc:
+            self.send_json_response(500, {"payloads": [], "error": str(exc)})
+        return None
+
+    def handle_payload_run(self):
+        learn_ps5_ip(self.client_address)
+        try:
+            length = max(0, int(self.headers.get("Content-Length", "0")))
+        except (TypeError, ValueError):
+            return self.send_json_response(400, {"ok": False, "error": "Invalid Content-Length"})
+        if length <= 0 or length > 4096:
+            return self.send_json_response(400, {"ok": False, "error": "Send a small JSON body with a payload id"})
+        raw = self.rfile.read(length)
+        try:
+            request = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return self.send_json_response(400, {"ok": False, "error": "Invalid JSON body"})
+        payload_id = request.get("id") if isinstance(request, dict) else None
+        if not isinstance(payload_id, str) or not payload_id:
+            return self.send_json_response(400, {"ok": False, "error": "Missing payload id"})
+        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+            return self.send_json_response(409, {
+                "ok": False, "error": "Another payload is still being sent; wait and try again.",
+            })
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": payload_id, "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {
+                    "ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open). Press Jailbreak first.",
+                })
+            try:
+                path, entry = payload_catalog_instance().resolve(payload_id)
+            except CatalogError as exc:
+                code = 404 if str(exc).startswith("unknown payload") else 400
+                return self.send_json_response(code, {"ok": False, "error": str(exc)})
+            try:
+                result = send_payload_9021(path, entry)
+            except OSError as exc:
+                return self.send_json_response(502, {
+                    "ok": False, "error": "Could not send %s to PS5:9021: %s" % (entry["id"], exc),
+                })
+            if not result.get("ok"):
+                return self.send_json_response(502, dict(result, id=entry["id"], name=entry["name"]))
+            response = {"ok": True, "id": entry["id"], "name": entry["name"]}
+            if "web_port" in entry:
+                response["web_port"] = entry["web_port"]
+            response.update(result)
+            return self.send_json_response(200, response)
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
+    def read_json_request(self, max_len=4096):
+        try:
+            length = max(0, int(self.headers.get("Content-Length", "0")))
+        except (TypeError, ValueError):
+            return None, (400, "Invalid Content-Length")
+        if length <= 0 or length > max_len:
+            return None, (400, "Send a small JSON body")
+        raw = self.rfile.read(length)
+        try:
+            request = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            return None, (400, "Invalid JSON body")
+        if not isinstance(request, dict):
+            return None, (400, "JSON body must be an object")
+        return request, None
+
+    def handle_payload_save(self):
+        learn_ps5_ip(self.client_address)
+        request, error = self.read_json_request()
+        if error:
+            return self.send_json_response(error[0], {"ok": False, "error": error[1]})
+        payload_id = request.get("id")
+        if not isinstance(payload_id, str) or not payload_id:
+            return self.send_json_response(400, {"ok": False, "error": "Missing payload id"})
+        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": "save:" + payload_id, "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                path, entry = payload_catalog_instance().resolve(payload_id)
+                name = console_save_payload(entry, path)
+            except CatalogError as exc:
+                code = 404 if str(exc).startswith("unknown payload") else 400
+                return self.send_json_response(code, {"ok": False, "error": str(exc)})
+            except (OSError, RuntimeError) as exc:
+                return self.send_json_response(502, {"ok": False, "error": "Save failed: %s" % exc})
+            return self.send_json_response(200, {
+                "ok": True, "id": entry["id"], "name": name,
+                "path": CONSOLE_PAYLOAD_DIR + "/" + name,
+                "size": entry["size"], "sha256": entry["sha256"],
+                "version": entry.get("version", "local"),
+            })
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
+    def handle_payload_saved_list(self):
+        note_guide_seen()
+        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": "saved:list", "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                files = console_list_saved()
+            except (OSError, RuntimeError) as exc:
+                return self.send_json_response(502, {"ok": False, "error": "List failed: %s" % exc})
+            return self.send_json_response(200, {"ok": True, "files": files, "ps5_ip": PS5_IP})
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
+    def handle_payload_saved_delete(self):
+        learn_ps5_ip(self.client_address)
+        request, error = self.read_json_request()
+        if error:
+            return self.send_json_response(error[0], {"ok": False, "error": error[1]})
+        name = request.get("name")
+        if not valid_console_name(name):
+            return self.send_json_response(400, {"ok": False, "error": "Invalid saved payload name"})
+        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": "saved:delete", "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                deleted = console_delete_saved(name)
+            except (OSError, RuntimeError) as exc:
+                return self.send_json_response(502, {"ok": False, "error": "Delete failed: %s" % exc})
+            return self.send_json_response(200, {"ok": True, "name": name, "deleted": deleted})
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
+    def handle_payload_saved_run(self):
+        learn_ps5_ip(self.client_address)
+        request, error = self.read_json_request()
+        if error:
+            return self.send_json_response(error[0], {"ok": False, "error": error[1]})
+        name = request.get("name")
+        if not valid_console_name(name):
+            return self.send_json_response(400, {"ok": False, "error": "Invalid saved payload name"})
+        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": "saved:" + name, "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                files = console_list_saved()
+            except (OSError, RuntimeError) as exc:
+                return self.send_json_response(502, {"ok": False, "error": "Could not check saved payloads: %s" % exc})
+            saved = next((item for item in files if item["name"] == name), None)
+            if saved is None:
+                return self.send_json_response(404, {"ok": False, "error": "Saved payload not found: %s" % name})
+            entry = catalog_entry_for_saved(saved)
+            listen_seconds = float(entry.get("listen_seconds", 5.0)) if entry else 5.0
+            stop_marker = entry.get("stop_marker", "") if entry else ""
+            try:
+                result = run_elfldr_file_uri(name, listen_seconds=listen_seconds, stop_marker=stop_marker)
+            except OSError as exc:
+                return self.send_json_response(502, {"ok": False, "error": "Could not run saved payload: %s" % exc})
+            if not result.get("ok"):
+                return self.send_json_response(502, dict(result, ok=False, name=name))
+            response = {"ok": True, "name": name, "id": saved.get("id", name)}
+            if saved.get("version") and saved.get("version") != "local":
+                response["version"] = saved["version"]
+            if entry and "web_port" in entry:
+                response["web_port"] = entry["web_port"]
+            response.update(result)
+            return self.send_json_response(200, response)
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
     def do_GET(self):
         learn_ps5_ip(self.client_address)
         if self.path.startswith("/document/en/ps5/index.html") and "frame=1" in self.path:
             self.path = "/document/en/ps5/frame_probe.html"
         self.replace_locale()
         path_only = self.path.split("?", 1)[0]
+        if path_only == "/payloads/catalog":
+            return self.handle_payload_catalog()
+        if path_only == "/payloads/saved":
+            return self.handle_payload_saved_list()
         if path_only == "/hen/status":
             note_guide_seen()
             body = json.dumps(hen_status_snapshot()).encode("utf-8")
@@ -647,6 +1151,15 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         self.replace_locale()
         if self.path.startswith("/beacon/"):
             return self.beacon()
+        path_only = self.path.split("?", 1)[0]
+        if path_only == "/payloads/run":
+            return self.handle_payload_run()
+        if path_only == "/payloads/save":
+            return self.handle_payload_save()
+        if path_only == "/payloads/saved/run":
+            return self.handle_payload_saved_run()
+        if path_only == "/payloads/saved/delete":
+            return self.handle_payload_saved_delete()
 
         try:
             content_length = max(0, int(self.headers.get("Content-Length", "")))

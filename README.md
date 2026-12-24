@@ -85,6 +85,19 @@ Everlune, Alisa and the other installed apps (created and tested on retail
 
 ---
 
+## Payload browser screenshots
+
+<p align="center">
+  <img src="assets/payloads-tab-14.00.jpg" alt="Inkjet Payloads tab on retail PS5 14.00 showing runnable ELF payloads" width="49%">
+  <img src="assets/packages-tab-14.00.jpg" alt="Inkjet Packages tab on retail PS5 14.00 showing folder-app install packages" width="49%">
+</p>
+
+<p align="center">
+  <em>Left: <strong>PAYLOADS</strong> tab with runnable ELF payloads (Run / Save). Right: <strong>PACKAGES</strong> tab with install-only folder-app packages clearly badged <code>FOLDER APP</code>.</em>
+</p>
+
+---
+
 ## Current Probe
 
 The current probe is `probe757` with smart appcache fd detection/close (`r116`), verified on retail PS5 14.00. In the latest snapshot: **120 attempts, 115 resolved — 55 hits (47.8%)**, 45 tail misses (39.1%), 13 FD-table misses (11.3%), 2 other failures (1.7%), and 5 aborted attempts.
@@ -195,7 +208,42 @@ before the fallback timeout. If the overlay/Toolbox is still missing, check
 
 After HEN is running open **Settings → ★Debug Settings** from Home.
 
-### 7. Make the packages available
+### 7. Optional: browse and run payloads from Inkjet
+
+After the jailbreak succeeds, Inkjet adds a **Payloads** button next to
+**Load HEN** / **Reset ShellUI**. It opens a catalog served by `host.py`
+(`/payloads/catalog`) with bundled and upstream payloads (kstuff P3,
+AniketosHEN, Payload Manager, ShadowMountPlus, Orbit Store service,
+RecompStore installer, mount-retro fallback, FTP Server, Shell Server,
+save/file managers). A top-level **PAYLOADS / PACKAGES** tab switcher inside
+the panel shows the install-only folder-app releases (ProsperoStore, RetroArch,
+RecompStore app, EglantinePS5, Mariachii, Orbit Store app image) under
+**PACKAGES**, clearly marked `FOLDER APP` with no Run button so they are not
+mistaken for ELF payloads; the **PAYLOADS** tab contains only runnable ELF
+payloads. **Run** asks `host.py` (`/payloads/run`) to download the payload
+if needed, verify its pinned size and SHA-256, and send the ELF to the console's
+elfldr on TCP `9021`; output is shown in the panel. Payloads are downloaded
+into `cache/payloads/` and cached locally. The backend also exposes
+`POST /payloads/save`, `GET /payloads/saved`, `POST /payloads/saved/run`, and
+`POST /payloads/saved/delete` using the small `artifacts/inkjet-files/`
+console helper to store verified payloads under `/data/inkjet/payloads/`.
+Each payload row has **Run** and **Save** buttons; the **SAVED** tab lists
+console-stored copies with **Run** and **Delete** actions. This is a
+host-proxied launcher; it does not install a signed console-side web server or
+a home-screen icon.
+
+Like `mja00`'s open-source
+[ps5-payload-portal](https://github.com/mja00/ps5-payload-portal) (GPL-3.0), the
+panel is a browser payload browser/catalog; Kraken's implementation is
+independent and stays under Kraken's MIT license. Optional custom panel art can
+be dropped in as `document/en/ps5/assets/kraken-payload-header.jpg`
+(2200×264 recommended) and `document/en/ps5/assets/kraken-payload-bg.jpg`
+(3840×2160 recommended); both fall back to
+`document/en/ps5/assets/kraken-banner.jpg` when absent. The repo-root
+`assets/` copies are release/banner assets and are not what the Guide page
+serves.
+
+### 8. Make the packages available
 
 On the first setup, upload the two autostart payloads (`shadowmountplus.elf`,
 `orbit-store.elf`) and copy the app files as described in
