@@ -1388,16 +1388,16 @@ def render_progression_svg(report, generated_at=None) -> str:
 
 
 def render_current_svg(report, generated_at=None) -> str:
-    """Narrow, mobile-readable SVG summary + attempt timeline for the current probe."""
+    """Narrow, mobile-first SVG summary + attempt timeline for the current probe."""
     generated_at = generated_at or _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
     esc = lambda s: html.escape(str(s), quote=True)
     cur = report.get("current")
-    width = 720
+    width = 560
     if not cur:
-        return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 200" width="720" height="200" role="img">'
+        return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 180" width="560" height="180" role="img">'
                 '<rect width="100%" height="100%" fill="#10161b"/>'
-                '<text x="24" y="58" fill="#7ee0ff" font-size="30" font-weight="700">KRAKEN CURRENT PROBE</text>'
-                '<text x="24" y="96" fill="#8496a3" font-size="16">No probe attempts recorded yet.</text></svg>')
+                '<text x="20" y="52" fill="#7ee0ff" font-size="28" font-weight="700">CURRENT PROBE</text>'
+                '<text x="20" y="88" fill="#8496a3" font-size="14">No probe attempts recorded yet.</text></svg>')
     rev_id = cur["id"]
     attempts = [a for a in report.get("attempts", []) if a.get("_revision") == rev_id]
     n = len(attempts)
@@ -1409,12 +1409,12 @@ def render_current_svg(report, generated_at=None) -> str:
     rate = lambda k: (100.0 * counts.get(k, 0) / resolved) if resolved else 0.0
     out = []
     out.append('<rect width="100%" height="100%" fill="#10161b"/>')
-    out.append('<style>text{font-family:ui-monospace,\'DejaVu Sans Mono\',monospace;fill:#d7e2e8}.muted{fill:#8496a3}.title{fill:#7ee0ff;font-weight:700;letter-spacing:1px}.k{fill:#8496a3;font-size:14px}.v{fill:#ffffff;font-weight:700}.s{fill:#8496a3;font-size:14px}.lbl{font-size:16px}.note{fill:#c7d3db;font-size:14px}.hit{fill:#47d16c}.tail{fill:#f0b84b}.fd{fill:#f2764a}.other{fill:#b18cff}</style>')
-    out.append('<text x="24" y="42" class="title" font-size="30">CURRENT PROBE</text>')
-    out.append('<text x="24" y="68" class="muted" font-size="15">%s · %s · %s · updated %s</text>' % (
+    out.append('<style>text{font-family:ui-monospace,\'DejaVu Sans Mono\',monospace;fill:#d7e2e8}.muted{fill:#8496a3}.title{fill:#7ee0ff;font-weight:700;letter-spacing:1px}.k{fill:#8496a3;font-size:13px}.v{fill:#ffffff;font-weight:700}.s{fill:#8496a3;font-size:13px}.lbl{font-size:15px}.note{fill:#c7d3db;font-size:13px}.hit{fill:#47d16c}.tail{fill:#f0b84b}.fd{fill:#f2764a}.other{fill:#b18cff}</style>')
+    out.append('<text x="20" y="38" class="title" font-size="28">CURRENT PROBE</text>')
+    out.append('<text x="20" y="62" class="muted" font-size="14">%s · %s · %s · updated %s</text>' % (
         esc(rev_id), esc(cur.get("family") or "probe"), esc(cur.get("smart_style") or ""), esc(generated_at)))
 
-    # 2-column metric cards, large enough to read on a phone
+    # 2-column metric cards
     cards = [
         ("Current revision", rev_id, "%s · %s" % (cur.get("family") or "probe", cur.get("smart_style") or "current")),
         ("Attempts", str(total), "%d resolved · %d aborted" % (resolved, aborted)),
@@ -1423,30 +1423,30 @@ def render_current_svg(report, generated_at=None) -> str:
         ("FD-table misses", "%d (%.1f%%)" % (counts.get("fd_miss", 0), rate("fd_miss")), "of resolved attempts"),
         ("Other failures", "%d (%.1f%%)" % (counts.get("other", 0), rate("other")), "of resolved attempts"),
     ]
-    margin, gap_x, gap_y, cw, ch = 24, 12, 12, 330, 88
-    y0 = 86
+    margin, gap_x, gap_y, cw, ch = 20, 10, 10, 255, 82
+    y0 = 78
     for i, (k, v, sub) in enumerate(cards):
         col = i % 2
         row = i // 2
         x = margin + col * (cw + gap_x)
         y = y0 + row * (ch + gap_y)
         out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="#151f26" stroke="#2b3a44"/>' % (x, y, cw, ch))
-        out.append('<text x="%d" y="%d" class="k">%s</text>' % (x + 14, y + 24, esc(k)))
-        fs = 22 if len(v) > 13 else 25 if len(v) > 10 else 30
-        out.append('<text x="%d" y="%d" class="v" font-size="%d">%s</text>' % (x + 14, y + 57, fs, esc(v)))
-        out.append('<text x="%d" y="%d" class="s">%s</text>' % (x + 14, y + 76, esc(sub)))
+        out.append('<text x="%d" y="%d" class="k">%s</text>' % (x + 12, y + 22, esc(k)))
+        fs = 20 if len(v) > 13 else 24 if len(v) > 10 else 28
+        out.append('<text x="%d" y="%d" class="v" font-size="%d">%s</text>' % (x + 12, y + 52, fs, esc(v)))
+        out.append('<text x="%d" y="%d" class="s">%s</text>' % (x + 12, y + 71, esc(sub)))
     grid_bottom = y0 + 3 * ch + 2 * gap_y
 
-    # Current-probe timeline: 24 attempts per row, 5 clear rows for 119 attempts
-    ty = grid_bottom + 46
-    out.append('<text x="24" y="%d" font-size="20" font-weight="700">Current probe attempt timeline</text>' % (ty - 10))
-    tx, tw = 24, 672
-    cols = min(max(1, n), 24)
-    left = tx + 56
-    cell_w = (tw - 60) / cols
-    row_h, bar_h = 30, 22
+    # Current-probe timeline: 16 attempts per row
+    ty = grid_bottom + 42
+    out.append('<text x="20" y="%d" font-size="19" font-weight="700">Current probe attempt timeline</text>' % (ty - 10))
+    tx, tw = 20, 520
+    cols = min(max(1, n), 16)
+    left = tx + 52
+    cell_w = (tw - 56) / cols
+    row_h, bar_h = 32, 24
     rows = max(1, (n + cols - 1) // cols)
-    th = 18 + rows * row_h + 20
+    th = 16 + rows * row_h + 22
     out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="8" fill="#121a20" stroke="#2b3a44"/>' % (tx, ty, tw, th))
     top = ty + 14
     for i, a in enumerate(attempts):
@@ -1471,61 +1471,60 @@ def render_current_svg(report, generated_at=None) -> str:
         label = str(lo) if lo == hi else "%d–%d" % (lo, hi)
         out.append('<text x="%d" y="%d" fill="#8496a3" font-size="14" text-anchor="end">%s</text>' % (
             left - 8, top + row * row_h + 17, esc(label)))
-    out.append('<text x="%d" y="%d" class="muted" font-size="13">each cell = 1 attempt · left → right, then top → bottom</text>' % (
+    out.append('<text x="%d" y="%d" class="muted" font-size="12">each cell = 1 attempt · left → right, then top → bottom</text>' % (
         left, ty + th - 8))
     timeline_bottom = ty + th
 
-    # Legend in 2 rows, 3 columns
-    legend_y = timeline_bottom + 28
+    # Legend in 3 rows × 2 columns
+    legend_y = timeline_bottom + 26
     legend_items = [("hit", "Hit / success"), ("tail_miss", "Tail miss"), ("fd_miss", "FD-table miss"),
                     ("other", "Other failure"), ("aborted", "Aborted / interrupted")]
     for i, (k, label) in enumerate(legend_items):
-        col, row = i % 3, i // 3
-        lx = tx + col * 224
-        ly = legend_y + row * 28
+        col, row = i % 2, i // 2
+        lx = tx + col * 260
+        ly = legend_y + row * 26
         out.append('<rect x="%d" y="%d" width="14" height="14" rx="2" fill="%s"/>' % (lx, ly - 12, OUTCOME_COLORS[k]))
         out.append('<text x="%d" y="%d" class="muted" font-size="14">%s</text>' % (lx + 21, ly, esc(label)))
-    legend_bottom = legend_y + 28
+    legend_bottom = legend_y + 2 * 26
 
     # Outcome breakdown as large horizontal bars
-    py = legend_bottom + 48
-    out.append('<text x="24" y="%d" font-size="20" font-weight="700">Outcome breakdown</text>' % (py - 10))
-    out.append('<rect x="24" y="%d" width="672" height="270" rx="8" fill="#121a20" stroke="#2b3a44"/>' % py)
-    bx, bw = 44, 632
-    row_y = py + 16
+    py = legend_bottom + 44
+    out.append('<text x="20" y="%d" font-size="19" font-weight="700">Outcome breakdown</text>' % (py - 10))
+    out.append('<rect x="20" y="%d" width="520" height="264" rx="8" fill="#121a20" stroke="#2b3a44"/>' % py)
+    bx, bw = 38, 484
+    row_y = py + 14
     for k in RESOLVED:
         cnt = counts.get(k, 0)
         pct = 100.0 * cnt / resolved if resolved else 0.0
         colr = OUTCOME_COLORS[k]
         out.append('<rect x="%d" y="%d" width="14" height="14" rx="2" fill="%s"/>' % (bx, row_y + 3, colr))
-        out.append('<text x="%d" y="%d" font-size="16">%s</text>' % (bx + 22, row_y + 16, esc(OUTCOME_LABELS[k])))
-        out.append('<text x="%d" y="%d" font-size="16" font-weight="700" text-anchor="end">%d (%.1f%%)</text>' % (
+        out.append('<text x="%d" y="%d" font-size="15">%s</text>' % (bx + 22, row_y + 16, esc(OUTCOME_LABELS[k])))
+        out.append('<text x="%d" y="%d" font-size="15" font-weight="700" text-anchor="end">%d (%.1f%%)</text>' % (
             bx + bw, row_y + 16, cnt, pct))
         out.append('<rect x="%d" y="%d" width="%d" height="12" rx="6" fill="#1b2831"/>' % (bx, row_y + 25, bw))
         seg = bw * cnt / resolved if resolved else 0.0
         if seg > 0:
             out.append('<rect x="%d" y="%d" width="%.1f" height="12" rx="6" fill="%s"><title>%s: %d (%.1f%%)</title></rect>' % (
                 bx, row_y + 25, max(1.0, seg), colr, esc(OUTCOME_LABELS[k]), cnt, pct))
-        row_y += 48
-    # aborted row (grey; denominator is all attempts, stated explicitly)
+        row_y += 46
     out.append('<rect x="%d" y="%d" width="14" height="14" rx="2" fill="%s"/>' % (bx, row_y + 3, OUTCOME_COLORS["aborted"]))
-    out.append('<text x="%d" y="%d" font-size="16">Aborted / interrupted</text>' % (bx + 22, row_y + 16))
+    out.append('<text x="%d" y="%d" font-size="15">Aborted / interrupted</text>' % (bx + 22, row_y + 16))
     apct = 100.0 * aborted / total if total else 0.0
-    out.append('<text x="%d" y="%d" font-size="16" font-weight="700" text-anchor="end">%d of %d attempts (%.1f%%)</text>' % (
+    out.append('<text x="%d" y="%d" font-size="15" font-weight="700" text-anchor="end">%d of %d (%.1f%%)</text>' % (
         bx + bw, row_y + 16, aborted, total, apct))
     out.append('<rect x="%d" y="%d" width="%d" height="12" rx="6" fill="#1b2831"/>' % (bx, row_y + 25, bw))
     if aborted:
         aseg = bw * aborted / total if total else 0.0
         out.append('<rect x="%d" y="%d" width="%.1f" height="12" rx="6" fill="%s"><title>Aborted: %d (%.1f%% of attempts)</title></rect>' % (
             bx, row_y + 25, max(1.0, aseg), OUTCOME_COLORS["aborted"], aborted, apct))
-    out.append('<text x="%d" y="%d" class="muted" font-size="13">Resolved bars ÷ resolved attempts · aborted ÷ all attempts.</text>' % (
-        bx, py + 252))
-    panel_bottom = py + 270
+    out.append('<text x="%d" y="%d" class="muted" font-size="12">Resolved bars ÷ resolved attempts · aborted ÷ all attempts.</text>' % (
+        bx, py + 248))
+    panel_bottom = py + 264
 
-    foot_y = panel_bottom + 28
-    out.append('<text x="24" y="%d" class="muted" font-size="13">%s</text>' % (
+    foot_y = panel_bottom + 26
+    out.append('<text x="20" y="%d" class="muted" font-size="12">%s</text>' % (
         foot_y, esc("Full historical record: probe_tracker.html · history: probe_history.jsonl")))
-    height = foot_y + 22
+    height = foot_y + 20
     out.insert(0, '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" width="%d" height="%d" role="img">' % (width, height, width, height))
     out.append('</svg>')
     return "\n".join(out)

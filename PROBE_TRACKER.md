@@ -51,7 +51,8 @@ diagnostic + 48 tail/FD): 58 page reloads and 1 host restart.
   `host.py`; includes no-probe BOOT records for provenance, excluded at report time).
 - `probe_tracker.html` — full standalone report (aborted breakdown, timeline,
   cumulative tail/FD hit-rate graph, per-revision table).
-- `assets/probe-current.svg` — current-probe-only README summary and timeline.
+- `assets/probe-current-mobile.svg` — narrow, mobile-readable current-probe
+  README summary and timeline.
 - `assets/probe-progression.svg` — full historical progression record.
 - `probe_stats.json` — compact machine-readable summary (generated on demand).
 
@@ -81,7 +82,7 @@ python3 probe_tracker.py --import-log --replace \
     --log ../galberik-userland/host.log \
     --log host.log \
     --history probe_history.jsonl --report probe_tracker.html \
-    --svg assets/probe-progression.svg --current-svg assets/probe-current.svg \
+    --svg assets/probe-progression.svg --current-svg assets/probe-current-mobile.svg \
     --json probe_stats.json --compact-json
 ```
 
