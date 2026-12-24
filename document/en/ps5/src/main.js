@@ -155,6 +155,7 @@ const inkjet = {
   payloadTabPayloads: null,
   payloadTabPackages: null,
   payloadTabSaved: null,
+  payloadIconBtn: null,
   payloadTab: 'payloads',
   payloadData: null,
   savedFiles: null,
@@ -257,6 +258,8 @@ function inkjetEnsurePayloadButton() {
       'box-shadow:0 0 14px rgba(255,190,92,.18);}',
       '#payload-browser .pb-tab.pb-tab-saved.active{background:linear-gradient(180deg,#1d7a68 0%,#0b4038 100%);border-color:#7ef0c0;color:#effff8;',
       'box-shadow:0 0 14px rgba(126,240,192,.16);}',
+      '#payload-browser .pb-tab.pb-tab-icon{margin-left:auto;border-color:rgba(255,190,92,.55);color:#ffbe5c;}',
+      '#payload-browser .pb-tab.pb-tab-icon:hover:not(:disabled){border-color:#ffbe5c;color:#fff2d6;}',
       '#payload-browser .pb-tab:disabled{opacity:.4;cursor:default;}',
       '#payload-browser .pb-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}',
       '#payload-browser .pb-save{min-width:88px;background:rgba(4,20,30,.82);color:#cfeef8;border-color:#2c8aa6;box-shadow:none;}',
@@ -373,9 +376,16 @@ function inkjetEnsurePayloadPanel() {
   savedTab.setAttribute('role', 'tab');
   savedTab.textContent = 'SAVED';
   savedTab.addEventListener('click', function () { inkjetSwitchPayloadTab('saved'); });
+  const iconBtn = document.createElement('button');
+  iconBtn.type = 'button';
+  iconBtn.className = 'pb-tab pb-tab-icon';
+  iconBtn.textContent = 'INSTALL KRAKEN ICON';
+  iconBtn.title = 'Install Kraken Auto Loader tile (opens Inkjet with auto Jailbreak + HEN)';
+  iconBtn.addEventListener('click', inkjetInstallKrakenIcon);
   tabs.appendChild(payloadsTab);
   tabs.appendChild(packagesTab);
   tabs.appendChild(savedTab);
+  tabs.appendChild(iconBtn);
   const list = document.createElement('div');
   list.className = 'pb-list';
   list.id = 'pb-list';
@@ -393,6 +403,7 @@ function inkjetEnsurePayloadPanel() {
   inkjet.payloadTabPayloads = payloadsTab;
   inkjet.payloadTabPackages = packagesTab;
   inkjet.payloadTabSaved = savedTab;
+  inkjet.payloadIconBtn = iconBtn;
   inkjet.payloadList = list;
   inkjet.payloadStatus = status;
   inkjet.payloadOutput = output;
@@ -661,6 +672,55 @@ function inkjetRenderPayloads(data) {
     if (first) {
       try { first.focus(); } catch (ignore_focus) {}
     }
+  }
+}
+
+function inkjetInstallKrakenIcon() {
+  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  inkjetSetPayloadBusy(true);
+  if (inkjet.payloadIconBtn) {
+    inkjet.payloadIconBtn.disabled = true;
+    inkjet.payloadIconBtn.textContent = 'INSTALLING ICON…';
+  }
+  inkjetSetPayloadStatus('Installing Kraken Auto Loader icon on the console…', 'busy');
+  function restoreLabel(text) {
+    if (inkjet.payloadIconBtn) {
+      inkjet.payloadIconBtn.disabled = false;
+      inkjet.payloadIconBtn.textContent = text || 'INSTALL KRAKEN ICON';
+    }
+  }
+  try {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/icon/install', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 60000;
+    xhr.onload = function () {
+      let res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
+      inkjetSetPayloadBusy(false);
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        restoreLabel('KRAKEN ICON INSTALLED ✓');
+        inkjetSetPayloadStatus('Kraken Auto Loader icon installed (Games section). It opens Inkjet with ?auto=1 — keep the Kraken host/DNS running when launching it.', 'ok');
+      } else {
+        restoreLabel('INSTALL KRAKEN ICON');
+        inkjetSetPayloadStatus((res && res.error) || ('Icon install failed (HTTP ' + xhr.status + ').'), 'err');
+      }
+    };
+    xhr.onerror = function () {
+      inkjetSetPayloadBusy(false);
+      restoreLabel('INSTALL KRAKEN ICON');
+      inkjetSetPayloadStatus('Could not reach the host to install the Kraken icon.', 'err');
+    };
+    xhr.ontimeout = function () {
+      inkjetSetPayloadBusy(false);
+      restoreLabel('INSTALL KRAKEN ICON');
+      inkjetSetPayloadStatus('Installing the Kraken icon timed out waiting for the host.', 'err');
+    };
+    xhr.send('{}');
+  } catch (error) {
+    inkjetSetPayloadBusy(false);
+    restoreLabel('INSTALL KRAKEN ICON');
+    inkjetSetPayloadStatus('Could not install the Kraken icon: ' + String((error && error.message) || error), 'err');
   }
 }
 
@@ -1080,6 +1140,7 @@ function inkjetApplyHostState(state) {
   if (inkjet.running) return;
   if (state.jailbroken || henLive) {
     inkjet.jailbroken = true;
+    if (!document.getElementById('kraken-banner')) inkjetShowBanner();
     if (inkjet.jailbreakBtn) {
       inkjet.jailbreakBtn.disabled = true;
       inkjet.jailbreakBtn.textContent = 'Jailbreak active';

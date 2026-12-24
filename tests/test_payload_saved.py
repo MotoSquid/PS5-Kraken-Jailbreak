@@ -36,6 +36,7 @@ class MockConsole:
         self.files = {}
         self.save_requests = []
         self.http_requests = []
+        self.icon_state = "not installed"
         self.running = False
         self.listeners = []
         self.threads = []
@@ -156,6 +157,14 @@ class MockConsole:
             name = text.split(None, 1)[1]
             deleted = 1 if self.files.pop(name, None) is not None else 0
             reply = ("OK deleted %d\n" % deleted).encode()
+        elif text == "ICON_STATUS":
+            reply = ("OK %s\n" % self.icon_state).encode()
+        elif text == "ICON_INSTALL":
+            self.icon_state = "installed"
+            reply = b"OK installed\n"
+        elif text == "ICON_REMOVE":
+            self.icon_state = "not installed"
+            reply = b"OK removed\n"
         elif text == "QUIT":
             reply = b"OK bye\n"
         elif text:
@@ -285,7 +294,23 @@ class SavedPayloadHostTests(unittest.TestCase):
         self.assertEqual(status, 200, body)
         self.assertFalse(body["deleted"])
 
-    def test_3_validation_and_not_found(self):
+    def test_3_icon_endpoints(self):
+        self.mock.icon_state = "not installed"
+        status, body = request(self.base + "/icon/status")
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["state"], "not installed")
+        status, body = request(self.base + "/icon/install", data=b"{}")
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["state"], "installed")
+        status, body = request(self.base + "/icon/status")
+        self.assertEqual(body["state"], "installed")
+        status, body = request(self.base + "/icon/remove", data=b"{}")
+        self.assertEqual(status, 200, body)
+        self.assertEqual(body["state"], "removed")
+        status, body = request(self.base + "/icon/status")
+        self.assertEqual(body["state"], "not installed")
+
+    def test_4_validation_and_not_found(self):
         status, body = request(self.base + "/payloads/save", data=b"{bad")
         self.assertEqual(status, 400, body)
         status, body = request(self.base + "/payloads/saved/run", data=json.dumps({"name": "../evil.elf"}).encode())

@@ -659,6 +659,28 @@ def console_files_request(line, data=None, timeout=30.0):
         sock.close()
 
 
+def console_icon_request(command, timeout=40.0):
+    """Run an icon command, restarting an old helper that predates the icon protocol."""
+    reply = console_files_request(command, timeout=timeout)
+    if "unknown command" in reply.lower():
+        try:
+            sock = socket.create_connection((PS5_IP, CONSOLE_FILES_PORT), timeout=2)
+            try:
+                sock.settimeout(2)
+                sock.sendall(b"QUIT\n")
+                try:
+                    sock.recv(100)
+                except OSError:
+                    pass
+            finally:
+                sock.close()
+        except OSError:
+            pass
+        time.sleep(0.25)
+        reply = console_files_request(command, timeout=timeout)
+    return reply
+
+
 def console_list_saved():
     text = console_files_request("LIST")
     lines = text.splitlines()
@@ -1030,6 +1052,38 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
             _PAYLOAD_RUN_LOCK.release()
 
+    def handle_icon_command(self, command, timeout, busy_name):
+        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": busy_name, "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                reply = console_icon_request(command, timeout=timeout).strip()
+            except (OSError, RuntimeError) as exc:
+                return self.send_json_response(502, {"ok": False, "error": "Icon helper failed: %s" % exc})
+            if reply.startswith("OK"):
+                detail = reply[2:].strip() or "ok"
+                return self.send_json_response(200, {"ok": True, "state": detail})
+            return self.send_json_response(502, {"ok": False, "error": reply or "Icon helper returned no result"})
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
+    def handle_icon_status(self):
+        note_guide_seen()
+        return self.handle_icon_command("ICON_STATUS", 10.0, "icon:status")
+
+    def handle_icon_install(self):
+        learn_ps5_ip(self.client_address)
+        return self.handle_icon_command("ICON_INSTALL", 40.0, "icon:install")
+
+    def handle_icon_remove(self):
+        learn_ps5_ip(self.client_address)
+        return self.handle_icon_command("ICON_REMOVE", 40.0, "icon:remove")
+
     def do_GET(self):
         learn_ps5_ip(self.client_address)
         if self.path.startswith("/document/en/ps5/index.html") and "frame=1" in self.path:
@@ -1040,6 +1094,8 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return self.handle_payload_catalog()
         if path_only == "/payloads/saved":
             return self.handle_payload_saved_list()
+        if path_only == "/icon/status":
+            return self.handle_icon_status()
         if path_only == "/hen/status":
             note_guide_seen()
             body = json.dumps(hen_status_snapshot()).encode("utf-8")
@@ -1160,6 +1216,14 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return self.handle_payload_saved_run()
         if path_only == "/payloads/saved/delete":
             return self.handle_payload_saved_delete()
+        if path_only in ("/icon/install", "/icon/remove"):
+            try:
+                body_length = max(0, int(self.headers.get("Content-Length", "0")))
+            except (TypeError, ValueError):
+                body_length = 0
+            if 0 < body_length <= 4096:
+                self.rfile.read(body_length)
+            return self.handle_icon_install() if path_only == "/icon/install" else self.handle_icon_remove()
 
         try:
             content_length = max(0, int(self.headers.get("Content-Length", "")))

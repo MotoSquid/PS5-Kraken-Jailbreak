@@ -27,6 +27,8 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include <ps5/kernel.h>
+
 #include "sha256.h"
 
 #ifndef PORT
@@ -38,6 +40,36 @@
 #define MAX_NAME 96
 #define MAX_LINE 512
 #define MAX_PAYLOAD_BYTES (256u * 1024 * 1024)
+
+// Kraken Auto Loader tile (Media tab): opens Inkjet with ?auto=1 (Jailbreak + HEN).
+#ifndef APP_ROOT
+#define APP_ROOT "/user/app/"
+#endif
+#ifndef APPMETA_ROOT
+#define APPMETA_ROOT "/user/appmeta/"
+#endif
+#define ICON_TITLE_ID "KRKN00001"
+#define ICON_TITLE_NAME "Kraken Auto Loader"
+#define ICON_APP_DIR APP_ROOT ICON_TITLE_ID
+#define ICON_SCE_SYS ICON_APP_DIR "/sce_sys"
+#define ICON_PARAM_PATH ICON_SCE_SYS "/param.json"
+#define ICON_PNG_PATH ICON_SCE_SYS "/icon0.png"
+#define ICON_ALREADY_INSTALLED ((int)0x80990002)
+
+int sceAppInstUtilInitialize(void);
+int sceAppInstUtilTerminate(void);
+int sceAppInstUtilAppInstallAll(void *unknown);
+int sceAppInstUtilAppUnInstall(const char *title_id, void *unknown1, void *unknown2);
+int sceAppInstUtilAppExists(const char *title_id, uint8_t *exists);
+typedef int (*install_title_dir_fn)(const char *title_id, const char *dir, void *unknown);
+
+static const uint8_t icon_param_json[] = {
+#embed "icon/param.json"
+};
+
+static const uint8_t icon_png[] = {
+#embed "icon/icon0.png"
+};
 
 static int send_all(int fd, const void *data, size_t len) {
   const char *p = data;
@@ -232,6 +264,123 @@ static void do_save(int fd, const char *name, uint64_t size, const char *expecte
   reply(fd, line);
 }
 
+static int icon_write_file(const char *path, const uint8_t *data, size_t size) {
+  FILE *f = fopen(path, "wb");
+  if (!f) return -1;
+  int failed = fwrite(data, 1, size, f) != size;
+  failed |= fclose(f) != 0;
+  return failed ? -1 : 0;
+}
+
+static int icon_read_param(char *text, size_t size) {
+  FILE *f = fopen(ICON_PARAM_PATH, "rb");
+  if (!f) return -1;
+  size_t length = fread(text, 1, size - 1, f);
+  fclose(f);
+  text[length] = 0;
+  return (int)length;
+}
+
+static int icon_owned_by_other_app(void) {
+  char text[4096];
+  return icon_read_param(text, sizeof(text)) >= 0 && strstr(text, "\"" ICON_TITLE_NAME "\"") == NULL;
+}
+
+static int icon_is_outdated(void) {
+  char text[4096];
+  int length = icon_read_param(text, sizeof(text));
+  return length >= 0 && ((size_t)length != sizeof(icon_param_json) ||
+                         memcmp(text, icon_param_json, sizeof(icon_param_json)));
+}
+
+static int icon_is_registered(int *error) {
+  uint8_t exists[8] = {0xFF};
+  *error = sceAppInstUtilAppExists(ICON_TITLE_ID, exists);
+  return *error || exists[0] > 1 ? -1 : exists[0];
+}
+
+static int icon_uninstall(void) {
+  int err = sceAppInstUtilAppUnInstall(ICON_TITLE_ID, NULL, NULL);
+  for (int i = 0; !err && i < 2; i++) {
+    sleep(1);
+    if (sceAppInstUtilAppUnInstall(ICON_TITLE_ID, NULL, NULL)) break;
+  }
+  if (err) return -1;
+  unlink(ICON_PARAM_PATH);
+  unlink(ICON_PNG_PATH);
+  rmdir(ICON_SCE_SYS);
+  rmdir(ICON_APP_DIR);
+  return 0;
+}
+
+static int icon_install(void) {
+  if (icon_owned_by_other_app()) return -2;
+  int error = 0;
+  if (icon_is_outdated() && icon_is_registered(&error) == 1) {
+    if (icon_uninstall()) return -3;
+  }
+  if (make_dir(ICON_APP_DIR) || make_dir(ICON_SCE_SYS) ||
+      icon_write_file(ICON_PARAM_PATH, icon_param_json, sizeof(icon_param_json)) ||
+      icon_write_file(ICON_PNG_PATH, icon_png, sizeof(icon_png))) {
+    return -4;
+  }
+  uint32_t handle = 0;
+  install_title_dir_fn install_title_dir = NULL;
+  if (!kernel_dynlib_handle(-1, "libSceAppInstUtil.sprx", &handle)) {
+    install_title_dir = (install_title_dir_fn)kernel_dynlib_resolve(-1, handle, "Wudg3Xe3heE");
+  }
+  int err = install_title_dir ? install_title_dir(ICON_TITLE_ID, APP_ROOT, NULL)
+                              : sceAppInstUtilAppInstallAll(NULL);
+  if (err && err != ICON_ALREADY_INSTALLED) return -5;
+  sleep(3);
+  return 0;
+}
+
+static const char *icon_state(void) {
+  int error = 0;
+  int registered = icon_is_registered(&error);
+  if (registered < 0) return "unknown";
+  if (!registered) return "not installed";
+  if (icon_owned_by_other_app()) return "used by another app";
+  if (icon_is_outdated()) return "outdated";
+  return "installed";
+}
+
+static void do_icon_status(int fd) {
+  char line[128];
+  snprintf(line, sizeof(line), "OK %s\n", icon_state());
+  reply(fd, line);
+}
+
+static void do_icon_install(int fd) {
+  if (sceAppInstUtilInitialize()) {
+    reply(fd, "ERROR app installer init failed\n");
+    return;
+  }
+  int result = icon_install();
+  sceAppInstUtilTerminate();
+  if (result == 0) reply(fd, "OK installed\n");
+  else if (result == -2) reply(fd, "ERROR " ICON_TITLE_ID " belongs to another app\n");
+  else if (result == -4) reply(fd, "ERROR cannot write app files\n");
+  else if (result == -5) reply(fd, "ERROR app install failed\n");
+  else reply(fd, "ERROR icon uninstall failed\n");
+}
+
+static void do_icon_remove(int fd) {
+  if (sceAppInstUtilInitialize()) {
+    reply(fd, "ERROR app installer init failed\n");
+    return;
+  }
+  int error = 0;
+  int registered = icon_is_registered(&error);
+  int failed = 0;
+  if (registered == 1) failed = icon_uninstall();
+  sceAppInstUtilTerminate();
+  if (registered < 0) reply(fd, "ERROR app exists check failed\n");
+  else if (failed) reply(fd, "ERROR icon uninstall failed\n");
+  else reply(fd, "OK removed\n");
+}
+
 static void do_delete(int fd, const char *name) {
   if (!valid_name(name)) {
     reply(fd, "ERROR invalid name\n");
@@ -253,6 +402,12 @@ static int handle(int fd) {
   if (read_line(fd, line, sizeof(line))) return -1;
   if (!strcmp(line, "LIST")) {
     do_list(fd);
+  } else if (!strcmp(line, "ICON_STATUS")) {
+    do_icon_status(fd);
+  } else if (!strcmp(line, "ICON_INSTALL")) {
+    do_icon_install(fd);
+  } else if (!strcmp(line, "ICON_REMOVE")) {
+    do_icon_remove(fd);
   } else if (!strcmp(line, "QUIT")) {
     reply(fd, "OK bye\n");
     return 1;

@@ -228,9 +228,12 @@ into `cache/payloads/` and cached locally. The backend also exposes
 `POST /payloads/saved/delete` using the small `artifacts/inkjet-files/`
 console helper to store verified payloads under `/data/inkjet/payloads/`.
 Each payload row has **Run** and **Save** buttons; the **SAVED** tab lists
-console-stored copies with **Run** and **Delete** actions. This is a
-host-proxied launcher; it does not install a signed console-side web server or
-a home-screen icon.
+console-stored copies with **Run** and **Delete** actions. The
+**INSTALL KRAKEN ICON** button installs a main **Games** section **Kraken Auto
+Loader** tile (`KRKN00001`, category 0 + `launchActivity`) that opens
+`https://manuals.playstation.net/document/en/ps5/index.html?auto=1`
+(auto Jailbreak + HEN while the Kraken host/DNS is running). This is a
+host-proxied launcher; it does not install a signed console-side web server.
 
 Like `mja00`'s open-source
 [ps5-payload-portal](https://github.com/mja00/ps5-payload-portal) (GPL-3.0), the

@@ -23,7 +23,7 @@ a clear folder to run.
 - `host.py`, `payload_catalog.py`, `payloads/catalog.json`, `tests/`, `scripts/fakedns.py`, `scripts/probe_retry.py` (`host.py` auto-sends the P3 kstuff ELF to TCP 9021 before the bootstrapper on Load HEN; `--no-kstuff` disables; `/payloads/catalog` and `/payloads/run` back the post-jailbreak Payloads panel, with pinned SHA-256 verification and `cache/` downloads)
 - `Tester/server.py`, `Tester/README.md`
 - `artifacts/aniketoshen-1400/**` (AniketosHEN 2.1 14.00 port, bootstrapper `.lzma` auto-unpacked to `.elf` on first use, patch and checksums)
-- `artifacts/inkjet-files/**` (local MIT-licensed console storage helper for `/payloads/save`, `/payloads/saved`, `/payloads/saved/run`, `/payloads/saved/delete`; source and Makefile; ELF built with ps5-payload-sdk)
+- `artifacts/inkjet-files/**` (local MIT-licensed console helper for `/payloads/save`, `/payloads/saved`, `/payloads/saved/run`, `/payloads/saved/delete` and the `KRKN00001` Kraken Auto Loader icon installer; source/icon art/Makefile; ELF built with ps5-payload-sdk)
 - `artifacts/kstuff/**` (kstuff-ng no-TF P3 payload, license, patches and verification notes; historical P2 retained)
 - `artifacts/shadowmountplus/**` (ShadowMountPlus 1.7beta13 14.00 retail-fallback build, patch and checksums)
 - `artifacts/orbit-store/**` (Orbit Store 1.9.7 14.00 service patch scripts/stubs, app image checksum, global fakelib copies and checksums; `orbit-store.elf` and `PPSA99177.ffpkg` are release assets)
