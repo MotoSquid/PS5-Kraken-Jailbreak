@@ -110,6 +110,22 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
   for 14.00 startup, and adds the HEN allowlist entries; see
   [`artifacts/recomp-store/README.md`](artifacts/recomp-store/README.md).
 
+## Switch emulators (optional 14.00 packages)
+
+- **[heydemoura / EglantinePS5](https://github.com/heydemoura/EglantinePS5)** —
+  unofficial PS5 port of [Eglantine](https://github.com/Djihads80/Eglantine)
+  (a Switch 2-capable fork of [Eden](https://github.com/eden-emulator/mirror)),
+  v1.000.004 (GPL-3.0-or-later), with Mihawk-99 PS5 Mesa/RADV and
+  PS5_Vulkan, mpereiraesaa PS5_Vulkan, and BlackBearReloaded PS5 Native App
+  Boilerplate / ps5-opengl / Lapy helper lineage. Kraken applies the
+  canonical-NID `libc.prx` repair and verifies it on retail 14.00; see
+  [`artifacts/eglantineps5/README.md`](artifacts/eglantineps5/README.md).
+- **[mihawk-99 / PS5_Mariachii](https://github.com/mihawk-99/PS5_Mariachii)** —
+  Mariachii v01.000.004 independent Switch 2 HLE emulator for PS5/PS5 Pro
+  (GPL-3.0-only); component notices/licenses are in the package. Kraken
+  applies the same `libc.prx` repair and documents deployment; see
+  [`artifacts/mariachii/README.md`](artifacts/mariachii/README.md).
+
 ## Research archive
 
 Deep exploit notes, calibration data, logs and historical probes:

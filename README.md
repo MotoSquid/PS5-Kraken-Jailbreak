@@ -39,6 +39,8 @@ Kraken also gathers the tested package stack used on retail **PS5 14.00**:
 - **PS5 Payload Manager v0.6.6** — optional payload dashboard on TCP `8084`
 - **ProsperoStore v1.000.123** — optional 14.00 app store (fixed libc + HEN allowlist)
 - **RecompStore v4.0.0** — optional 14.00 app store (fixed libc + rebuilt payloads)
+- **EglantinePS5 v1.000.004** — optional Switch 2/1 emulator (fixed libc; verified with Zelda `.nup` + Metroid Dread `.xci`)
+- **Mariachii 01.000.004** — optional Switch 2 HLE emulator (fixed libc; no keys/firmware needed)
 
 Everything above is documented and downloadable from this repo/releases. See
 [**PACKAGES**](#packages-in-this-kraken-build) for what each piece does, what we
@@ -260,6 +262,8 @@ Copy these to internal storage using **Files** (upload or USB):
 |---|---|---|
 | `/data/homebrew/PPSA99177.ffpkg` | Orbit Store release asset `PPSA99177.ffpkg` (checksum in `artifacts/orbit-store/PPSA99177.ffpkg.sha256`) | Orbit Store native TV app image; `0644`/`0777` |
 | `/data/homebrew/PPSA99169/` | optional RetroArch release ZIP | Optional; extract/deploy the `PPSA99169` folder here |
+| `/data/homebrew/PPSA98515/` | optional EglantinePS5 release ZIP | Switch 2/1 emulator; extract the `PPSA98515` folder here, `0777` |
+| `/data/homebrew/PPSA99021/` | optional Mariachii release ZIP | Switch 2 HLE emulator; extract the `PPSA99021` folder here, `0777` |
 | `/data/homebrew/dev.conf` | RetroArch release ZIP root | 35 bytes: `DEV_SERVER=127.0.0.1` / `DEV_PORT=8080` (Lapy) |
 | `/data/shadowmount/fakelib/` | `artifacts/orbit-store/global-fakelib/*.sprx` | ampr_emu + pgo_stub + dlc_emu; `0777` |
 | `/data/shadowmount/emus/` | `artifacts/orbit-store/global-fakelib/emus/*.sprx` | latest ampr + PlayGo overrides; `0777` |
@@ -625,6 +629,59 @@ retail **PS5 14.00** unless stated otherwise.
   **Pending:** rebuilt receiver/full-installer runtime tests and 14.10.
   Details: [`artifacts/recomp-store/README.md`](artifacts/recomp-store/README.md)
   and [`VERIFICATION.md`](artifacts/recomp-store/VERIFICATION.md).
+
+</details>
+
+<details>
+<summary><strong>EglantinePS5 v1.000.004 (optional Switch 2/1 emulator)</strong></summary>
+
+- **What it is:** unofficial PS5 port of Eglantine/Eden (`PPSA98515`),
+  Switch 2/1-capable emulator (`EglantinePS5-v1.000.004-14.00-libcfix.zip`,
+  `119,987,492` B, SHA-256 `a309839e…`; GPL-3.0-or-later). Unencrypted `.nup`
+  files and extracted folders run without keys/firmware; encrypted `.nsp`/`.xci`
+  need your own keys and extracted firmware NCAs. No games/keys/firmware are
+  bundled.
+- **What we did to make it work:**
+  - replaced `PPSA98515/sce_module/libc.prx` (`e6ff45d1…`) with Kraken's
+    canonical-NID fixed libc (`f8ef6543…`); all other files are upstream, and
+    ZIP entries are stored `0777`;
+  - deployed `/data/homebrew/PPSA98515` with `0777` modes, added `PPSA98515`
+    to the AniketosHEN `[app_jailbreak] exact_title_ids` allowlist, and used
+    ShadowMountPlus 1.7beta13 + TCP `9021` loader.
+- **Release asset:** [`EglantinePS5-v1.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/EglantinePS5-v1.000.004-14.00-libcfix.zip)
+  (checksum in `artifacts/eglantineps5/`).
+- **Verified:** retail 14.00 launch with `elevation=existing` and
+  `game loaded (status 0)`; the user's **Zelda: Ocarina of Time** `v131072`
+  `.nup` booted to title/intro (~60 FPS title, ~35–40 FPS intro) and
+  **Metroid Dread** `.xci` booted to Samus Files/intro at 60 FPS. 14.10 and
+  general compatibility are untested. Details:
+  [`artifacts/eglantineps5/README.md`](artifacts/eglantineps5/README.md) and
+  [`VERIFICATION.md`](artifacts/eglantineps5/VERIFICATION.md).
+
+</details>
+
+<details>
+<summary><strong>Mariachii 01.000.004 (optional Switch 2 HLE emulator)</strong></summary>
+
+- **What it is:** independent Switch 2 emulator for PS5/PS5 Pro (`PPSA99021`),
+  HLE with no guest firmware/decryption keys
+  (`Mariachii-01.000.004-14.00-libcfix.zip`, `114,194,394` B, SHA-256
+  `a0affbe4…`; GPL-3.0-only). Runs supported unencrypted `.nup` and `.nro`
+  files; games go in `/data/mariachii/roms/` (or USB `mariachii/roms/`).
+- **What we did to make it work:**
+  - replaced `PPSA99021/sce_module/libc.prx` (`e6ff45d1…`) with the same fixed
+    libc (`f8ef6543…`); all other files are upstream, and ZIP entries are
+    stored `0777`;
+  - added `PPSA99021` to the HEN app-jailbreak allowlist and documented the
+    `/data/homebrew/PPSA99021` + `/data/mariachii/` setup.
+- **Release asset:** [`Mariachii-01.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/Mariachii-01.000.004-14.00-libcfix.zip)
+  (checksum in `artifacts/mariachii/`).
+- **Status:** libc-fixed package and allowlist prepared with the same 14.00 fix
+  as EglantinePS5; this build was **not separately runtime-tested** in the
+  captured 2026-12-23 14.00 evidence run (EglantinePS5 covered the Zelda/Dread
+  boots). 14.10 untested. Details:
+  [`artifacts/mariachii/README.md`](artifacts/mariachii/README.md) and
+  [`VERIFICATION.md`](artifacts/mariachii/VERIFICATION.md).
 
 </details>
 

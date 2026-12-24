@@ -30,6 +30,8 @@ a clear folder to run.
 - `artifacts/payload-manager/**` (optional unmodified upstream PS5 Payload Manager v0.6.6 ELF, GPL-3.0 licence, checksum and 14.00 verification notes)
 - `artifacts/prospero-store/**` (optional ProsperoStore v1.000.123 14.00 port notes, libc fix checksum and HEN allowlist/verification; patched ZIP is a v1.1.0 release asset)
 - `artifacts/recomp-store/**` (optional RecompStore v4.0.0 14.00 port notes, rebuilt payloads and checksums; patched ZIP and full installer are v1.1.0 release assets)
+- `artifacts/eglantineps5/**` (optional EglantinePS5 v1.000.004 14.00 port notes, libc hash fix, screenshots/boot traces and checksum; patched ZIP is a v1.1.0 release asset)
+- `artifacts/mariachii/**` (optional Mariachii 01.000.004 14.00 libc-fix notes, param metadata and checksum; patched ZIP is a v1.1.0 release asset)
 
 ## Bundled bootstrapper
 
@@ -201,3 +203,35 @@ a clear folder to run.
   in-store Open with rebuilt launcher opened `PPSA90210`; SMP registered all.
   Rebuilt receiver/full-installer runtime and 14.10 remain open. Details:
   `artifacts/recomp-store/README.md`, `VERIFICATION.md`.
+
+## EglantinePS5 v1.000.004 (optional Switch 2/1 emulator)
+
+- Upstream [`heydemoura/EglantinePS5`](https://github.com/heydemoura/EglantinePS5)
+  release `v1.000.004` (prerelease, GPL-3.0-or-later); upstream ZIP
+  `EglantinePS5-v1.000.004.zip` `38,940,373` B, SHA-256 `8b7c5121…`.
+- Patched release asset `EglantinePS5-v1.000.004-14.00-libcfix.zip`
+  — `119,987,492` bytes, SHA-256
+  `a309839e5ad8ae297e03fb7aa5309a4843fd937365cfd3e075768459bd5def7d`;
+  only `PPSA98515/sce_module/libc.prx` changed (`e6ff45d1…` -> `f8ef6543…`),
+  `eboot.bin` unchanged, ZIP entries stored `0777`; checksum in
+  `artifacts/eglantineps5/`.
+- Requires ShadowMountPlus + TCP 9021 loader + AniketosHEN allowlist entry
+  `PPSA98515`; verified on retail 14.00 with Zelda: Ocarina of Time
+  `v131072` `.nup` and Metroid Dread `.xci` booting on Vulkan/RADV; 14.10
+  untested. Details: `artifacts/eglantineps5/README.md`, `VERIFICATION.md`.
+
+## Mariachii 01.000.004 (optional Switch 2 HLE emulator)
+
+- Upstream [`mihawk-99/PS5_Mariachii`](https://github.com/mihawk-99/PS5_Mariachii)
+  release `01.000.004` (prerelease, GPL-3.0-only); upstream ZIP
+  `PPSA99021.zip` `84,994,239` B, SHA-256 `df5a8faa…`.
+- Patched release asset `Mariachii-01.000.004-14.00-libcfix.zip`
+  — `114,194,394` bytes, SHA-256
+  `a0affbe4c35eb4dacfe23ea42d250a9d937de50190a3272f9e4295d7183dcd0d`;
+  only `PPSA99021/sce_module/libc.prx` changed (`e6ff45d1…` -> `f8ef6543…`),
+  `eboot.bin` unchanged, ZIP entries stored `0777`; checksum in
+  `artifacts/mariachii/`.
+- HLE with no guest firmware/keys; `.nup`/`.nro` in `/data/mariachii/roms/`;
+  requires ShadowMountPlus + TCP 9021 loader + HEN allowlist entry `PPSA99021`.
+  Runtime not separately captured in the 2026-12-23 14.00 evidence run; 14.10
+  untested. Details: `artifacts/mariachii/README.md`, `VERIFICATION.md`.
