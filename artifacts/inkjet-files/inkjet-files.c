@@ -37,6 +37,7 @@
 
 #define INKJET_ROOT "/data/inkjet"
 #define PAYLOAD_DIR INKJET_ROOT "/payloads"
+#define HOMEBREW_ROOT "/data/homebrew"
 #define MAX_NAME 96
 #define MAX_LINE 512
 #define MAX_PAYLOAD_BYTES (256u * 1024 * 1024)
@@ -149,11 +150,14 @@ static int read_line(int fd, char *line, size_t size) {
     char c;
     ssize_t n = recv(fd, &c, 1, 0);
     if (n <= 0) return -1;
-    if (c == '\n') break;
+    if (c == '\n') {
+      line[used] = 0;
+      return 0;
+    }
     if (c != '\r') line[used++] = c;
   }
   line[used] = 0;
-  return 0;
+  return -1;
 }
 
 static void do_list(int fd) {
@@ -286,11 +290,27 @@ static int icon_owned_by_other_app(void) {
   return icon_read_param(text, sizeof(text)) >= 0 && strstr(text, "\"" ICON_TITLE_NAME "\"") == NULL;
 }
 
+static int icon_matches_file(const char *path, const uint8_t *data, size_t size) {
+  FILE *f = fopen(path, "rb");
+  if (!f) return 0;
+  uint8_t buf[16384];
+  size_t total = 0;
+  int match = 1;
+  while (match) {
+    size_t got = fread(buf, 1, sizeof(buf), f);
+    if (got) {
+      if (total + got > size || memcmp(buf, data + total, got) != 0) match = 0;
+      total += got;
+    }
+    if (got < sizeof(buf)) break;
+  }
+  fclose(f);
+  return match && total == size;
+}
+
 static int icon_is_outdated(void) {
-  char text[4096];
-  int length = icon_read_param(text, sizeof(text));
-  return length >= 0 && ((size_t)length != sizeof(icon_param_json) ||
-                         memcmp(text, icon_param_json, sizeof(icon_param_json)));
+  return !icon_matches_file(ICON_PARAM_PATH, icon_param_json, sizeof(icon_param_json)) ||
+         !icon_matches_file(ICON_PNG_PATH, icon_png, sizeof(icon_png));
 }
 
 static int icon_is_registered(int *error) {
@@ -381,6 +401,172 @@ static void do_icon_remove(int fd) {
   else reply(fd, "OK removed\n");
 }
 
+// --- /data/homebrew package install / inspect helpers ---------------------
+
+static int valid_rel_path(const char *rel) {
+  size_t len = strlen(rel);
+  if (len == 0 || len > 480 || rel[0] == '/') return 0;
+  if (strchr(rel, '\n') || strchr(rel, '\r')) return 0;
+  const char *p = rel;
+  while (*p) {
+    const char *slash = strchr(p, '/');
+    size_t seg = slash ? (size_t)(slash - p) : strlen(p);
+    if (seg == 0) return 0;
+    if (seg == 2 && p[0] == '.' && p[1] == '.') return 0;
+    if (!slash) break;
+    p = slash + 1;
+  }
+  return len > 0 && rel[len - 1] != '/';
+}
+
+static int homebrew_path(char *out, size_t size, const char *rel) {
+  int n = snprintf(out, size, "%s/%s", HOMEBREW_ROOT, rel);
+  return n > 0 && (size_t)n < size ? 0 : -1;
+}
+
+static int mkdir_777(const char *path) {
+  if (mkdir(path, 0777) && errno != EEXIST) return -1;
+  chmod(path, 0777);
+  return 0;
+}
+
+static int ensure_homebrew_dirs(const char *rel, int include_last) {
+  char dir[512];
+  snprintf(dir, sizeof(dir), "%s", rel);
+  if (!include_last) {
+    char *slash = strrchr(dir, '/');
+    if (slash) *slash = 0;
+    else dir[0] = 0;
+  }
+  mkdir_777(HOMEBREW_ROOT);
+  if (!dir[0]) return 0;
+  char full[640];
+  snprintf(full, sizeof(full), "%s", HOMEBREW_ROOT);
+  char *save = NULL;
+  for (char *part = strtok_r(dir, "/", &save); part; part = strtok_r(NULL, "/", &save)) {
+    size_t used = strlen(full);
+    if (used + 1 + strlen(part) + 1 > sizeof(full)) return -1;
+    full[used] = '/';
+    strcpy(full + used + 1, part);
+    if (mkdir_777(full)) return -1;
+  }
+  return 0;
+}
+
+static int remove_tree_path(const char *path, int depth) {
+  if (depth > 64) return -1;
+  struct stat st;
+  if (lstat(path, &st)) return errno == ENOENT ? 0 : -1;
+  if (S_ISDIR(st.st_mode)) {
+    DIR *dir = opendir(path);
+    if (!dir) return -1;
+    struct dirent *entry;
+    int failed = 0;
+    while (!failed && (entry = readdir(dir))) {
+      if (!strcmp(entry->d_name, ".") || !strcmp(entry->d_name, "..")) continue;
+      char child[1024];
+      int n = snprintf(child, sizeof(child), "%s/%s", path, entry->d_name);
+      if (n <= 0 || (size_t)n >= sizeof(child)) failed = 1;
+      else failed = remove_tree_path(child, depth + 1);
+    }
+    closedir(dir);
+    if (failed) return -1;
+    return rmdir(path);
+  }
+  return unlink(path);
+}
+
+static void do_stat(int fd, const char *rel) {
+  if (!valid_rel_path(rel)) { reply(fd, "ERROR invalid path\n"); return; }
+  char full[640];
+  struct stat st;
+  if (!homebrew_path(full, sizeof(full), rel) && !stat(full, &st)) {
+    char line[128];
+    snprintf(line, sizeof(line), "OK 1 %llu\n", (unsigned long long)st.st_size);
+    reply(fd, line);
+  } else {
+    reply(fd, "OK 0\n");
+  }
+}
+
+static void do_rmtree(int fd, const char *rel) {
+  if (!valid_rel_path(rel)) { reply(fd, "ERROR invalid path\n"); return; }
+  char full[640];
+  if (homebrew_path(full, sizeof(full), rel) || remove_tree_path(full, 0)) {
+    reply(fd, "ERROR remove tree failed\n");
+  } else {
+    reply(fd, "OK removed\n");
+  }
+}
+
+static void do_unpack(int fd) {
+  struct timeval tv = {.tv_sec = 300};
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  char line[1024];
+  unsigned files = 0, dirs = 0;
+  unsigned long long total = 0;
+  for (;;) {
+    if (read_line(fd, line, sizeof(line))) { reply(fd, "ERROR unpack read failed\n"); return; }
+    if (!strcmp(line, "END")) break;
+    if (!strncmp(line, "D ", 2)) {
+      const char *rel = line + 2;
+      if (!valid_rel_path(rel) || ensure_homebrew_dirs(rel, 1)) {
+        reply(fd, "ERROR mkdir failed\n");
+        return;
+      }
+      dirs++;
+    } else if (!strncmp(line, "F ", 2)) {
+      char *spec = line + 2;
+      char *sp = strrchr(spec, ' ');
+      if (!sp) { reply(fd, "ERROR bad file frame\n"); return; }
+      *sp = 0;
+      const char *rel = spec;
+      char *end = NULL;
+      unsigned long long size = strtoull(sp + 1, &end, 10);
+      if (!end || *end || !valid_rel_path(rel) || ensure_homebrew_dirs(rel, 0)) {
+        reply(fd, "ERROR bad file path\n");
+        return;
+      }
+      char full[640], part[700];
+      if (homebrew_path(full, sizeof(full), rel)) { reply(fd, "ERROR path too long\n"); return; }
+      snprintf(part, sizeof(part), "%s.part.%d", full, (int)getpid());
+      FILE *out = fopen(part, "wb");
+      if (!out) { reply(fd, "ERROR open temp failed\n"); return; }
+      unsigned long long got = 0;
+      uint8_t buf[32768];
+      int failed = 0;
+      while (got < size) {
+        size_t want = (size - got > sizeof(buf)) ? sizeof(buf) : (size_t)(size - got);
+        ssize_t n = recv(fd, buf, want, 0);
+        if (n <= 0) { failed = 1; break; }
+        if (fwrite(buf, 1, (size_t)n, out) != (size_t)n) { failed = 1; break; }
+        got += (unsigned long long)n;
+      }
+      if (fflush(out)) failed = 1;
+      if (fclose(out)) failed = 1;
+      if (failed || got != size) {
+        unlink(part);
+        reply(fd, "ERROR file transfer failed\n");
+        return;
+      }
+      chmod(part, 0777);
+      if (rename(part, full)) {
+        unlink(part);
+        reply(fd, "ERROR rename failed\n");
+        return;
+      }
+      files++;
+      total += size;
+    } else {
+      reply(fd, "ERROR unknown unpack frame\n");
+      return;
+    }
+  }
+  char result[160];
+  snprintf(result, sizeof(result), "OK unpacked %u %u %llu\n", files, dirs, total);
+  reply(fd, result);
+}
+
 static void do_delete(int fd, const char *name) {
   if (!valid_name(name)) {
     reply(fd, "ERROR invalid name\n");
@@ -402,6 +588,12 @@ static int handle(int fd) {
   if (read_line(fd, line, sizeof(line))) return -1;
   if (!strcmp(line, "LIST")) {
     do_list(fd);
+  } else if (!strcmp(line, "UNPACK")) {
+    do_unpack(fd);
+  } else if (!strncmp(line, "STAT ", 5)) {
+    do_stat(fd, line + 5);
+  } else if (!strncmp(line, "RMTREE ", 7)) {
+    do_rmtree(fd, line + 7);
   } else if (!strcmp(line, "ICON_STATUS")) {
     do_icon_status(fd);
   } else if (!strcmp(line, "ICON_INSTALL")) {

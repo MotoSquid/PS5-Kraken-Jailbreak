@@ -164,6 +164,30 @@ const inkjet = {
   savedError: null,
   payloadBusy: false,
   payloadPs5Ip: '',
+  deckActive: false,
+  deckShell: null,
+  deckView: 'deck',
+  deckTab: 'payloads',
+  deckData: null,
+  deckSaved: null,
+  deckSavedLoaded: false,
+  deckSavedBusy: false,
+  deckSavedError: '',
+  deckCatalogBusy: false,
+  deckCatalogError: '',
+  deckPackageStatus: {},
+  deckPackageLoaded: false,
+  deckPackageBusy: false,
+  deckIconState: null,
+  deckIconBusy: false,
+  deckProgressTimer: null,
+  deckInstallActiveId: null,
+  deckBusy: false,
+  deckQuery: '',
+  deckGrid: false,
+  deckBookmarks: [],
+  deckStorageOk: true,
+  deckTabButtons: null,
 };
 
 function inkjetSetStatus(text, kind) {
@@ -172,916 +196,1271 @@ function inkjetSetStatus(text, kind) {
   inkjet.status.className = kind || '';
 }
 
-function inkjetShowBanner() {
-  // Keep the pre-exploit DOM/heap identical to the calibrated layout. Decoding
-  // an <img> before the probe shifts WebKit's bmalloc layout and can break the
-  // calibrated THENABLE winner. Insert the banner only after a successful run.
-  if (!document.getElementById('kraken-banner-style')) {
-    const style = document.createElement('style');
-    style.id = 'kraken-banner-style';
-    style.textContent =
-      '#kraken-banner{display:block;width:calc(100% + 40px);max-width:none;height:auto;' +
-      'margin:-18px -20px 12px;border:0;border-radius:0;}' +
-      '#status.busy::before{content:"";display:inline-block;width:12px;height:12px;' +
-      'margin-right:8px;vertical-align:-1px;border:2px solid #3c7c93;' +
-      'border-top-color:#7ee0ff;border-radius:50%;animation:inkjet-spin .8s linear infinite;}' +
-      '@keyframes inkjet-spin{to{transform:rotate(360deg)}}' +
-      '#inkjet-progress{display:none;position:relative;height:6px;margin:10px 0 2px;' +
-      'overflow:hidden;border-radius:3px;background:#22303a;}' +
-      '#inkjet-progress.on{display:block;}' +
-      '#inkjet-progress::after{content:"";position:absolute;top:0;bottom:0;left:0;' +
-      'width:35%;background:linear-gradient(90deg,#2b6678,#7ee0ff);border-radius:3px;' +
-      'animation:inkjet-bar 1.1s ease-in-out infinite;}' +
-      '@keyframes inkjet-bar{0%{left:-35%}100%{left:100%}}';
-    document.head.appendChild(style);
-  }
-  const panel = document.getElementById('inkjet');
-  if (!panel) return;
-  if (!document.getElementById('inkjet-progress')) {
-    const progress = document.createElement('div');
-    progress.id = 'inkjet-progress';
-    if (inkjet.status && inkjet.status.parentNode === panel) {
-      panel.insertBefore(progress, inkjet.status.nextSibling);
-    } else {
-      panel.appendChild(progress);
+const DK_PATHS = {
+  layers: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  box: 'M2 7l10-5 10 5v10l-10 5-10-5zM2 7l10 5 10-5M7 4.5l10 5M12 12v10',
+  mark: 'M5 3h14v19l-7-5-7 5z',
+  star: 'M12 2l3 7h7l-5.5 4 2 7L12 16l-6.5 4 2-7L2 9h7z',
+  grid: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  list: 'M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13',
+  chip: 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+  terminal: 'M2 4h20v16H2zM6 9l3 3-3 3m6 0h5',
+  drive: 'M2 14l3-10h14l3 10v6H2zM2 14h20M6 17h1m3 0h1',
+  down: 'M5 9l7 7 7-7',
+  home: 'M2 11L12 2l10 9M5 9v12h5v-7h4v7h5V9',
+  search: 'M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M15 15l6 6',
+  download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 20h16'
+};
+
+const DK_BRAND_SVG =
+  '<svg viewBox="0 0 40 44" aria-hidden="true">' +
+  '<path fill="currentColor" stroke="none" d="M20 1Q4 7 10 21L5 25Q10 26 13 24Q19 31 27 24L35 25L30 21Q36 7 20 1"/>' +
+  '<path stroke="#03121a" stroke-width="3" d="M13 17l4 3m10-3-4 3"/>' +
+  '<path stroke-width="3" d="M13 23C14 36 0 32 4 23M27 23C26 36 40 32 36 23M16 25Q17 31 10 35Q6 37 9 40M24 25Q23 31 30 35Q34 37 31 40M20 25V41"/>' +
+  '</svg>';
+
+function dkIcon(name) {
+  return '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' + (DK_PATHS[name] || DK_PATHS.layers) + '"/></svg>';
+}
+
+function dkEsc(value) {
+  return String(value === undefined || value === null ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function dkSize(bytes) {
+  var n = Number(bytes) || 0;
+  if (n >= 1073741824) return (n / 1073741824).toFixed(2) + ' GB';
+  if (n >= 1048576) return (n / 1048576).toFixed(1) + ' MB';
+  return Math.max(1, Math.round(n / 1024)) + ' KB';
+}
+
+function dkSymbolFor(item, kind) {
+  if (kind === 'saved') return 'drive';
+  var id = String(item.id || '');
+  if (id === 'kstuff' || id === 'kstuff-14.10' || id === 'shadowmountplus') return id === 'shadowmountplus' ? 'drive' : 'chip';
+  if (id === 'payload-manager' || id === 'orbit-store' || id === 'recompstore-installer' || id === 'shellui-reset') return 'terminal';
+  if (id === 'mount-retro') return 'drive';
+  if (item.type === 'package') return 'box';
+  if (item.category === 'networking' || item.category === 'files') return 'layers';
+  return 'box';
+}
+
+function dkFirmwareText(item) {
+  var fw = Array.isArray(item.firmware) ? item.firmware : [];
+  if (!fw.length) return 'untested';
+  return fw.map(function (f) {
+    return f.version + (f.status === 'works' ? ' ✓' : f.status === 'partial' ? ' ~' : ' ✗');
+  }).join(', ');
+}
+
+function dkFirmwareDetail(item) {
+  var fw = Array.isArray(item.firmware) ? item.firmware : [];
+  if (!fw.length) return 'untested';
+  return fw.map(function (f) {
+    return dkEsc(f.version) + ' ' + dkEsc(f.status) + (f.note ? ' — ' + dkEsc(f.note) : '');
+  }).join('<br>');
+}
+
+function inkjetDeckEscape(value) { return dkEsc(value); }
+
+function inkjetDeckLoadPrefs() {
+  inkjet.deckBookmarks = [];
+  inkjet.deckGrid = false;
+  inkjet.deckStorageOk = true;
+  try {
+    var raw = localStorage.getItem('inkjet.deck.v2');
+    if (raw) {
+      var saved = JSON.parse(raw);
+      if (saved && Array.isArray(saved.bookmarks)) {
+        inkjet.deckBookmarks = saved.bookmarks.filter(function (id) { return typeof id === 'string'; });
+      }
+      if (saved && typeof saved.grid === 'boolean') inkjet.deckGrid = saved.grid;
     }
-    inkjet.progress = progress;
+  } catch (e) {
+    inkjet.deckStorageOk = false;
   }
-  if (!document.getElementById('kraken-banner')) {
-    const img = document.createElement('img');
-    img.id = 'kraken-banner';
-    img.src = 'assets/kraken-banner.jpg';
-    img.alt = 'Kraken';
-    panel.insertBefore(img, panel.firstChild);
-  }
-  inkjetEnsureShelluiButton();
-  inkjetEnsurePayloadButton();
 }
 
-function inkjetEnsurePayloadButton() {
-  if (!document.getElementById('payload-browser-style')) {
-    const style = document.createElement('style');
-    style.id = 'payload-browser-style';
-    style.textContent = [
-      '#payload-browser{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:flex;flex-direction:column;',
-      'padding:16px 18px 18px;overflow:hidden;box-sizing:border-box;color:#d8e7ee;',
-      'font-family:\'Lucida Console\',\'Courier New\',\'Menlo\',monospace;',
-      'background:radial-gradient(1100px 520px at 12% -10%,rgba(40,121,138,.35),transparent 60%),',
-      'radial-gradient(900px 520px at 98% 108%,rgba(9,55,78,.55),transparent 58%),',
-      'linear-gradient(180deg,#030c14 0%,#051622 52%,#020a10 100%);}',
-      '#payload-browser::before{content:"";position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;opacity:.55;',
-      'background:url("assets/kraken-payload-bg.jpg") center/cover no-repeat,url("assets/kraken-banner.jpg") center 25%/cover no-repeat;}',
-      '#payload-browser > *{position:relative;z-index:1;}',
-      '#payload-browser[hidden]{display:none !important;}',
-      '#payload-browser .pb-head{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;width:100%;max-width:1100px;margin:0 auto;',
-      'min-height:132px;padding:18px 20px;box-sizing:border-box;border-radius:12px;border:1px solid #1b6c86;',
-      'background:linear-gradient(90deg,rgba(3,12,20,.94) 0%,rgba(3,12,20,.55) 48%,rgba(3,12,20,.88) 100%),',
-      'url("assets/kraken-payload-header.jpg") center 38%/cover no-repeat,',
-      'url("assets/kraken-banner.jpg") center 38%/cover no-repeat;',
-      'box-shadow:inset 0 0 38px rgba(53,195,230,.12),0 8px 24px rgba(0,0,0,.35);}',
-      '#payload-browser .pb-brand{flex:1 1 240px;min-width:0;}',
-      '#payload-browser .pb-kicker{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#7ee0ff;margin-bottom:4px;text-shadow:0 1px 4px #000;}',
-      '#payload-browser .pb-title{font-size:24px;font-weight:700;letter-spacing:.16em;color:#fdf5d9;margin:0;text-shadow:0 0 16px rgba(53,195,230,.55),0 2px 0 #02090f;}',
-      '#payload-browser .pb-status{flex:1 1 260px;font-size:12px;line-height:1.45;color:#d9edf4;padding:8px 10px;',
-      'background:rgba(3,12,20,.72);border:1px solid rgba(53,195,230,.22);border-radius:8px;}',
-      '#payload-browser .pb-status.ok{color:#9cf3b0;border-color:rgba(143,240,164,.35);}',
-      '#payload-browser .pb-status.err{color:#ffab99;border-color:rgba(255,139,139,.4);}',
-      '#payload-browser .pb-status.busy{color:#ffbe5c;border-color:rgba(255,190,92,.4);}',
-      '#payload-browser .pb-tabs{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;max-width:1100px;margin:12px auto 0;}',
-      '#payload-browser .pb-tab{min-width:150px;padding:10px 16px;border-radius:8px;border:1px solid #1f6d86;',
-      'background:rgba(4,20,30,.78);color:#a7d8e8;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:.06em;cursor:pointer;}',
-      '#payload-browser .pb-tab:hover:not(:disabled){border-color:#63d8f5;color:#fdf5d9;}',
-      '#payload-browser .pb-tab:focus{outline:2px solid #ffbe5c;outline-offset:2px;}',
-      '#payload-browser .pb-tab.active{background:linear-gradient(180deg,#137a99 0%,#0a3e52 100%);border-color:#63d8f5;color:#fdf5d9;',
-      'box-shadow:0 0 14px rgba(53,195,230,.18);}',
-      '#payload-browser .pb-tab.pb-tab-package.active{background:linear-gradient(180deg,#8a5a18 0%,#4a2e0c 100%);border-color:#ffbe5c;color:#fff2d6;',
-      'box-shadow:0 0 14px rgba(255,190,92,.18);}',
-      '#payload-browser .pb-tab.pb-tab-saved.active{background:linear-gradient(180deg,#1d7a68 0%,#0b4038 100%);border-color:#7ef0c0;color:#effff8;',
-      'box-shadow:0 0 14px rgba(126,240,192,.16);}',
-      '#payload-browser .pb-tab.pb-tab-icon{margin-left:auto;border-color:rgba(255,190,92,.55);color:#ffbe5c;}',
-      '#payload-browser .pb-tab.pb-tab-icon:hover:not(:disabled){border-color:#ffbe5c;color:#fff2d6;}',
-      '#payload-browser .pb-tab:disabled{opacity:.4;cursor:default;}',
-      '#payload-browser .pb-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}',
-      '#payload-browser .pb-save{min-width:88px;background:rgba(4,20,30,.82);color:#cfeef8;border-color:#2c8aa6;box-shadow:none;}',
-      '#payload-browser .pb-save:hover:not(:disabled){background:rgba(13,54,70,.92);}',
-      '#payload-browser .pb-delete{min-width:88px;background:linear-gradient(180deg,#7a3520 0%,#4a1d10 100%);border-color:#d6855f;color:#ffe7d6;box-shadow:none;}',
-      '#payload-browser .pb-delete:hover:not(:disabled){background:linear-gradient(180deg,#94452a 0%,#5e2615 100%);}',
-      '#payload-browser .pb-row.pb-saved{border-left-color:#7ef0c0;}',
-      '#payload-browser .pb-badge-saved{border-color:rgba(126,240,192,.55);color:#7ef0c0;}',
-      '#payload-browser .pb-list{display:grid;gap:10px;width:100%;max-width:1100px;margin:12px auto 0;flex:1 1 auto;min-height:0;',
-      'overflow:auto;padding-right:4px;align-content:start;}',
-      '#payload-browser .pb-row{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;border:1px solid #15506a;',
-      'border-left:3px solid #35c3e6;background:linear-gradient(180deg,rgba(10,33,46,.92) 0%,rgba(5,20,30,.94) 100%);',
-      'box-shadow:0 2px 10px rgba(0,0,0,.22);transition:border-color .15s,box-shadow .15s;}',
-      '#payload-browser .pb-row:focus-within,#payload-browser .pb-row:hover{border-color:#63d8f5;border-left-color:#ffbe5c;',
-      'box-shadow:0 0 0 1px rgba(99,216,245,.16),0 6px 20px rgba(0,0,0,.35);}',
-      '#payload-browser .pb-info{flex:1 1 auto;min-width:0;}',
-      '#payload-browser .pb-name{font-size:14px;font-weight:700;color:#fdf5d9;letter-spacing:.02em;}',
-      '#payload-browser .pb-meta{margin-top:3px;font-size:11px;color:#68b8cf;}',
-      '#payload-browser .pb-desc{margin-top:6px;font-size:12px;color:#c7dbe4;line-height:1.45;}',
-      '#payload-browser .pb-notes{margin-top:5px;font-size:11px;color:#ffbe5c;line-height:1.4;}',
-      '#payload-browser .pb-run{min-width:110px;padding:10px 16px;border:1px solid #63d8f5;border-radius:8px;',
-      'background:linear-gradient(180deg,#137a99 0%,#0a3e52 100%);color:#fdf5d9;font-family:inherit;font-size:13px;font-weight:700;',
-      'letter-spacing:.03em;cursor:pointer;box-shadow:0 0 14px rgba(53,195,230,.16),inset 0 1px 0 rgba(255,255,255,.12);}',
-      '#payload-browser .pb-run:hover:not(:disabled){background:linear-gradient(180deg,#1a94b8 0%,#0c5068 100%);}',
-      '#payload-browser .pb-run:focus{outline:2px solid #ffbe5c;outline-offset:2px;}',
-      '#payload-browser .pb-run:disabled{opacity:.4;cursor:default;box-shadow:none;}',
-      '#payload-browser .pb-close{min-width:0;align-self:flex-start;background:rgba(4,20,30,.82);border-color:#2c8aa6;color:#fdf5d9;}',
-      '#payload-browser .pb-error{padding:12px 14px;border:1px solid #7a4a1d;border-radius:10px;background:rgba(54,30,12,.75);color:#ffd6a1;font-size:12px;}',
-      '#payload-browser .pb-section{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:6px 2px 0;padding:10px 12px;border-radius:8px;',
-      'background:rgba(3,12,20,.72);border:1px solid rgba(255,190,92,.28);}',
-      '#payload-browser .pb-section-title{font-size:12px;font-weight:700;letter-spacing:.16em;color:#ffbe5c;text-transform:uppercase;}',
-      '#payload-browser .pb-section-note{flex:1 1 300px;font-size:11px;line-height:1.4;color:#9fc9d6;}',
-      '#payload-browser .pb-row.pb-package{border-left-color:#ffbe5c;border-color:#2b5564;',
-      'background:linear-gradient(180deg,rgba(12,34,42,.88) 0%,rgba(6,21,28,.92) 100%);}',
-      '#payload-browser .pb-badge{display:inline-block;margin-left:8px;padding:2px 6px;border-radius:4px;vertical-align:2px;',
-      'border:1px solid rgba(255,190,92,.55);color:#ffbe5c;font-size:9px;letter-spacing:.12em;}',
-      '#payload-browser .pb-output{flex:0 0 auto;width:100%;max-width:1100px;max-height:22vh;overflow:auto;margin:12px auto 0;padding:10px 12px;',
-      'box-sizing:border-box;border:1px solid #15506a;border-radius:8px;background:rgba(2,10,16,.92);color:#b8dce8;font-size:11px;',
-      'line-height:1.45;white-space:pre-wrap;word-break:break-word;}',
-      '@media (max-width:720px){#payload-browser .pb-head{min-height:112px;padding:14px;}#payload-browser .pb-title{font-size:20px;}',
-      '#payload-browser .pb-row{flex-wrap:wrap;}#payload-browser .pb-run{width:100%;}}',
-    ].join('');
-    document.head.appendChild(style);
+function inkjetDeckSavePrefs() {
+  try {
+    localStorage.setItem('inkjet.deck.v2', JSON.stringify({ bookmarks: inkjet.deckBookmarks, grid: inkjet.deckGrid }));
+    inkjet.deckStorageOk = true;
+  } catch (e) {
+    inkjet.deckStorageOk = false;
   }
-  if (inkjet.payloadBtn && document.body.contains(inkjet.payloadBtn)) return;
-  let btn = document.getElementById('btn-payloads');
-  if (!btn) {
-    btn = document.createElement('button');
-    btn.id = 'btn-payloads';
-    btn.type = 'button';
-    btn.textContent = 'Payloads';
-    btn.title = 'Browse and run payloads from the host catalog';
-    const actions = document.getElementById('actions');
-    const anchor = inkjet.shelluiBtn && inkjet.shelluiBtn.parentNode === actions ? inkjet.shelluiBtn : inkjet.henBtn;
-    if (actions && anchor && anchor.parentNode === actions) {
-      actions.insertBefore(btn, anchor.nextSibling);
-    } else if (actions) {
-      actions.appendChild(btn);
-    } else {
-      return;
+}
+
+function inkjetDeckInjectStyle() {
+  if (document.getElementById('dk-style')) return;
+  var style = document.createElement('style');
+  style.id = 'dk-style';
+  style.textContent = `
+@font-face{font-family:Deck;src:url("assets/fonts/BarlowCondensed-Bold.ttf")}
+:root{--dk-ice:#73e2fa;--dk-gold:#ffb443;--dk-cream:#fff5da;--dk-line:#20475a;--dk-dim:#97b5c5;--dk-mint:#8aedc2}
+body.dk-active{margin:0;padding:0;height:auto;min-height:100%;display:block;overflow:auto;background:#020e16;color:#eaf4f7;font:16px Arial,sans-serif}
+body.dk-active:before{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;background:linear-gradient(#00121a55,transparent),url("assets/kraken-payload-bg.jpg") center/100% 100% no-repeat}
+#dk-app{min-height:100vh;font:16px Arial,sans-serif;color:#eaf4f7}
+#dk-app *{box-sizing:border-box}
+#dk-app button,#dk-app input{font:inherit;color:inherit;background:none;border:none}
+#dk-app button{cursor:pointer;justify-content:center;padding:0;min-height:44px;color:var(--dk-dim)}
+#dk-app button:hover{color:var(--dk-ice);background:#123342}
+#dk-app button:focus,#dk-app input:focus{outline:2px solid var(--dk-gold);outline-offset:2px}
+#dk-app svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
+#dk-app .dk-header{background:#020c13f5;border-bottom:1px solid var(--dk-line)}
+#dk-app .dk-wrap{width:88%;max-width:1080px;margin:auto;height:72px;display:flex;align-items:center}
+#dk-app .dk-brand{font:32px Deck;letter-spacing:3px;color:var(--dk-cream);transform:skew(-8deg);display:flex;align-items:center}
+#dk-app .dk-brand svg{width:39px;height:42px;margin-right:12px;color:var(--dk-ice)}
+#dk-app .dk-small{font:12px 'Courier New',monospace;letter-spacing:1px;margin-left:auto;color:var(--dk-dim);display:flex;align-items:center}
+#dk-app .dk-small:before{content:"";width:7px;height:7px;background:var(--dk-gold);box-shadow:0 0 10px #ffa83780;border-radius:50%;margin-right:9px}
+#dk-app .dk-small[data-state="live"]:before{background:var(--dk-mint);box-shadow:0 0 10px #7ef0c080}
+#dk-app .dk-small[data-state="ready"]:before{background:#7896a8;box-shadow:none}
+#dk-app .dk-launch{padding:0 17px;border:1px solid #326074;border-radius:6px;font:bold 14px Arial;color:var(--dk-ice);margin-left:25px;display:flex;align-items:center}
+#dk-app .dk-launch svg{margin-right:9px}
+#dk-app .dk-hero{height:clamp(112px,12vw,215px);background:#020c13 url("assets/kraken-payload-header.jpg") center/cover;border-bottom:1px solid #366173;box-shadow:0 10px 35px #0006}
+#dk-app .dk-main{width:88%;max-width:1080px;margin:auto}
+#dk-app .dk-title{display:flex;align-items:center;justify-content:space-between;margin:32px 0 18px;flex-wrap:wrap;gap:14px}
+#dk-app h1{font:normal 48px/1 Deck;letter-spacing:1px;color:var(--dk-cream);margin:0;text-transform:uppercase}
+#dk-app h1 span{color:var(--dk-ice)}
+#dk-app .dk-tools{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-left:auto}
+#dk-app .dk-search{display:flex;align-items:center;background:#03131cf2;border:1px solid #295365;border-radius:7px;color:var(--dk-dim);padding-left:14px}
+#dk-app .dk-search input{width:210px;min-width:0;height:44px;padding:0 12px;color:white;font-size:15px}
+#dk-app .dk-search input::placeholder{color:#9ab5c3}
+#dk-app .dk-views{display:flex;align-items:center;background:#03131cf2;border:1px solid #295365;border-radius:7px;color:var(--dk-dim);overflow:hidden}
+#dk-app .dk-views button{width:45px}
+#dk-app .dk-views [aria-pressed="true"]{background:#143d4c;color:var(--dk-ice)}
+#dk-app .dk-views button:focus{outline-offset:-3px}
+#dk-app .dk-icon-btn{padding:0 14px;border:1px solid rgba(255,180,67,.55);border-radius:7px;color:var(--dk-gold);font:bold 12px Arial;letter-spacing:.04em;white-space:nowrap}
+#dk-app .dk-icon-btn:hover:not(:disabled){border-color:var(--dk-gold);color:var(--dk-cream)}
+#dk-app .dk-tabs{display:flex;align-items:center;border-bottom:1px solid #2a5365;margin-bottom:18px;flex-wrap:wrap}
+#dk-app .dk-tabs button{height:52px;margin-right:26px;padding:0 6px;border-bottom:3px solid transparent;font-weight:bold;display:flex;align-items:center}
+#dk-app .dk-tabs svg{margin-right:9px}
+#dk-app .dk-tabs [aria-pressed="true"]{color:var(--dk-gold);border-color:currentColor}
+#dk-app .dk-tabs b{font:13px monospace;background:#183341;color:#b2ccd8;padding:2px 7px;border-radius:5px;margin-left:9px}
+#dk-app .dk-tabs [aria-pressed="true"] b{background:#402d17;color:var(--dk-gold)}
+#dk-app .dk-notice{padding:11px 14px;margin-bottom:14px;border-radius:8px;border:1px solid #295365;background:rgba(3,19,28,.92);font-size:13px;line-height:1.45;color:#cfe3eb}
+#dk-app .dk-notice.ok{border-color:rgba(126,240,176,.45);color:#b8f5cd}
+#dk-app .dk-notice.err{border-color:rgba(255,139,139,.5);color:#ffb8ad}
+#dk-app .dk-notice.busy{border-color:rgba(255,180,67,.5);color:#ffd38a}
+#dk-app .dk-progress{margin:0 0 14px;padding:10px 12px;border:1px solid #295365;border-radius:8px;background:rgba(3,19,28,.92)}
+#dk-app .dk-progress-head{display:flex;justify-content:space-between;gap:14px;align-items:baseline;font-size:12px;line-height:1.4;color:#d8eef5;margin-bottom:7px}
+#dk-app .dk-progress-pct{color:var(--dk-gold);font:bold 12px 'Courier New',monospace;white-space:nowrap}
+#dk-app .dk-progress-track{height:8px;border-radius:4px;background:#0c2634;border:1px solid #1c4a5e;overflow:hidden}
+#dk-app .dk-progress-bar{height:100%;width:0%;background:linear-gradient(90deg,#137a99,#73e2fa 62%,#ffb443);border-radius:4px;transition:width .25s ease}
+#dk-app #dk-list{display:grid;grid-gap:13px}
+#dk-app #dk-list.dk-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dk-app article{background:linear-gradient(110deg,#0a2533fa,#051721fa 74%);border:1px solid var(--dk-line);border-radius:10px;min-width:0;transition:border-color .15s}
+#dk-app article:hover,#dk-app article:focus-within{border-color:#43849a}
+#dk-app .dk-row{display:flex;align-items:center;padding:21px 24px}
+#dk-app .dk-symbol{display:grid;place-items:center;flex:none;width:66px;height:66px;border:1px solid #286073;background:#0a3545;border-radius:12px;color:var(--dk-ice);margin-right:22px}
+#dk-app .dk-symbol svg{width:35px;height:35px;stroke-width:1.45}
+#dk-app article[data-tone="green"] .dk-symbol{color:var(--dk-mint);background:#0b3435;border-color:#216159}
+#dk-app article[data-tone="gold"] .dk-symbol{color:#ffc477;background:#30291e;border-color:#654c2c}
+#dk-app .dk-info{flex:1;min-width:0}
+#dk-app h2{font:25px/1.15 Deck;color:var(--dk-cream);letter-spacing:.4px;margin:0;text-transform:none;overflow-wrap:anywhere}
+#dk-app .dk-version{display:inline-block;margin-left:10px;vertical-align:middle;color:#a9c4d4;font:12px 'Courier New',monospace;letter-spacing:1px}
+#dk-app .dk-badge{display:inline-block;margin-left:9px;vertical-align:middle;font:10px 'Courier New',monospace;letter-spacing:.12em;padding:2px 6px;border-radius:4px;border:1px solid rgba(255,180,67,.55);color:var(--dk-gold)}
+#dk-app .dk-badge-installed{border-color:rgba(126,240,176,.55);color:#8aedc2;background:rgba(11,48,45,.55)}
+#dk-app article[data-installed="true"]{border-color:#216159}
+#dk-app .dk-btn.dk-install{background:linear-gradient(180deg,#b67a22 0%,#7a4d11 100%);border-color:rgba(255,180,67,.75);color:#fff4df}
+#dk-app .dk-btn.dk-install:hover:not(:disabled){background:linear-gradient(180deg,#d18d2a 0%,#8d5a14 100%)}
+#dk-app .dk-info p{margin:7px 0 10px;color:#b6ccd6;line-height:1.45;font-size:15px}
+#dk-app .dk-tag{font:11px 'Courier New',monospace;letter-spacing:1px;text-transform:uppercase;color:var(--dk-ice);font-weight:bold}
+#dk-app .dk-size{font:12px 'Courier New',monospace;letter-spacing:0;color:#acc6d3}
+#dk-app .dk-size:before{content:" / ";color:#547e92;margin:0 5px}
+#dk-app .dk-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-left:14px}
+#dk-app .dk-btn{padding:0 13px;border:1px solid #306076;border-radius:6px;font:bold 13px Arial;color:var(--dk-ice);min-height:42px;white-space:nowrap}
+#dk-app .dk-btn.dk-run{background:linear-gradient(180deg,#137a99 0%,#0a3e52 100%);border-color:#63d8f5;color:var(--dk-cream)}
+#dk-app .dk-btn.dk-save{background:rgba(4,20,30,.82);color:#cfeef8;border-color:#2c8aa6}
+#dk-app .dk-btn.dk-delete{background:linear-gradient(180deg,#7a3520 0%,#4a1d10 100%);border-color:#d6855f;color:#ffe7d6}
+#dk-app .dk-btn:disabled{opacity:.4;cursor:default}
+#dk-app .dk-bookmark{width:44px;height:44px;border:1px solid transparent;border-radius:6px}
+#dk-app .dk-bookmark[aria-pressed="true"]{color:var(--dk-gold)}
+#dk-app .dk-bookmark[aria-pressed="true"] svg{fill:currentColor}
+#dk-app .dk-more{border:1px solid #306076;border-radius:6px;min-width:105px;padding:0 10px;color:var(--dk-ice);font:bold 13px Arial;display:flex;align-items:center;justify-content:center}
+#dk-app .dk-more svg{margin-left:9px;width:16px;height:16px}
+#dk-app .dk-more[aria-expanded="true"] svg{transform:rotate(180deg)}
+#dk-app .dk-extra{border-top:1px solid var(--dk-line);padding:17px 24px;background:#010d1555;line-height:1.6;color:#bbd2de;overflow-wrap:anywhere;font-size:13px}
+#dk-app .dk-extra b{color:var(--dk-ice);font:bold 12px 'Courier New',monospace;letter-spacing:.04em}
+#dk-app .dk-extra code{font-family:'Courier New',monospace;color:#d8e8ee}
+#dk-app .dk-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 22px}
+#dk-app .dk-detail-wide{grid-column:1/-1}
+#dk-app .dk-output{margin:16px 0 0;padding:12px 14px;border:1px solid var(--dk-line);border-radius:8px;background:rgba(1,13,21,.92);color:#b8dce8;font:12px 'Courier New',monospace;line-height:1.45;white-space:pre-wrap;word-break:break-word;max-height:24vh;overflow:auto}
+#dk-app .dk-footer{display:flex;align-items:center;color:#9fc3d1;font:11px 'Courier New',monospace;letter-spacing:1px;margin:26px 0 38px;justify-content:space-between}
+#dk-app .dk-footer:before,#dk-app .dk-footer:after{content:"";height:1px;background:var(--dk-line);flex:1;margin-right:18px}
+#dk-app .dk-footer:after{margin:0 0 0 18px}
+#dk-app .dk-grid article{align-self:start}
+#dk-app .dk-grid .dk-row{flex-wrap:wrap;padding:20px}
+#dk-app .dk-grid .dk-symbol{margin:0}
+#dk-app .dk-grid .dk-info{order:2;flex-basis:100%;margin:18px 0}
+#dk-app .dk-grid .dk-actions{order:3;width:100%;margin:0;justify-content:flex-start}
+#dk-app .dk-grid .dk-bookmark{margin-left:auto}
+#dk-app .dk-grid .dk-info p{display:none}
+#dk-app .dk-grid h2{font-size:19px}
+#dk-app .dk-grid .dk-version{display:block;margin:5px 0}
+#dk-app #dk-empty{text-align:center;margin:5vh auto;background:#041620f5;border:1px solid var(--dk-line);border-radius:12px;overflow:hidden;padding:30px;max-width:700px}
+#dk-app #dk-empty h2{font:30px Deck;color:var(--dk-cream);margin-bottom:8px}
+#dk-app #dk-empty p{color:#b6ccd6;margin:0 0 16px;line-height:1.45}
+#dk-app .dk-primary{background:var(--dk-gold);color:#10161a;margin:0 auto;border:none;min-width:170px;padding:0 18px;font:bold 14px Arial;border-radius:6px}
+#dk-app .dk-primary:hover{background:var(--dk-cream);color:#10161a}
+#dk-app [hidden]{display:none!important}
+#dk-app .dk-launcher-main{max-width:920px;padding:30px 0 45px}
+#dk-app .dk-launcher-card{background:linear-gradient(110deg,#0a2533fa,#051721fa 74%);border:1px solid var(--dk-line);border-radius:12px;padding:24px}
+#dk-app #inkjet{padding:0;background:none;border:0;font-family:Arial,sans-serif}
+#dk-app #inkjet .brand,#dk-app #inkjet .sub{display:none}
+#dk-app #status{margin:0 0 12px;font-size:15px;line-height:1.5;color:#dbeaf0;min-height:1.5em}
+#dk-app #status.ok{color:#9cf3b0}
+#dk-app #status.err{color:#ffb1a3}
+#dk-app #status.busy{color:#ffd28a}
+#dk-app #status.busy::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-1px;border:2px solid #3c7c93;border-top-color:var(--dk-ice);border-radius:50%;animation:inkjet-spin .8s linear infinite}
+@keyframes inkjet-spin{to{transform:rotate(360deg)}}
+#dk-app #inkjet-progress{display:none;position:relative;height:6px;margin:10px 0 2px;overflow:hidden;border-radius:3px;background:#22303a}
+#dk-app #inkjet-progress.on{display:block}
+#dk-app #inkjet-progress::after{content:"";position:absolute;top:0;bottom:0;left:0;width:35%;background:linear-gradient(90deg,#2b6678,var(--dk-ice));border-radius:3px;animation:inkjet-bar 1.1s ease-in-out infinite}
+@keyframes inkjet-bar{0%{left:-35%}100%{left:100%}}
+#dk-app #actions{display:flex;gap:12px;margin-top:16px;flex-wrap:wrap}
+#dk-app #actions button{min-width:160px;padding:0 22px;min-height:46px;border:1px solid #3c7c93;border-radius:8px;background:linear-gradient(180deg,#137a99,#0a3e52);color:var(--dk-cream);font:bold 15px Arial;letter-spacing:.03em}
+#dk-app #actions button:hover:not(:disabled){filter:brightness(1.12);background:linear-gradient(180deg,#1a94b8,#0c5068)}
+#dk-app #actions button:focus{outline:2px solid var(--dk-gold);outline-offset:2px}
+#dk-app #actions button:disabled{opacity:.45;cursor:default}
+#dk-app #btn-hen{border-color:rgba(255,180,67,.7);background:linear-gradient(180deg,#b67a22,#7a4d11);color:#fff4df}
+#dk-app #btn-hen:hover:not(:disabled){background:linear-gradient(180deg,#d18d2a,#8d5a14)}
+#dk-app #btn-shellui{border-color:#2c8aa6;background:rgba(4,20,30,.82);color:#cfeef8}
+#dk-app #console{margin:20px 0 0;padding:16px;border:1px solid var(--dk-line);border-radius:8px;background:#010d15;color:#b8dce8;font:12px 'Courier New',monospace;line-height:1.45;max-height:32vh;overflow:auto;min-height:100px}
+@media(max-width:920px){
+  #dk-app .dk-wrap,#dk-app .dk-main{width:94%}
+  #dk-app #dk-list.dk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dk-app .dk-row{padding:16px}
+  #dk-app .dk-symbol{margin-right:14px}
+  #dk-app .dk-actions{margin-left:8px}
+}
+@media(max-width:720px){
+  #dk-app .dk-wrap{height:60px}
+  #dk-app .dk-brand{font-size:24px}
+  #dk-app .dk-brand svg{width:28px;margin-right:6px}
+  #dk-app .dk-small{font-size:10px;letter-spacing:0}
+  #dk-app .dk-launch{margin-left:10px;padding:0 9px;font-size:12px}
+  #dk-app .dk-launch svg{display:none}
+  #dk-app .dk-hero{height:100px}
+  #dk-app .dk-title{display:block;margin:22px 0 10px}
+  #dk-app h1{font-size:36px}
+  #dk-app .dk-tools{margin-top:16px}
+  #dk-app .dk-search,#dk-app .dk-search input{flex:1;min-width:0;width:100%;font-size:16px}
+  #dk-app .dk-tabs{justify-content:space-between;margin-bottom:12px}
+  #dk-app .dk-tabs button{font-size:13px;margin:0;padding:0 2px}
+  #dk-app .dk-tabs svg{display:none}
+  #dk-app .dk-tabs b{margin-left:5px;padding:2px 5px}
+  #dk-app .dk-row{flex-wrap:wrap;padding:14px}
+  #dk-app .dk-symbol{width:46px;height:46px}
+  #dk-app .dk-symbol svg{width:26px;height:26px}
+  #dk-app .dk-info{flex-basis:calc(100% - 62px)}
+  #dk-app h2{font-size:22px}
+  #dk-app .dk-version{display:block;margin:4px 0}
+  #dk-app .dk-actions{width:100%;margin:12px 0 0;justify-content:flex-start}
+  #dk-app .dk-more{margin-left:auto}
+  #dk-app #dk-list.dk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #dk-app .dk-grid .dk-row{padding:11px}
+  #dk-app .dk-grid .dk-actions{width:100%}
+  #dk-app .dk-grid .dk-info p{display:none}
+  #dk-app .dk-grid h2{font-size:19px}
+  #dk-app .dk-detail-grid{grid-template-columns:1fr}
+  #dk-app .dk-footer{letter-spacing:0}
+  body.dk-active:before{background-size:cover}
+}
+@media(max-width:370px){
+  #dk-app .dk-small{font-size:0}
+  #dk-app .dk-tabs button{font-size:12px}
+  #dk-app .dk-grid .dk-row{padding:7px}
+  #dk-app .dk-grid .dk-symbol{width:38px}
+  #dk-app .dk-grid .dk-version{overflow-wrap:anywhere}
+}`;
+  document.head.appendChild(style);
+}
+
+function inkjetDeckFindCatalog(id) {
+  var all = inkjet.deckData && Array.isArray(inkjet.deckData.payloads) ? inkjet.deckData.payloads : [];
+  for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i];
+  return null;
+}
+
+function inkjetDeckHeader() {
+  var small = document.querySelector('#dk-app .dk-small');
+  var text = document.getElementById('dk-small-text');
+  if (!small || !text) return;
+  var label = 'JAILBROKEN';
+  var state = 'jailbroken';
+  if (inkjet.hostState) {
+    if (inkjet.hostState.shellui) { label = 'HEN LIVE'; state = 'live'; }
+    else if (inkjet.hostState.hen_running) { label = 'HEN STARTING'; state = 'busy'; }
+    else if (inkjet.hostState.jailbroken) { label = 'JAILBROKEN · LOAD HEN'; state = 'jailbroken'; }
+  }
+  if (!inkjet.jailbroken) { label = 'READY'; state = 'ready'; }
+  var fw = '';
+  try { if (typeof FW_VERSION !== 'undefined' && FW_VERSION) fw = ' · PS5 ' + FW_VERSION; } catch (e) {}
+  text.textContent = label + fw;
+  small.setAttribute('data-state', state);
+}
+
+function inkjetDeckUpdateChrome() {
+  var deckView = document.getElementById('dk-deck-view');
+  var launcherView = document.getElementById('dk-launcher-view');
+  var toggle = document.getElementById('dk-view-toggle');
+  if (!deckView || !launcherView || !toggle) return;
+  var isDeck = inkjet.deckView !== 'launcher';
+  deckView.hidden = !isDeck;
+  launcherView.hidden = isDeck;
+  toggle.innerHTML = isDeck ? dkIcon('home') + '<span>Launcher</span>' : dkIcon('layers') + '<span>Payload Deck</span>';
+  toggle.setAttribute('aria-label', isDeck ? 'Back to launcher' : 'Open Payload Deck');
+  inkjetDeckHeader();
+}
+
+function inkjetDeckSetView(view, focus) {
+  if (!inkjet.deckActive) return;
+  inkjet.deckView = view === 'launcher' ? 'launcher' : 'deck';
+  inkjetDeckUpdateChrome();
+  if (inkjet.deckView === 'deck') {
+    if (!inkjet.deckData && !inkjet.deckCatalogBusy) inkjetDeckLoadCatalog();
+    else inkjetDeckRender();
+    if (focus) {
+      var target = document.querySelector('#dk-list .dk-btn') || document.querySelector('#dk-app .dk-tabs button[aria-pressed="true"]');
+      if (target) try { target.focus(); } catch (e) {}
     }
+  } else if (focus) {
+    var btn = null;
+    if (inkjet.henBtn && !inkjet.henBtn.hidden && !inkjet.henBtn.disabled) btn = inkjet.henBtn;
+    else if (inkjet.jailbreakBtn && !inkjet.jailbreakBtn.disabled) btn = inkjet.jailbreakBtn;
+    if (btn) try { btn.focus(); } catch (e) {}
   }
-  inkjet.payloadBtn = btn;
-  btn.addEventListener('click', inkjetOpenPayloads);
+  if (focus) try { window.scrollTo(0, 0); } catch (e) {}
 }
 
-function inkjetEnsurePayloadPanel() {
-  if (inkjet.payloadPanel && document.body.contains(inkjet.payloadPanel)) return inkjet.payloadPanel;
-  const panel = document.createElement('section');
-  panel.id = 'payload-browser';
-  panel.hidden = true;
-  panel.setAttribute('aria-label', 'Payloads');
-  const head = document.createElement('div');
-  head.className = 'pb-head';
-  const brand = document.createElement('div');
-  brand.className = 'pb-brand';
-  const kicker = document.createElement('div');
-  kicker.className = 'pb-kicker';
-  kicker.textContent = 'INKJET // KRAKEN PAYLOAD DECK';
-  const title = document.createElement('h2');
-  title.className = 'pb-title';
-  title.textContent = 'PAYLOADS';
-  brand.appendChild(kicker);
-  brand.appendChild(title);
-  const status = document.createElement('div');
-  status.className = 'pb-status';
-  status.textContent = 'Browse and run payloads from the host catalog.';
-  const close = document.createElement('button');
-  close.type = 'button';
-  close.className = 'pb-run pb-close';
-  close.textContent = 'Close';
-  close.addEventListener('click', inkjetClosePayloads);
-  head.appendChild(brand);
-  head.appendChild(status);
-  head.appendChild(close);
-  const tabs = document.createElement('div');
-  tabs.className = 'pb-tabs';
-  tabs.setAttribute('role', 'tablist');
-  const payloadsTab = document.createElement('button');
-  payloadsTab.type = 'button';
-  payloadsTab.className = 'pb-tab';
-  payloadsTab.setAttribute('role', 'tab');
-  payloadsTab.textContent = 'PAYLOADS';
-  payloadsTab.addEventListener('click', function () { inkjetSwitchPayloadTab('payloads'); });
-  const packagesTab = document.createElement('button');
-  packagesTab.type = 'button';
-  packagesTab.className = 'pb-tab pb-tab-package';
-  packagesTab.setAttribute('role', 'tab');
-  packagesTab.textContent = 'PACKAGES';
-  packagesTab.addEventListener('click', function () { inkjetSwitchPayloadTab('packages'); });
-  const savedTab = document.createElement('button');
-  savedTab.type = 'button';
-  savedTab.className = 'pb-tab pb-tab-saved';
-  savedTab.setAttribute('role', 'tab');
-  savedTab.textContent = 'SAVED';
-  savedTab.addEventListener('click', function () { inkjetSwitchPayloadTab('saved'); });
-  const iconBtn = document.createElement('button');
-  iconBtn.type = 'button';
-  iconBtn.className = 'pb-tab pb-tab-icon';
-  iconBtn.textContent = 'INSTALL KRAKEN ICON';
-  iconBtn.title = 'Install Kraken Auto Loader tile (opens Inkjet with auto Jailbreak + HEN)';
-  iconBtn.addEventListener('click', inkjetInstallKrakenIcon);
-  tabs.appendChild(payloadsTab);
-  tabs.appendChild(packagesTab);
-  tabs.appendChild(savedTab);
-  tabs.appendChild(iconBtn);
-  const list = document.createElement('div');
-  list.className = 'pb-list';
-  list.id = 'pb-list';
-  const output = document.createElement('pre');
-  output.className = 'pb-output';
-  output.id = 'pb-output';
-  output.hidden = true;
-  panel.appendChild(head);
-  panel.appendChild(tabs);
-  panel.appendChild(list);
-  panel.appendChild(output);
-  (document.getElementById('inkjet') || document.body).appendChild(panel);
-  inkjet.payloadPanel = panel;
-  inkjet.payloadTabs = tabs;
-  inkjet.payloadTabPayloads = payloadsTab;
-  inkjet.payloadTabPackages = packagesTab;
-  inkjet.payloadTabSaved = savedTab;
-  inkjet.payloadIconBtn = iconBtn;
-  inkjet.payloadList = list;
-  inkjet.payloadStatus = status;
-  inkjet.payloadOutput = output;
-  inkjet.payloadCloseBtn = close;
-  return panel;
+function inkjetDeckNotice(text, kind) {
+  var el = document.getElementById('dk-notice');
+  if (!el) return;
+  if (!text) { el.hidden = true; el.textContent = ''; el.className = 'dk-notice'; return; }
+  el.hidden = false;
+  el.textContent = String(text);
+  el.className = 'dk-notice ' + (kind || '');
 }
 
-function inkjetSwitchPayloadTab(tab) {
-  inkjet.payloadTab = tab === 'packages' ? 'packages' : tab === 'saved' ? 'saved' : 'payloads';
-  if (inkjet.payloadTab === 'saved') {
-    inkjetUpdatePayloadTabs();
-    if (inkjet.savedFiles === null && !inkjet.savedBusy) {
-      inkjetLoadSavedPayloads();
-    } else {
-      inkjetRenderSavedPayloads();
-    }
-  } else if (inkjet.payloadData) {
-    inkjetRenderPayloads(inkjet.payloadData);
-  } else {
-    inkjetUpdatePayloadTabs();
-  }
-  const active = inkjet.payloadTab === 'packages' ? inkjet.payloadTabPackages :
-    inkjet.payloadTab === 'saved' ? inkjet.payloadTabSaved : inkjet.payloadTabPayloads;
-  if (active) {
-    try { active.focus(); } catch (ignore_focus) {}
-  }
+function inkjetDeckOutput(text) {
+  var el = document.getElementById('dk-output');
+  if (!el) return;
+  if (!text) { el.hidden = true; el.textContent = ''; return; }
+  el.textContent = String(text).slice(-8000);
+  el.hidden = false;
 }
 
-function inkjetSetPayloadStatus(text, kind) {
-  if (!inkjet.payloadStatus) return;
-  inkjet.payloadStatus.textContent = String(text);
-  inkjet.payloadStatus.className = 'pb-status ' + (kind || '');
-}
-
-function inkjetSetPayloadBusy(busy) {
-  inkjet.payloadBusy = !!busy;
-  if (!inkjet.payloadList) return;
-  const buttons = inkjet.payloadList.querySelectorAll('.pb-run');
-  for (let i = 0; i < buttons.length; i++) {
+function inkjetDeckSetBusy(busy) {
+  inkjet.deckBusy = !!busy;
+  var buttons = document.querySelectorAll('#dk-list .dk-btn, #dk-install-icon');
+  for (var i = 0; i < buttons.length; i++) {
     buttons[i].disabled = !!busy || !inkjet.jailbroken;
   }
 }
 
-function inkjetOpenPayloads() {
-  inkjetEnsurePayloadPanel();
-  if (!inkjet.payloadPanel) return;
-  inkjet.payloadPanel.hidden = false;
-  inkjet.payloadOutput.hidden = true;
-  inkjet.payloadOutput.textContent = '';
-  inkjet.payloadTab = 'payloads';
-  inkjet.savedFiles = null;
-  inkjet.savedLoaded = false;
-  inkjet.savedError = null;
-  if (inkjet.payloadBtn) inkjet.payloadBtn.disabled = true;
-  inkjetSetPayloadStatus('Loading payloads…', 'busy');
-  inkjetLoadPayloadCatalog();
+function inkjetDeckCounts() {
+  var all = inkjet.deckData && Array.isArray(inkjet.deckData.payloads) ? inkjet.deckData.payloads : [];
+  var payloadCount = 0, packageCount = 0;
+  for (var i = 0; i < all.length; i++) {
+    if (all[i].type === 'package') packageCount++; else payloadCount++;
+  }
+  var bookmarkCount = 0;
+  for (var b = 0; b < inkjet.deckBookmarks.length; b++) {
+    for (var j = 0; j < all.length; j++) if (all[j].id === inkjet.deckBookmarks[b]) { bookmarkCount++; break; }
+  }
+  return {
+    payloads: payloadCount,
+    packages: packageCount,
+    saved: inkjet.deckSaved ? inkjet.deckSaved.length : null,
+    bookmarks: bookmarkCount
+  };
 }
 
-function inkjetClosePayloads() {
-  if (inkjet.payloadPanel) inkjet.payloadPanel.hidden = true;
-  if (inkjet.payloadBtn) {
-    inkjet.payloadBtn.disabled = !inkjet.jailbroken;
-    try { inkjet.payloadBtn.focus(); } catch (ignore_focus) {}
+function inkjetDeckUpdateTabs() {
+  if (!inkjet.deckTabButtons) return;
+  var counts = inkjetDeckCounts();
+  var tabs = ['payloads', 'packages', 'saved', 'bookmarks'];
+  for (var i = 0; i < tabs.length; i++) {
+    var id = tabs[i], btn = inkjet.deckTabButtons[id];
+    if (!btn) continue;
+    btn.setAttribute('aria-pressed', inkjet.deckTab === id ? 'true' : 'false');
+    var badge = btn.querySelector('b');
+    if (badge) badge.textContent = id === 'saved' && counts.saved === null ? '·' : String(counts[id]);
   }
 }
 
-function inkjetLoadPayloadCatalog() {
+function inkjetDeckSelectTab(tab) {
+  inkjet.deckTab = tab;
+  inkjet.deckQuery = '';
+  var input = document.getElementById('dk-query');
+  if (input) input.value = '';
+  if (tab === 'saved' && !inkjet.deckSavedLoaded && !inkjet.deckSavedBusy) {
+    inkjetDeckLoadSaved(false);
+  } else {
+    inkjetDeckRender();
+  }
+}
+
+function inkjetDeckLoadCatalog() {
+  if (inkjet.deckCatalogBusy) return;
+  inkjet.deckCatalogBusy = true;
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', '/payloads/catalog?t=' + Date.now(), true);
+  xhr.timeout = 15000;
+  xhr.onload = function () {
+    inkjet.deckCatalogBusy = false;
+    var res = null;
+    try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+    if (xhr.status >= 200 && xhr.status < 300 && res && Array.isArray(res.payloads)) {
+      inkjet.deckData = { payloads: res.payloads };
+      inkjet.payloadPs5Ip = res.ps5_ip || '';
+      inkjet.deckCatalogError = '';
+      if (inkjet.deckView === 'deck') inkjetDeckRender();
+      if (!inkjet.deckSavedLoaded && !inkjet.deckSavedBusy && inkjet.jailbroken) inkjetDeckLoadSaved(true);
+    } else {
+      inkjet.deckCatalogError = (res && res.error) || ('Could not load payloads (HTTP ' + xhr.status + ').');
+      inkjet.deckData = { payloads: [] };
+      if (inkjet.deckView === 'deck') inkjetDeckRender();
+    }
+  };
+  xhr.onerror = function () {
+    inkjet.deckCatalogBusy = false;
+    inkjet.deckCatalogError = 'Could not reach the host payload catalog.';
+    inkjet.deckData = { payloads: [] };
+    if (inkjet.deckView === 'deck') inkjetDeckRender();
+  };
+  xhr.ontimeout = function () {
+    inkjet.deckCatalogBusy = false;
+    inkjet.deckCatalogError = 'Loading the payload catalog timed out.';
+    inkjet.deckData = { payloads: [] };
+    if (inkjet.deckView === 'deck') inkjetDeckRender();
+  };
+  try { xhr.send(); } catch (e) {
+    inkjet.deckCatalogBusy = false;
+    inkjet.deckCatalogError = 'Could not load payloads: ' + String((e && e.message) || e);
+    inkjet.deckData = { payloads: [] };
+    if (inkjet.deckView === 'deck') inkjetDeckRender();
+  }
+}
+
+function inkjetDeckLoadSaved(background) {
+  if (inkjet.deckSavedBusy) return;
+  inkjet.deckSavedBusy = true;
+  if (!background) {
+    inkjet.deckSavedError = '';
+    if (inkjet.deckTab === 'saved' && inkjet.deckView === 'deck') inkjetDeckRender();
+  }
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', '/payloads/saved?t=' + Date.now(), true);
+  xhr.timeout = 20000;
+  xhr.onload = function () {
+    inkjet.deckSavedBusy = false;
+    var res = null;
+    try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+    if (xhr.status >= 200 && xhr.status < 300 && res && res.ok && Array.isArray(res.files)) {
+      inkjet.deckSaved = res.files;
+      inkjet.deckSavedLoaded = true;
+      inkjet.deckSavedError = '';
+      inkjetDeckUpdateTabs();
+      if (inkjet.deckTab === 'saved' && inkjet.deckView === 'deck') inkjetDeckRender();
+    } else if (!background) {
+      inkjet.deckSavedError = (res && res.error) || ('Could not load saved payloads (HTTP ' + xhr.status + ').');
+      inkjet.deckSaved = [];
+      inkjet.deckSavedLoaded = true;
+      inkjetDeckUpdateTabs();
+      if (inkjet.deckTab === 'saved' && inkjet.deckView === 'deck') inkjetDeckRender();
+    }
+  };
+  xhr.onerror = function () {
+    inkjet.deckSavedBusy = false;
+    if (!background) {
+      inkjet.deckSavedError = 'Could not reach the host to list saved payloads.';
+      inkjet.deckSaved = [];
+      inkjet.deckSavedLoaded = true;
+      inkjetDeckUpdateTabs();
+      if (inkjet.deckTab === 'saved' && inkjet.deckView === 'deck') inkjetDeckRender();
+    }
+  };
+  xhr.ontimeout = function () {
+    inkjet.deckSavedBusy = false;
+    if (!background) {
+      inkjet.deckSavedError = 'Listing saved payloads timed out.';
+      inkjet.deckSaved = [];
+      inkjet.deckSavedLoaded = true;
+      inkjetDeckUpdateTabs();
+      if (inkjet.deckTab === 'saved' && inkjet.deckView === 'deck') inkjetDeckRender();
+    }
+  };
+  try { xhr.send(); } catch (e) {
+    inkjet.deckSavedBusy = false;
+    if (!background) {
+      inkjet.deckSavedError = 'Could not list saved payloads: ' + String((e && e.message) || e);
+      inkjet.deckSaved = [];
+      inkjet.deckSavedLoaded = true;
+      inkjetDeckUpdateTabs();
+      if (inkjet.deckTab === 'saved' && inkjet.deckView === 'deck') inkjetDeckRender();
+    }
+  }
+}
+
+function inkjetDeckUpdateIconButton() {
+  var btn = document.getElementById('dk-install-icon');
+  if (!btn) return;
+  var st = inkjet.deckIconState;
+  if (st === 'installed') {
+    btn.textContent = 'Kraken Icon Installed ✓';
+    btn.title = 'Kraken Auto Loader is already installed in the Games section — click to reinstall/update';
+  } else if (st === 'outdated') {
+    btn.textContent = 'Update Kraken Icon';
+    btn.title = 'An older Kraken Auto Loader tile is installed in Games — click to update';
+  } else if (st === 'used by another app') {
+    btn.textContent = 'Icon ID In Use';
+    btn.title = 'Title ID KRKN00001 belongs to another app';
+  } else {
+    btn.textContent = 'Install Kraken Icon';
+    btn.title = 'Install Kraken Auto Loader tile (Games section; opens Inkjet with auto Jailbreak + HEN)';
+  }
+}
+
+function inkjetDeckLoadIconStatus() {
+  if (inkjet.deckIconBusy || !inkjet.deckActive) return;
+  inkjet.deckIconBusy = true;
+  function done(res) {
+    inkjet.deckIconBusy = false;
+    if (res && res.ok && res.state) {
+      inkjet.deckIconState = res.state;
+      inkjetDeckUpdateIconButton();
+    }
+  }
   try {
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', '/payloads/catalog?t=' + Date.now(), true);
-    xhr.timeout = 15000;
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/icon/status?t=' + Date.now(), true);
+    xhr.timeout = 20000;
     xhr.onload = function () {
-      let data = null;
-      try { data = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
-      const list = inkjet.payloadList;
-      if (!list) return;
-      if (xhr.status >= 200 && xhr.status < 300 && data && Array.isArray(data.payloads)) {
-        inkjet.payloadPs5Ip = data.ps5_ip || '';
-        inkjetRenderPayloads(data);
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      if (xhr.status === 409) {
+        inkjet.deckIconBusy = false;
+        setTimeout(inkjetDeckLoadIconStatus, 800);
         return;
       }
-      inkjetSetPayloadStatus((data && data.error) || ('Could not load payloads (HTTP ' + xhr.status + ').'), 'err');
-      list.replaceChildren();
-      const error = document.createElement('div');
-      error.className = 'pb-error';
-      error.textContent = (data && data.error) || 'Could not load the payload catalog.';
-      list.appendChild(error);
-      const retry = document.createElement('button');
-      retry.type = 'button';
-      retry.className = 'pb-run';
-      retry.textContent = 'Retry';
-      retry.addEventListener('click', function () {
-        inkjetSetPayloadStatus('Loading payloads…', 'busy');
-        inkjetLoadPayloadCatalog();
-      });
-      list.appendChild(retry);
-      try { retry.focus(); } catch (ignore_focus) {}
+      done(xhr.status >= 200 && xhr.status < 300 ? res : null);
     };
-    xhr.onerror = function () {
-      inkjetSetPayloadStatus('Could not reach the host payload catalog.', 'err');
-    };
-    xhr.ontimeout = function () {
-      inkjetSetPayloadStatus('Loading the payload catalog timed out.', 'err');
-    };
+    xhr.onerror = function () { inkjet.deckIconBusy = false; };
+    xhr.ontimeout = function () { inkjet.deckIconBusy = false; };
     xhr.send();
-  } catch (error) {
-    inkjetSetPayloadStatus('Could not load payloads: ' + String((error && error.message) || error), 'err');
-  }
+  } catch (e) { inkjet.deckIconBusy = false; }
 }
 
-function inkjetUpdatePayloadTabs() {
-  const data = inkjet.payloadData;
-  const all = data && Array.isArray(data.payloads) ? data.payloads : [];
-  const payloadCount = all.filter(function (p) { return p.type !== 'package'; }).length;
-  const packageCount = all.filter(function (p) { return p.type === 'package'; }).length;
-  if (inkjet.payloadTabPayloads) {
-    inkjet.payloadTabPayloads.textContent = 'PAYLOADS (' + payloadCount + ')';
-    inkjet.payloadTabPayloads.className = 'pb-tab' + (inkjet.payloadTab === 'payloads' ? ' active' : '');
-    inkjet.payloadTabPayloads.setAttribute('aria-selected', inkjet.payloadTab === 'payloads' ? 'true' : 'false');
-  }
-  if (inkjet.payloadTabPackages) {
-    inkjet.payloadTabPackages.textContent = 'PACKAGES (' + packageCount + ')';
-    inkjet.payloadTabPackages.disabled = !packageCount;
-    inkjet.payloadTabPackages.className = 'pb-tab pb-tab-package' + (inkjet.payloadTab === 'packages' ? ' active' : '');
-    inkjet.payloadTabPackages.setAttribute('aria-selected', inkjet.payloadTab === 'packages' ? 'true' : 'false');
-  }
-  if (inkjet.payloadTabSaved) {
-    const savedCount = Array.isArray(inkjet.savedFiles) ? inkjet.savedFiles.length : null;
-    inkjet.payloadTabSaved.textContent = savedCount === null ? 'SAVED' : 'SAVED (' + savedCount + ')';
-    inkjet.payloadTabSaved.className = 'pb-tab pb-tab-saved' + (inkjet.payloadTab === 'saved' ? ' active' : '');
-    inkjet.payloadTabSaved.setAttribute('aria-selected', inkjet.payloadTab === 'saved' ? 'true' : 'false');
-  }
-  if (inkjet.payloadTab === 'packages' && !packageCount && inkjet.payloadTabPayloads) {
-    inkjet.payloadTab = 'payloads';
-    inkjet.payloadTabPayloads.className = 'pb-tab active';
-    inkjet.payloadTabPayloads.setAttribute('aria-selected', 'true');
-  }
-}
-
-function inkjetRenderPayloads(data) {
-  const list = inkjet.payloadList;
-  if (!list) return;
-  inkjet.payloadData = data;
-  inkjetUpdatePayloadTabs();
-  if (inkjet.payloadTab === 'saved') {
-    inkjetRenderSavedPayloads();
-    return;
-  }
-  list.replaceChildren();
-  const order = { system: 0, networking: 1, utilities: 2, files: 3, games: 4 };
-  const all = Array.isArray(data.payloads) ? data.payloads : [];
-  const payloads = all.filter(function (p) { return p.type !== 'package'; }).sort(function (a, b) {
-    const ca = order[a.category] === undefined ? 9 : order[a.category];
-    const cb = order[b.category] === undefined ? 9 : order[b.category];
-    if (ca !== cb) return ca - cb;
-    return String(a.name).localeCompare(String(b.name));
-  });
-  const packages = all.filter(function (p) { return p.type === 'package'; }).sort(function (a, b) {
-    return String(a.name).localeCompare(String(b.name));
-  });
-  const showPackages = inkjet.payloadTab === 'packages';
-  if (data.busy) {
-    inkjetSetPayloadStatus('Another payload is being sent to the console…', 'busy');
-  } else if (!inkjet.jailbroken) {
-    inkjetSetPayloadStatus('Jailbreak first to run payloads.', 'err');
-  } else if (showPackages) {
-    inkjetSetPayloadStatus('Folder-app packages are install-only — extract under /data/homebrew with 0777 (no Run button).', '');
-  } else {
-    inkjetSetPayloadStatus('Choose a payload, then Run or Save it to the console. Use Packages for folder-app archives.', '');
-  }
-  function addRow(item, isPackage) {
-    const row = document.createElement('div');
-    row.className = 'pb-row' + (isPackage ? ' pb-package' : '');
-    const info = document.createElement('div');
-    info.className = 'pb-info';
-    const name = document.createElement('div');
-    name.className = 'pb-name';
-    name.textContent = item.name;
-    if (isPackage) {
-      const badge = document.createElement('span');
-      badge.className = 'pb-badge';
-      badge.textContent = 'FOLDER APP';
-      name.appendChild(badge);
-    }
-    const meta = document.createElement('div');
-    meta.className = 'pb-meta';
-    const metaParts = [String(item.category || '')];
-    if (isPackage) metaParts.push('folder app');
-    const fw = Array.isArray(item.firmware) ? item.firmware : [];
-    if (fw.length) {
-      metaParts.push(fw.map(function (f) {
-        return f.version + (f.status === 'works' ? ' ✓' : f.status === 'partial' ? ' ~' : ' ✗');
-      }).join(', '));
-    } else {
-      metaParts.push('untested');
-    }
-    const bytes = Number(item.size) || 0;
-    metaParts.push(bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB');
-    if (item.web_port) metaParts.push('port ' + item.web_port);
-    if (isPackage && item.filename) metaParts.push(item.filename);
-    if (isPackage && item.target) metaParts.push('→ ' + item.target);
-    meta.textContent = metaParts.join(' · ');
-    const desc = document.createElement('div');
-    desc.className = 'pb-desc';
-    desc.textContent = item.description;
-    info.appendChild(name);
-    info.appendChild(meta);
-    info.appendChild(desc);
-    if (item.notes) {
-      const notes = document.createElement('div');
-      notes.className = 'pb-notes';
-      notes.textContent = item.notes;
-      info.appendChild(notes);
-    }
-    row.appendChild(info);
-    if (!isPackage) {
-      const actions = document.createElement('div');
-      actions.className = 'pb-actions';
-      const run = document.createElement('button');
-      run.type = 'button';
-      run.className = 'pb-run';
-      run.textContent = 'Run';
-      run.disabled = !!data.busy || !inkjet.jailbroken;
-      run.addEventListener('click', function () {
-        inkjetRunPayload(item);
-      });
-      const save = document.createElement('button');
-      save.type = 'button';
-      save.className = 'pb-run pb-save';
-      save.textContent = 'Save';
-      save.title = 'Save a verified copy to the console (/data/inkjet/payloads)';
-      save.disabled = !!data.busy || !inkjet.jailbroken;
-      save.addEventListener('click', function () {
-        inkjetSavePayload(item);
-      });
-      actions.appendChild(run);
-      actions.appendChild(save);
-      row.appendChild(actions);
-    }
-    list.appendChild(row);
-  }
-  if (showPackages) {
-    const section = document.createElement('div');
-    section.className = 'pb-section';
-    const sectionTitle = document.createElement('div');
-    sectionTitle.className = 'pb-section-title';
-    sectionTitle.textContent = 'Folder-app packages';
-    const sectionNote = document.createElement('div');
-    sectionNote.className = 'pb-section-note';
-    sectionNote.textContent = 'Install-only archives — not ELF payloads, so no Run button. Extract under /data/homebrew with 0777 and use ShadowMountPlus / HEN as noted.';
-    section.appendChild(sectionTitle);
-    section.appendChild(sectionNote);
-    list.appendChild(section);
-    packages.forEach(function (item) { addRow(item, true); });
-  } else {
-    payloads.forEach(function (item) { addRow(item, false); });
-  }
-  const shown = showPackages ? packages.length : payloads.length;
-  if (!shown) {
-    const empty = document.createElement('div');
-    empty.className = 'pb-error';
-    empty.textContent = showPackages ? 'No folder-app packages in the catalog.' : 'No ELF payloads in the catalog.';
-    list.appendChild(empty);
-  } else if (!showPackages) {
-    const first = list.querySelector('.pb-run');
-    if (first) {
-      try { first.focus(); } catch (ignore_focus) {}
-    }
-  }
-}
-
-function inkjetInstallKrakenIcon() {
-  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
-  inkjetSetPayloadBusy(true);
-  if (inkjet.payloadIconBtn) {
-    inkjet.payloadIconBtn.disabled = true;
-    inkjet.payloadIconBtn.textContent = 'INSTALLING ICON…';
-  }
-  inkjetSetPayloadStatus('Installing Kraken Auto Loader icon on the console…', 'busy');
-  function restoreLabel(text) {
-    if (inkjet.payloadIconBtn) {
-      inkjet.payloadIconBtn.disabled = false;
-      inkjet.payloadIconBtn.textContent = text || 'INSTALL KRAKEN ICON';
-    }
-  }
+function inkjetDeckLoadPackageStatus() {
+  if (inkjet.deckPackageBusy || !inkjet.deckActive) return;
+  inkjet.deckPackageBusy = true;
   try {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/icon/install', true);
-    xhr.setRequestHeader('Content-Type', 'application/json');
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/packages/status?t=' + Date.now(), true);
     xhr.timeout = 60000;
     xhr.onload = function () {
-      let res = null;
-      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
-      inkjetSetPayloadBusy(false);
-      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
-        restoreLabel('KRAKEN ICON INSTALLED ✓');
-        inkjetSetPayloadStatus('Kraken Auto Loader icon installed (Games section). It opens Inkjet with ?auto=1 — keep the Kraken host/DNS running when launching it.', 'ok');
-      } else {
-        restoreLabel('INSTALL KRAKEN ICON');
-        inkjetSetPayloadStatus((res && res.error) || ('Icon install failed (HTTP ' + xhr.status + ').'), 'err');
+      inkjet.deckPackageBusy = false;
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      if (xhr.status === 409) { setTimeout(inkjetDeckLoadPackageStatus, 1000); return; }
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok && res.packages && typeof res.packages === 'object') {
+        inkjet.deckPackageStatus = res.packages;
+        inkjet.deckPackageLoaded = true;
+        if (inkjet.deckView === 'deck' && (inkjet.deckTab === 'packages' || inkjet.deckTab === 'bookmarks')) inkjetDeckRender();
       }
     };
-    xhr.onerror = function () {
-      inkjetSetPayloadBusy(false);
-      restoreLabel('INSTALL KRAKEN ICON');
-      inkjetSetPayloadStatus('Could not reach the host to install the Kraken icon.', 'err');
+    xhr.onerror = function () { inkjet.deckPackageBusy = false; };
+    xhr.ontimeout = function () { inkjet.deckPackageBusy = false; };
+    xhr.send();
+  } catch (e) { inkjet.deckPackageBusy = false; }
+}
+
+function inkjetDeckShowProgress(label, pct) {
+  var box = document.getElementById('dk-progress');
+  if (!box) return;
+  box.hidden = false;
+  var labelEl = document.getElementById('dk-progress-label');
+  var pctEl = document.getElementById('dk-progress-pct');
+  var bar = document.getElementById('dk-progress-bar');
+  var value = Math.max(0, Math.min(100, Number(pct) || 0));
+  if (labelEl) labelEl.textContent = String(label || '');
+  if (pctEl) pctEl.textContent = Math.round(value) + '%';
+  if (bar) bar.style.width = value.toFixed(1) + '%';
+}
+
+function inkjetDeckHideProgress() {
+  var box = document.getElementById('dk-progress');
+  if (box) box.hidden = true;
+  var bar = document.getElementById('dk-progress-bar');
+  if (bar) bar.style.width = '0%';
+}
+
+function inkjetDeckStopProgressPoll() {
+  if (inkjet.deckProgressTimer) { clearTimeout(inkjet.deckProgressTimer); inkjet.deckProgressTimer = null; }
+  inkjet.deckInstallActiveId = null;
+}
+
+function inkjetDeckPollProgress(id) {
+  if (inkjet.deckInstallActiveId !== id) return;
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/packages/progress?t=' + Date.now(), true);
+    xhr.timeout = 8000;
+    xhr.onload = function () {
+      if (inkjet.deckInstallActiveId !== id) return;
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      var p = res && res.progress;
+      if (p && p.id === id) {
+        var phase = p.phase, pname = p.name || id, target = p.target || '';
+        var label = 'Preparing ' + pname + '…';
+        if (phase === 'download') {
+          var dDone = (Number(p.download) || 0) / 1048576;
+          var dTotal = (Number(p.total_download) || 0) / 1048576;
+          label = 'Downloading ' + pname + ' to host — ' + dDone.toFixed(1) + ' / ' + dTotal.toFixed(1) + ' MB';
+        } else if (phase === 'prepare') {
+          label = p.did_download ? ('Verifying ' + pname + '…') : ('Package cached — preparing ' + pname + '…');
+        } else if (phase === 'transfer') {
+          var fDone = Number(p.files) || 0, fTotal = Number(p.total_files) || 0;
+          var bDone = (Number(p.bytes) || 0) / 1048576;
+          var bTotal = (Number(p.total_bytes) || 0) / 1048576;
+          label = 'Installing ' + pname + ' to ' + target + ' — ' + bDone.toFixed(1) + ' / ' + bTotal.toFixed(1) + ' MB' + (fDone > 0 && fTotal > 1 ? ' · ' + fDone + '/' + fTotal + ' files' : '');
+        } else if (phase === 'done') {
+          label = 'Installed ' + pname;
+        } else if (phase === 'error') {
+          label = 'Install failed — ' + pname;
+        }
+        inkjetDeckShowProgress(label, Number(p.percent) || 0);
+      }
+      if (inkjet.deckInstallActiveId === id) {
+        inkjet.deckProgressTimer = setTimeout(function () { inkjetDeckPollProgress(id); }, 350);
+      }
     };
-    xhr.ontimeout = function () {
-      inkjetSetPayloadBusy(false);
-      restoreLabel('INSTALL KRAKEN ICON');
-      inkjetSetPayloadStatus('Installing the Kraken icon timed out waiting for the host.', 'err');
+    xhr.onerror = xhr.ontimeout = function () {
+      if (inkjet.deckInstallActiveId === id) {
+        inkjet.deckProgressTimer = setTimeout(function () { inkjetDeckPollProgress(id); }, 700);
+      }
     };
-    xhr.send('{}');
-  } catch (error) {
-    inkjetSetPayloadBusy(false);
-    restoreLabel('INSTALL KRAKEN ICON');
-    inkjetSetPayloadStatus('Could not install the Kraken icon: ' + String((error && error.message) || error), 'err');
+    xhr.send();
+  } catch (e) {
+    if (inkjet.deckInstallActiveId === id) {
+      inkjet.deckProgressTimer = setTimeout(function () { inkjetDeckPollProgress(id); }, 700);
+    }
   }
 }
 
-function inkjetSavePayload(item) {
-  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
-  inkjetSetPayloadBusy(true);
-  inkjet.payloadOutput.hidden = true;
-  inkjet.payloadOutput.textContent = '';
-  inkjetSetPayloadStatus('Saving ' + item.name + ' to the console (/data/inkjet/payloads)…', 'busy');
+function inkjetDeckInstallPackage(id) {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  var item = inkjetDeckFindCatalog(id);
+  var name = item ? item.name : id;
+  var target = item && item.target ? item.target : '/data/homebrew';
+  inkjetDeckStopProgressPoll();
+  inkjetDeckSetBusy(true);
+  inkjetDeckOutput('');
+  inkjetDeckNotice('');
+  inkjet.deckInstallActiveId = id;
+  inkjetDeckShowProgress('Installing ' + name + ' to ' + target + '…', 0);
+  inkjetDeckPollProgress(id);
+  function finishProgress(hide) {
+    inkjetDeckStopProgressPoll();
+    if (hide) inkjetDeckHideProgress();
+  }
   try {
-    const xhr = new XMLHttpRequest();
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/packages/install', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 1200000;
+    xhr.onload = function () {
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      inkjetDeckSetBusy(false);
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        if (!inkjet.deckPackageStatus) inkjet.deckPackageStatus = {};
+        inkjet.deckPackageStatus[id] = { installed: true, target: res.target || target };
+        var msg = 'Installed ' + name + ' to ' + (res.target || target);
+        if (res.files) msg += ' (' + res.files + ' files, ' + Math.round((Number(res.bytes) || 0) / 1048576) + ' MB)';
+        msg += '.';
+        if (id === 'orbit-store-app') {
+          msg += ' Start the Orbit Store 1.9.7 service payload from PAYLOADS (Run) or enable it as a HEN autostart if Orbit says it didn’t start.';
+        }
+        finishProgress(true);
+        inkjetDeckNotice(msg, 'ok');
+        inkjetDeckRender();
+      } else {
+        finishProgress(true);
+        inkjetDeckNotice((res && res.error) || ('Package install failed (HTTP ' + xhr.status + ').'), 'err');
+      }
+    };
+    xhr.onerror = function () { finishProgress(true); inkjetDeckSetBusy(false); inkjetDeckNotice('Could not reach the host to install ' + name + '.', 'err'); };
+    xhr.ontimeout = function () { finishProgress(true); inkjetDeckSetBusy(false); inkjetDeckNotice('Installing ' + name + ' timed out waiting for the host.', 'err'); };
+    xhr.send(JSON.stringify({ id: id }));
+  } catch (e) {
+    finishProgress(true);
+    inkjetDeckSetBusy(false);
+    inkjetDeckNotice('Could not install ' + name + ': ' + String((e && e.message) || e), 'err');
+  }
+}
+
+function inkjetDeckEmpty(title, text, buttonText, action) {
+  var box = document.getElementById('dk-empty');
+  if (!box) return;
+  box.hidden = false;
+  var h = box.querySelector('h2'), p = box.querySelector('p'), b = box.querySelector('button');
+  if (h) h.textContent = title;
+  if (p) { p.textContent = text || ''; p.hidden = !text; }
+  if (b) {
+    b.hidden = !buttonText;
+    b.textContent = buttonText || '';
+    b.onclick = action || null;
+  }
+}
+
+function inkjetDeckBuildExtra(item, kind) {
+  var parts = [];
+  function row(label, value) {
+    if (value === undefined || value === null || value === '') return;
+    parts.push('<div><b>' + dkEsc(label) + '</b><br>' + value + '</div>');
+  }
+  if (kind === 'package') {
+    var pkg = inkjet.deckPackageStatus && inkjet.deckPackageStatus[item.id];
+    row('Installed on console', pkg ? (pkg.installed ? 'Yes' : 'No') : 'checking/unknown');
+  }
+  if (kind === 'saved') {
+    row('Saved name', dkEsc(item.name));
+    row('Payload id', dkEsc(item.id || 'saved'));
+    row('Version', dkEsc(item.version || 'local'));
+    row('Size', dkEsc(dkSize(item.size)));
+    row('SHA-256', '<code>' + dkEsc(item.sha256 || '') + '</code>');
+    row('Console path', '<code>file:/data/inkjet/payloads/' + dkEsc(item.name) + '</code>');
+  } else {
+    row('Type', kind === 'package' ? 'Folder-app package (install-only)' : 'Runnable ELF payload');
+    row('Version', dkEsc(item.version || 'not listed'));
+    row('Size', dkEsc(dkSize(item.size)));
+    row('Firmware', dkFirmwareDetail(item));
+    row('Category', dkEsc(item.category || ''));
+    row('License', dkEsc(item.license || 'see source'));
+    row('SHA-256', '<code>' + dkEsc(item.sha256 || '') + '</code>');
+    if (item.filename) row('Release filename', '<code>' + dkEsc(item.filename) + '</code>');
+    if (item.target) row('Target', '<code>' + dkEsc(item.target) + '</code>');
+    if (item.web_port) row('Port', dkEsc(item.web_port));
+    row('Source', dkEsc(item.source || ''));
+  }
+  var notes = item.notes ? '<div class="dk-detail-wide"><b>Notes</b><br>' + dkEsc(item.notes) + '</div>' : '';
+  var desc = item.description ? '<div class="dk-detail-wide"><b>Description</b><br>' + dkEsc(item.description) + '</div>' : '';
+  return '<div class="dk-detail-grid">' + desc + parts.join('') + notes + '</div>';
+}
+
+function inkjetDeckCardHtml(entry, index) {
+  var kind = entry.kind;
+  var isSaved = kind === 'saved';
+  var isPackage = kind === 'package';
+  var isPayload = kind === 'payload';
+  var item = entry.item;
+  var key = isSaved ? ('saved:' + item.name) : item.id;
+  var version = isSaved ? (item.version && item.version !== 'local' ? item.version : '') : (item.version || '');
+  var name = isSaved ? item.name : item.name;
+  var desc = isSaved ? ('file:/data/inkjet/payloads/' + item.name) : item.description;
+  var tag = isSaved ? 'console saved' : (isPackage ? 'folder app' : (item.category || 'payload'));
+  var size = dkSize(isSaved ? item.size : item.size);
+  var sym = dkSymbolFor(item, kind);
+  var tone = isPackage ? 'gold' : (isSaved ? 'green' : 'cyan');
+  var pkgState = isPackage && inkjet.deckPackageStatus ? inkjet.deckPackageStatus[item.id] : null;
+  var pkgInstalled = !!(pkgState && pkgState.installed);
+  var bookmarked = !isSaved && inkjet.deckBookmarks.indexOf(item.id) !== -1;
+  var extraId = 'dk-extra-' + inkjet.deckTab + '-' + index;
+  var disabled = (inkjet.deckBusy || !inkjet.jailbroken) ? ' disabled' : '';
+  var actions = '';
+  if (isPayload) {
+    actions += '<button type="button" class="dk-btn dk-run" data-action="run" data-id="' + dkEsc(item.id) + '"' + disabled + '>Run</button>';
+    actions += '<button type="button" class="dk-btn dk-save" data-action="save" data-id="' + dkEsc(item.id) + '"' + disabled + '>Save</button>';
+  } else if (isPackage) {
+    actions += '<button type="button" class="dk-btn dk-install" data-action="install" data-id="' + dkEsc(item.id) + '"' + disabled + '>' + (pkgInstalled ? 'Reinstall' : 'Install') + '</button>';
+  } else if (isSaved) {
+    actions += '<button type="button" class="dk-btn dk-run" data-action="run-saved" data-name="' + dkEsc(item.name) + '"' + disabled + '>Run</button>';
+    actions += '<button type="button" class="dk-btn dk-delete" data-action="delete-saved" data-name="' + dkEsc(item.name) + '"' + disabled + '>Delete</button>';
+  }
+  if (!isSaved) {
+    actions += '<button type="button" class="dk-bookmark" data-action="bookmark" data-id="' + dkEsc(item.id) + '" aria-pressed="' + (bookmarked ? 'true' : 'false') + '" aria-label="Bookmark ' + dkEsc(name) + '" title="' + (bookmarked ? 'Remove bookmark' : 'Bookmark in this browser') + '">' + dkIcon('mark') + '</button>';
+  }
+  actions += '<button type="button" class="dk-more" data-action="details" aria-expanded="false" aria-controls="' + extraId + '">Details ' + dkIcon('down') + '</button>';
+  var badge = isPackage ? '<span class="dk-badge">FOLDER APP</span>' : '';
+  if (isPackage && pkgInstalled) badge += '<span class="dk-badge dk-badge-installed">INSTALLED</span>';
+  var versionHtml = (version && String(name).toLowerCase().indexOf(String(version).toLowerCase()) === -1)
+    ? '<span class="dk-version">' + dkEsc(version) + '</span>' : '';
+  return '<article data-key="' + dkEsc(key) + '" data-tone="' + tone + '"' + (isPackage ? ' data-installed="' + (pkgInstalled ? 'true' : 'false') + '"' : '') + '><div class="dk-row">' +
+    '<div class="dk-symbol">' + dkIcon(sym) + '</div>' +
+    '<div class="dk-info"><h2>' + dkEsc(name) + versionHtml + badge + '</h2>' +
+    '<p>' + dkEsc(desc || '') + '</p>' +
+    '<span class="dk-tag">' + dkEsc(tag) + '</span><span class="dk-size">' + dkEsc(size) + '</span></div>' +
+    '<div class="dk-actions">' + actions + '</div></div>' +
+    '<div class="dk-extra" id="' + extraId + '" hidden>' + inkjetDeckBuildExtra(item, kind) + '</div></article>';
+}
+
+function inkjetDeckRender() {
+  if (!inkjet.deckActive) return;
+  inkjetDeckUpdateTabs();
+  var list = document.getElementById('dk-list');
+  var empty = document.getElementById('dk-empty');
+  var footer = document.getElementById('dk-footer');
+  var input = document.getElementById('dk-query');
+  if (!list || !empty || !footer) return;
+  empty.hidden = true;
+  var all = inkjet.deckData && Array.isArray(inkjet.deckData.payloads) ? inkjet.deckData.payloads : [];
+  var tab = inkjet.deckTab;
+  var entries = [];
+  if (tab === 'payloads') {
+    for (var i = 0; i < all.length; i++) if (all[i].type !== 'package') entries.push({ kind: 'payload', item: all[i] });
+  } else if (tab === 'packages') {
+    for (var j = 0; j < all.length; j++) if (all[j].type === 'package') entries.push({ kind: 'package', item: all[j] });
+  } else if (tab === 'bookmarks') {
+    for (var k = 0; k < all.length; k++) {
+      if (inkjet.deckBookmarks.indexOf(all[k].id) !== -1) {
+        entries.push({ kind: all[k].type === 'package' ? 'package' : 'payload', item: all[k] });
+      }
+    }
+  } else if (tab === 'saved') {
+    var saved = Array.isArray(inkjet.deckSaved) ? inkjet.deckSaved : [];
+    for (var s = 0; s < saved.length; s++) entries.push({ kind: 'saved', item: saved[s] });
+  }
+  var q = String(inkjet.deckQuery || '').trim().toLowerCase();
+  if (q) {
+    entries = entries.filter(function (entry) {
+      var it = entry.item;
+      var hay = [it.name, it.description, it.category, it.version, it.notes, it.filename, it.target, it.id, it.source, it.license, it.sha256].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+  var html = '';
+  for (var n = 0; n < entries.length; n++) html += inkjetDeckCardHtml(entries[n], n);
+  list.innerHTML = html;
+  list.className = inkjet.deckGrid ? 'dk-grid' : '';
+  var names = { payloads: 'payloads', packages: 'packages', saved: 'saved', bookmarks: 'bookmarks' };
+  if (input) input.placeholder = 'Search ' + names[tab] + '…';
+  if (!entries.length) {
+    if (inkjet.deckCatalogError && tab !== 'saved') {
+      inkjetDeckEmpty("The payload list didn't load", inkjet.deckCatalogError, 'Retry', function () { inkjetDeckLoadCatalog(); });
+    } else if (tab === 'saved' && inkjet.deckSavedError) {
+      inkjetDeckEmpty("Saved payloads didn't load", inkjet.deckSavedError, 'Retry', function () { inkjetDeckLoadSaved(false); });
+    } else if (tab === 'saved' && inkjet.deckSavedBusy && !inkjet.deckSavedLoaded) {
+      inkjetDeckEmpty('Loading saved payloads…', 'Checking /data/inkjet/payloads on the console.', '', null);
+    } else if (q) {
+      inkjetDeckEmpty('No matches', 'No ' + names[tab] + ' match "' + q + '".', 'Clear search', function () {
+        inkjet.deckQuery = '';
+        var inp = document.getElementById('dk-query'); if (inp) inp.value = '';
+        inkjetDeckRender(); if (inp) try { inp.focus(); } catch (e) {}
+      });
+    } else if (tab === 'bookmarks') {
+      inkjetDeckEmpty('No bookmarks yet', 'Press the bookmark icon on a payload or package card to keep it here in this browser.', 'Browse payloads', function () { inkjetDeckSelectTab('payloads'); });
+    } else if (tab === 'saved') {
+      inkjetDeckEmpty('No saved payloads yet', 'Open PAYLOADS and press Save to store a verified copy in /data/inkjet/payloads on the console.', 'Open payloads', function () { inkjetDeckSelectTab('payloads'); });
+    } else {
+      inkjetDeckEmpty('No ' + names[tab] + ' in the catalog', '', 'Refresh', function () { inkjetDeckLoadCatalog(); });
+    }
+  }
+  var fw = '';
+  try { if (typeof FW_VERSION !== 'undefined' && FW_VERSION) fw = 'PS5 ' + FW_VERSION; } catch (e) {}
+  if (!fw) fw = 'PS5 14.00';
+  footer.textContent = entries.length + ' ' + (entries.length === 1 ? 'ITEM' : 'ITEMS') + '  /  ' + fw + '  /  ' + (inkjet.deckStorageOk ? 'LOCAL BOOKMARKS' : 'SESSION ONLY');
+  var views = document.querySelectorAll('#dk-app .dk-views button');
+  if (views && views.length >= 2) {
+    views[0].setAttribute('aria-pressed', inkjet.deckGrid ? 'false' : 'true');
+    views[1].setAttribute('aria-pressed', inkjet.deckGrid ? 'true' : 'false');
+  }
+  if (!inkjet.deckBusy && entries.length && inkjet.deckView === 'deck' &&
+      (document.activeElement === document.body || document.activeElement === null)) {
+    var target = list.querySelector('.dk-btn') || list.querySelector('.dk-more') || list.querySelector('.dk-bookmark');
+    if (target) try { target.focus(); } catch (e) {}
+  }
+}
+
+function inkjetDeckRunPayload(id) {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  var item = inkjetDeckFindCatalog(id);
+  var name = item ? item.name : id;
+  inkjetDeckSetBusy(true);
+  inkjetDeckOutput('');
+  inkjetDeckNotice('Running ' + name + ' on the console…', 'busy');
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/payloads/run', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 180000;
+    xhr.onload = function () {
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      inkjetDeckSetBusy(false);
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        var stateText = res.state === 'finished' ? 'ran and exited' : res.state === 'silent' ? 'was sent (no output yet)' : 'is running on the console';
+        var msg = item.name + ' ' + stateText + ' (' + res.elapsed + 's).';
+        if (res.web_port) {
+          var host = inkjet.payloadPs5Ip || '<PS5-IP>';
+          msg += ' Dashboard: http://127.0.0.1:' + res.web_port + ' on the PS5, or http://' + host + ':' + res.web_port + ' from another device.';
+        }
+        inkjetDeckNotice(msg, res.state === 'finished' ? 'ok' : 'busy');
+        if (res.output) inkjetDeckOutput(res.output);
+        if (res.id === 'aniketoshen') setTimeout(inkjetRefreshState, 1500);
+      } else {
+        inkjetDeckNotice((res && res.error) || ('Payload request failed (HTTP ' + xhr.status + ').'), 'err');
+        if (res && res.output) inkjetDeckOutput(res.output);
+      }
+    };
+    xhr.onerror = function () { inkjetDeckSetBusy(false); inkjetDeckNotice('Could not reach the host to run ' + name + '.', 'err'); };
+    xhr.ontimeout = function () { inkjetDeckSetBusy(false); inkjetDeckNotice(item.name + ' timed out waiting for the host. It may still have started on the PS5.', 'err'); };
+    xhr.send(JSON.stringify({ id: id }));
+  } catch (e) {
+    inkjetDeckSetBusy(false);
+    inkjetDeckNotice('Could not run ' + name + ': ' + String((e && e.message) || e), 'err');
+  }
+}
+
+function inkjetDeckSavePayload(id) {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  var item = inkjetDeckFindCatalog(id);
+  var name = item ? item.name : id;
+  inkjetDeckSetBusy(true);
+  inkjetDeckOutput('');
+  inkjetDeckNotice('Saving ' + name + ' to the console (/data/inkjet/payloads)…', 'busy');
+  try {
+    var xhr = new XMLHttpRequest();
     xhr.open('POST', '/payloads/save', true);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.timeout = 180000;
     xhr.onload = function () {
-      let res = null;
-      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
-      inkjetSetPayloadBusy(false);
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      inkjetDeckSetBusy(false);
       if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
-        inkjetSetPayloadStatus('Saved ' + item.name + ' to ' + (res.path || res.name) + '. Use the SAVED tab to run or delete it.', 'ok');
-        inkjetLoadSavedPayloads(true);
+        inkjetDeckNotice('Saved ' + name + ' to ' + (res.path || res.name) + '. Open the SAVED tab to run or delete it.', 'ok');
+        inkjetDeckLoadSaved(true);
       } else {
-        inkjetSetPayloadStatus((res && res.error) || ('Save failed (HTTP ' + xhr.status + ').'), 'err');
+        inkjetDeckNotice((res && res.error) || ('Save failed (HTTP ' + xhr.status + ').'), 'err');
       }
     };
-    xhr.onerror = function () {
-      inkjetSetPayloadBusy(false);
-      inkjetSetPayloadStatus('Could not reach the host to save ' + item.name + '.', 'err');
-    };
-    xhr.ontimeout = function () {
-      inkjetSetPayloadBusy(false);
-      inkjetSetPayloadStatus('Saving ' + item.name + ' timed out waiting for the host.', 'err');
-    };
-    xhr.send(JSON.stringify({ id: item.id }));
-  } catch (error) {
-    inkjetSetPayloadBusy(false);
-    inkjetSetPayloadStatus('Could not save ' + item.name + ': ' + String((error && error.message) || error), 'err');
+    xhr.onerror = function () { inkjetDeckSetBusy(false); inkjetDeckNotice('Could not reach the host to save ' + name + '.', 'err'); };
+    xhr.ontimeout = function () { inkjetDeckSetBusy(false); inkjetDeckNotice('Saving ' + name + ' timed out waiting for the host.', 'err'); };
+    xhr.send(JSON.stringify({ id: id }));
+  } catch (e) {
+    inkjetDeckSetBusy(false);
+    inkjetDeckNotice('Could not save ' + name + ': ' + String((e && e.message) || e), 'err');
   }
 }
 
-function inkjetLoadSavedPayloads(background) {
-  if (inkjet.savedBusy) return;
-  inkjet.savedBusy = true;
-  if (!background) {
-    inkjet.savedFiles = null;
-    inkjet.savedError = null;
-    inkjetUpdatePayloadTabs();
-    if (inkjet.payloadTab === 'saved') inkjetRenderSavedPayloads();
-    if (inkjet.payloadTab === 'saved') inkjetSetPayloadStatus('Loading saved payloads from the console…', 'busy');
-  }
+function inkjetDeckRunSaved(name) {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  inkjetDeckSetBusy(true);
+  inkjetDeckOutput('');
+  inkjetDeckNotice('Running saved ' + name + ' on the console…', 'busy');
   try {
-    const xhr = new XMLHttpRequest();
-    xhr.open('GET', '/payloads/saved?t=' + Date.now(), true);
-    xhr.timeout = 20000;
-    xhr.onload = function () {
-      inkjet.savedBusy = false;
-      let res = null;
-      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
-      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok && Array.isArray(res.files)) {
-        inkjet.savedFiles = res.files;
-        inkjet.savedLoaded = true;
-        inkjet.savedError = null;
-        inkjetUpdatePayloadTabs();
-        if (inkjet.payloadTab === 'saved') inkjetRenderSavedPayloads();
-      } else {
-        const msg = (res && res.error) || ('Could not load saved payloads (HTTP ' + xhr.status + ').');
-        if (!background) {
-          inkjet.savedError = msg;
-          inkjet.savedFiles = [];
-          inkjetUpdatePayloadTabs();
-          if (inkjet.payloadTab === 'saved') {
-            inkjetRenderSavedPayloads();
-            inkjetSetPayloadStatus(msg, 'err');
-          }
-        }
-      }
-    };
-    xhr.onerror = function () {
-      inkjet.savedBusy = false;
-      if (!background) {
-        inkjet.savedError = 'Could not reach the host to list saved payloads.';
-        inkjet.savedFiles = [];
-        inkjetUpdatePayloadTabs();
-        if (inkjet.payloadTab === 'saved') {
-          inkjetRenderSavedPayloads();
-          inkjetSetPayloadStatus(inkjet.savedError, 'err');
-        }
-      }
-    };
-    xhr.ontimeout = function () {
-      inkjet.savedBusy = false;
-      if (!background) {
-        inkjet.savedError = 'Listing saved payloads timed out.';
-        inkjet.savedFiles = [];
-        inkjetUpdatePayloadTabs();
-        if (inkjet.payloadTab === 'saved') {
-          inkjetRenderSavedPayloads();
-          inkjetSetPayloadStatus(inkjet.savedError, 'err');
-        }
-      }
-    };
-    xhr.send();
-  } catch (error) {
-    inkjet.savedBusy = false;
-    if (!background) {
-      inkjet.savedError = 'Could not list saved payloads: ' + String((error && error.message) || error);
-      inkjet.savedFiles = [];
-      inkjetUpdatePayloadTabs();
-      if (inkjet.payloadTab === 'saved') {
-        inkjetRenderSavedPayloads();
-        inkjetSetPayloadStatus(inkjet.savedError, 'err');
-      }
-    }
-  }
-}
-
-function inkjetRenderSavedPayloads() {
-  const list = inkjet.payloadList;
-  if (!list) return;
-  inkjetUpdatePayloadTabs();
-  list.replaceChildren();
-  if (inkjet.savedBusy && inkjet.savedFiles === null) {
-    inkjetSetPayloadStatus('Loading saved payloads from the console…', 'busy');
-    const loading = document.createElement('div');
-    loading.className = 'pb-meta';
-    loading.textContent = 'Loading saved payloads…';
-    list.appendChild(loading);
-    return;
-  }
-  if (inkjet.savedError) {
-    inkjetSetPayloadStatus(inkjet.savedError, 'err');
-    const error = document.createElement('div');
-    error.className = 'pb-error';
-    error.textContent = inkjet.savedError;
-    list.appendChild(error);
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.className = 'pb-run';
-    retry.textContent = 'Retry';
-    retry.addEventListener('click', function () {
-      inkjetLoadSavedPayloads();
-    });
-    list.appendChild(retry);
-    try { retry.focus(); } catch (ignore_focus) {}
-    return;
-  }
-  if (!inkjet.jailbroken) {
-    inkjetSetPayloadStatus('Jailbreak first to use saved payloads.', 'err');
-  } else {
-    inkjetSetPayloadStatus('Saved copies live on the console in /data/inkjet/payloads. Run or Delete them below.', '');
-  }
-  const section = document.createElement('div');
-  section.className = 'pb-section';
-  const sectionTitle = document.createElement('div');
-  sectionTitle.className = 'pb-section-title';
-  sectionTitle.textContent = 'Saved payloads';
-  const sectionNote = document.createElement('div');
-  sectionNote.className = 'pb-section-note';
-  sectionNote.textContent = 'Verified copies stored on the console. Run launches the saved file on the console; Delete removes it from /data/inkjet/payloads.';
-  section.appendChild(sectionTitle);
-  section.appendChild(sectionNote);
-  list.appendChild(section);
-  const files = Array.isArray(inkjet.savedFiles) ? inkjet.savedFiles : [];
-  files.forEach(function (file) {
-    const row = document.createElement('div');
-    row.className = 'pb-row pb-saved';
-    const info = document.createElement('div');
-    info.className = 'pb-info';
-    const name = document.createElement('div');
-    name.className = 'pb-name';
-    name.textContent = file.name;
-    const badge = document.createElement('span');
-    badge.className = 'pb-badge pb-badge-saved';
-    badge.textContent = 'SAVED';
-    name.appendChild(badge);
-    const meta = document.createElement('div');
-    meta.className = 'pb-meta';
-    const bytes = Number(file.size) || 0;
-    const metaParts = [String(file.id || 'saved'), 'v' + String(file.version || 'local')];
-    metaParts.push(bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB');
-    if (file.sha256) metaParts.push(String(file.sha256).slice(0, 12) + '…');
-    meta.textContent = metaParts.join(' · ');
-    const desc = document.createElement('div');
-    desc.className = 'pb-desc';
-    desc.textContent = 'file:/data/inkjet/payloads/' + file.name;
-    info.appendChild(name);
-    info.appendChild(meta);
-    info.appendChild(desc);
-    const actions = document.createElement('div');
-    actions.className = 'pb-actions';
-    const run = document.createElement('button');
-    run.type = 'button';
-    run.className = 'pb-run';
-    run.textContent = 'Run';
-    run.disabled = inkjet.payloadBusy || !inkjet.jailbroken;
-    run.addEventListener('click', function () { inkjetRunSavedPayload(file); });
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'pb-run pb-delete';
-    del.textContent = 'Delete';
-    del.disabled = inkjet.payloadBusy || !inkjet.jailbroken;
-    del.addEventListener('click', function () { inkjetDeleteSavedPayload(file); });
-    actions.appendChild(run);
-    actions.appendChild(del);
-    row.appendChild(info);
-    row.appendChild(actions);
-    list.appendChild(row);
-  });
-  if (!files.length) {
-    const empty = document.createElement('div');
-    empty.className = 'pb-error';
-    empty.textContent = 'No saved payloads yet. Open the PAYLOADS tab and press Save next to a payload.';
-    list.appendChild(empty);
-  } else {
-    const first = list.querySelector('.pb-run');
-    if (first) {
-      try { first.focus(); } catch (ignore_focus) {}
-    }
-  }
-}
-
-function inkjetRunSavedPayload(file) {
-  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
-  inkjetSetPayloadBusy(true);
-  inkjet.payloadOutput.hidden = true;
-  inkjet.payloadOutput.textContent = '';
-  inkjetSetPayloadStatus('Running saved ' + file.name + ' on the console…', 'busy');
-  try {
-    const xhr = new XMLHttpRequest();
+    var xhr = new XMLHttpRequest();
     xhr.open('POST', '/payloads/saved/run', true);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.timeout = 90000;
     xhr.onload = function () {
-      let res = null;
-      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
-      inkjetSetPayloadBusy(false);
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      inkjetDeckSetBusy(false);
       if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
-        const stateText = res.state === 'finished' ? 'ran and exited' :
-          res.state === 'silent' ? 'was sent (no output yet)' : 'is running on the console';
-        let message = 'Saved ' + file.name + ' ' + stateText + ' (' + res.elapsed + 's).';
+        var stateText = res.state === 'finished' ? 'ran and exited' : res.state === 'silent' ? 'was sent (no output yet)' : 'is running on the console';
+        var msg = 'Saved ' + name + ' ' + stateText + ' (' + res.elapsed + 's).';
         if (res.web_port) {
-          const host = inkjet.payloadPs5Ip || '<PS5-IP>';
-          message += ' Dashboard: http://127.0.0.1:' + res.web_port + ' on the PS5, or http://' + host + ':' + res.web_port + ' from another device.';
+          var host = inkjet.payloadPs5Ip || '<PS5-IP>';
+          msg += ' Dashboard: http://127.0.0.1:' + res.web_port + ' on the PS5, or http://' + host + ':' + res.web_port + ' from another device.';
         }
-        inkjetSetPayloadStatus(message, res.state === 'finished' ? 'ok' : 'busy');
-        if (res.output) {
-          inkjet.payloadOutput.textContent = String(res.output).slice(-8000);
-          inkjet.payloadOutput.hidden = false;
-        }
+        inkjetDeckNotice(msg, res.state === 'finished' ? 'ok' : 'busy');
+        if (res.output) inkjetDeckOutput(res.output);
         if (res.id === 'aniketoshen') setTimeout(inkjetRefreshState, 1500);
       } else {
-        const message = (res && res.error) || ('Saved payload run failed (HTTP ' + xhr.status + ').');
-        inkjetSetPayloadStatus(message, 'err');
-        if (res && res.output) {
-          inkjet.payloadOutput.textContent = String(res.output).slice(-8000);
-          inkjet.payloadOutput.hidden = false;
-        }
+        inkjetDeckNotice((res && res.error) || ('Saved payload run failed (HTTP ' + xhr.status + ').'), 'err');
+        if (res && res.output) inkjetDeckOutput(res.output);
       }
     };
-    xhr.onerror = function () {
-      inkjetSetPayloadBusy(false);
-      inkjetSetPayloadStatus('Could not reach the host to run saved ' + file.name + '.', 'err');
-    };
-    xhr.ontimeout = function () {
-      inkjetSetPayloadBusy(false);
-      inkjetSetPayloadStatus('Running saved ' + file.name + ' timed out waiting for the host.', 'err');
-    };
-    xhr.send(JSON.stringify({ name: file.name }));
-  } catch (error) {
-    inkjetSetPayloadBusy(false);
-    inkjetSetPayloadStatus('Could not run saved ' + file.name + ': ' + String((error && error.message) || error), 'err');
+    xhr.onerror = function () { inkjetDeckSetBusy(false); inkjetDeckNotice('Could not reach the host to run saved ' + name + '.', 'err'); };
+    xhr.ontimeout = function () { inkjetDeckSetBusy(false); inkjetDeckNotice('Running saved ' + name + ' timed out waiting for the host.', 'err'); };
+    xhr.send(JSON.stringify({ name: name }));
+  } catch (e) {
+    inkjetDeckSetBusy(false);
+    inkjetDeckNotice('Could not run saved ' + name + ': ' + String((e && e.message) || e), 'err');
   }
 }
 
-function inkjetDeleteSavedPayload(file) {
-  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
-  inkjetSetPayloadBusy(true);
-  inkjetSetPayloadStatus('Deleting ' + file.name + ' from console storage…', 'busy');
+function inkjetDeckDeleteSaved(name) {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  inkjetDeckSetBusy(true);
+  inkjetDeckNotice('Deleting ' + name + ' from console storage…', 'busy');
   try {
-    const xhr = new XMLHttpRequest();
+    var xhr = new XMLHttpRequest();
     xhr.open('POST', '/payloads/saved/delete', true);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.timeout = 30000;
     xhr.onload = function () {
-      let res = null;
-      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
-      inkjetSetPayloadBusy(false);
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      inkjetDeckSetBusy(false);
       if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
-        inkjetSetPayloadStatus(res.deleted ? 'Deleted ' + file.name + ' from console storage.' : file.name + ' was already absent from console storage.', 'ok');
-        inkjetLoadSavedPayloads();
+        inkjetDeckNotice(res.deleted ? 'Deleted ' + name + ' from console storage.' : name + ' was already absent from console storage.', 'ok');
+        inkjetDeckLoadSaved(false);
       } else {
-        inkjetSetPayloadStatus((res && res.error) || ('Delete failed (HTTP ' + xhr.status + ').'), 'err');
+        inkjetDeckNotice((res && res.error) || ('Delete failed (HTTP ' + xhr.status + ').'), 'err');
       }
     };
-    xhr.onerror = function () {
-      inkjetSetPayloadBusy(false);
-      inkjetSetPayloadStatus('Could not reach the host to delete ' + file.name + '.', 'err');
-    };
-    xhr.ontimeout = function () {
-      inkjetSetPayloadBusy(false);
-      inkjetSetPayloadStatus('Deleting ' + file.name + ' timed out waiting for the host.', 'err');
-    };
-    xhr.send(JSON.stringify({ name: file.name }));
-  } catch (error) {
-    inkjetSetPayloadBusy(false);
-    inkjetSetPayloadStatus('Could not delete ' + file.name + ': ' + String((error && error.message) || error), 'err');
+    xhr.onerror = function () { inkjetDeckSetBusy(false); inkjetDeckNotice('Could not reach the host to delete ' + name + '.', 'err'); };
+    xhr.ontimeout = function () { inkjetDeckSetBusy(false); inkjetDeckNotice('Deleting ' + name + ' timed out waiting for the host.', 'err'); };
+    xhr.send(JSON.stringify({ name: name }));
+  } catch (e) {
+    inkjetDeckSetBusy(false);
+    inkjetDeckNotice('Could not delete ' + name + ': ' + String((e && e.message) || e), 'err');
   }
 }
 
-function inkjetRunPayload(item) {
-  if (!inkjet.jailbroken || inkjet.payloadBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
-  inkjetSetPayloadBusy(true);
-  inkjet.payloadOutput.hidden = true;
-  inkjet.payloadOutput.textContent = '';
-  inkjetSetPayloadStatus('Sending ' + item.name + ' to the console…', 'busy');
+function inkjetDeckInstallIcon() {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  var btn = document.getElementById('dk-install-icon');
+  inkjetDeckSetBusy(true);
+  if (btn) { btn.disabled = true; btn.textContent = 'INSTALLING ICON…'; }
+  var already = inkjet.deckIconState === 'installed';
+  inkjetDeckNotice(already ? 'Checking/updating the installed Kraken Auto Loader icon…' : 'Installing Kraken Auto Loader icon on the console…', 'busy');
+  function restore() {
+    if (btn) btn.disabled = false;
+    inkjetDeckUpdateIconButton();
+  }
   try {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/payloads/run', true);
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/icon/install', true);
     xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.timeout = 75000;
+    xhr.timeout = 60000;
     xhr.onload = function () {
-      let res = null;
-      try { res = JSON.parse(xhr.responseText || '{}'); } catch (ignore_json) {}
-      inkjetSetPayloadBusy(false);
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      inkjetDeckSetBusy(false);
       if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
-        const stateText = res.state === 'finished' ? 'ran and exited' :
-          res.state === 'silent' ? 'was sent (no output yet)' : 'is running on the console';
-        let message = item.name + ' ' + stateText + ' (' + res.elapsed + 's).';
-        if (res.web_port) {
-          const host = inkjet.payloadPs5Ip || '<PS5-IP>';
-          message += ' Dashboard: http://127.0.0.1:' + res.web_port + ' on the PS5, or http://' + host + ':' + res.web_port + ' from another device.';
-        }
-        inkjetSetPayloadStatus(message, res.state === 'finished' ? 'ok' : 'busy');
-        if (res.output) {
-          inkjet.payloadOutput.textContent = String(res.output).slice(-8000);
-          inkjet.payloadOutput.hidden = false;
-        }
-        if (res.id === 'aniketoshen') setTimeout(inkjetRefreshState, 1500);
+        inkjet.deckIconState = 'installed';
+        restore();
+        inkjetDeckNotice('Kraken Auto Loader icon installed/updated (Games section). It opens Inkjet with ?auto=1 — keep the Kraken host/DNS running when launching it.', 'ok');
       } else {
-        const message = (res && res.error) || ('Payload request failed (HTTP ' + xhr.status + ').');
-        inkjetSetPayloadStatus(message, 'err');
-        if (res && res.output) {
-          inkjet.payloadOutput.textContent = String(res.output).slice(-8000);
-          inkjet.payloadOutput.hidden = false;
-        }
+        restore();
+        inkjetDeckNotice((res && res.error) || ('Icon install failed (HTTP ' + xhr.status + ').'), 'err');
       }
     };
-    xhr.onerror = function () {
-      inkjetSetPayloadBusy(false);
-      inkjetSetPayloadStatus('Could not reach the host to run ' + item.name + '.', 'err');
-    };
-    xhr.ontimeout = function () {
-      inkjetSetPayloadBusy(false);
-      inkjetSetPayloadStatus(item.name + ' timed out waiting for the host. It may still have started on the PS5.', 'err');
-    };
-    xhr.send(JSON.stringify({ id: item.id }));
-  } catch (error) {
-    inkjetSetPayloadBusy(false);
-    inkjetSetPayloadStatus('Could not run ' + item.name + ': ' + String((error && error.message) || error), 'err');
+    xhr.onerror = function () { inkjetDeckSetBusy(false); restore(); inkjetDeckNotice('Could not reach the host to install the Kraken icon.', 'err'); };
+    xhr.ontimeout = function () { inkjetDeckSetBusy(false); restore(); inkjetDeckNotice('Installing the Kraken icon timed out waiting for the host.', 'err'); };
+    xhr.send('{}');
+  } catch (e) {
+    inkjetDeckSetBusy(false);
+    restore();
+    inkjetDeckNotice('Could not install the Kraken icon: ' + String((e && e.message) || e), 'err');
   }
 }
+
+function inkjetShowBanner(startView) {
+  if (inkjet.deckActive) {
+    inkjetDeckUpdateChrome();
+    return;
+  }
+  inkjetDeckActivate(startView || 'deck');
+}
+
+function inkjetDeckActivate(startView) {
+  if (inkjet.deckActive) return;
+  inkjet.deckActive = true;
+  inkjet.deckTab = 'payloads';
+  inkjet.deckQuery = '';
+  inkjet.deckData = null;
+  inkjet.deckSaved = null;
+  inkjet.deckSavedLoaded = false;
+  inkjet.deckSavedBusy = false;
+  inkjet.deckSavedError = '';
+  inkjet.deckCatalogBusy = false;
+  inkjet.deckCatalogError = '';
+  inkjet.deckPackageStatus = {};
+  inkjet.deckPackageLoaded = false;
+  inkjet.deckPackageBusy = false;
+  inkjet.deckIconState = null;
+  inkjet.deckIconBusy = false;
+  inkjet.deckProgressTimer = null;
+  inkjet.deckInstallActiveId = null;
+  inkjet.deckBusy = false;
+  inkjetDeckLoadPrefs();
+  inkjetDeckInjectStyle();
+  document.body.classList.add('dk-active');
+  var app = document.createElement('div');
+  app.id = 'dk-app';
+  app.innerHTML =
+    '<header class="dk-header"><div class="dk-wrap">' +
+      '<div class="dk-brand">' + DK_BRAND_SVG + 'INKJET</div>' +
+      '<small class="dk-small"><span id="dk-small-text">JAILBROKEN</span></small>' +
+      '<button type="button" class="dk-launch" id="dk-view-toggle"></button>' +
+    '</div></header>' +
+    '<section id="dk-deck-view">' +
+      '<div class="dk-hero"></div>' +
+      '<main class="dk-main">' +
+        '<div class="dk-title"><h1>Payload <span>Deck</span></h1>' +
+          '<div class="dk-tools">' +
+            '<label class="dk-search">' + dkIcon('search') + '<input type="search" id="dk-query" aria-label="Search current tab" placeholder="Search payloads…"></label>' +
+            '<div class="dk-views"><button type="button" aria-label="List view" title="List view">' + dkIcon('list') + '</button><button type="button" aria-label="Grid view" title="Grid view">' + dkIcon('grid') + '</button></div>' +
+            '<button type="button" class="dk-icon-btn" id="dk-install-icon" title="Install Kraken Auto Loader tile (Games section; opens Inkjet with auto Jailbreak + HEN)">Install Kraken Icon</button>' +
+          '</div>' +
+        '</div>' +
+        '<nav class="dk-tabs" aria-label="Catalog"></nav>' +
+        '<div class="dk-notice" id="dk-notice" hidden></div>' +
+        '<div class="dk-progress" id="dk-progress" hidden><div class="dk-progress-head"><span id="dk-progress-label"></span><span class="dk-progress-pct" id="dk-progress-pct">0%</span></div><div class="dk-progress-track"><div class="dk-progress-bar" id="dk-progress-bar"></div></div></div>' +
+        '<div id="dk-list"></div>' +
+        '<div id="dk-empty" hidden><h2></h2><p></p><button type="button" class="dk-primary"></button></div>' +
+        '<pre id="dk-output" class="dk-output" hidden></pre>' +
+        '<footer class="dk-footer" id="dk-footer" role="status"></footer>' +
+      '</main>' +
+    '</section>' +
+    '<section id="dk-launcher-view" hidden>' +
+      '<div class="dk-hero"></div>' +
+      '<main class="dk-main dk-launcher-main"><div class="dk-launcher-card" id="dk-launcher-host"></div></main>' +
+    '</section>';
+  document.body.appendChild(app);
+  inkjet.deckShell = app;
+  var host = document.getElementById('dk-launcher-host');
+  var oldPanel = document.getElementById('inkjet');
+  var oldConsole = document.getElementById('console');
+  if (oldPanel) host.appendChild(oldPanel);
+  if (oldConsole) host.appendChild(oldConsole);
+  var oldBanner = document.getElementById('kraken-banner');
+  if (oldBanner && oldBanner.parentNode) oldBanner.parentNode.removeChild(oldBanner);
+  if (oldPanel && !document.getElementById('inkjet-progress')) {
+    var progress = document.createElement('div');
+    progress.id = 'inkjet-progress';
+    if (inkjet.status && inkjet.status.parentNode === oldPanel) oldPanel.insertBefore(progress, inkjet.status.nextSibling);
+    else oldPanel.appendChild(progress);
+    inkjet.progress = progress;
+  }
+  if (typeof inkjetEnsureShelluiButton === 'function') inkjetEnsureShelluiButton();
+  if (typeof inkjetEnsurePayloadButton === 'function') inkjetEnsurePayloadButton();
+
+  var nav = app.querySelector('.dk-tabs');
+  inkjet.deckTabButtons = {};
+  var tabDefs = [
+    ['payloads', 'Payloads', 'layers'],
+    ['packages', 'Packages', 'box'],
+    ['saved', 'Saved', 'mark'],
+    ['bookmarks', 'Bookmarks', 'star']
+  ];
+  tabDefs.forEach(function (def) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('data-tab', def[0]);
+    btn.innerHTML = dkIcon(def[2]) + '<span>' + def[1] + '</span><b>0</b>';
+    btn.addEventListener('click', function () { inkjetDeckSelectTab(def[0]); });
+    nav.appendChild(btn);
+    inkjet.deckTabButtons[def[0]] = btn;
+  });
+
+  var search = document.getElementById('dk-query');
+  if (search) {
+    search.value = '';
+    search.addEventListener('input', function () {
+      inkjet.deckQuery = search.value || '';
+      inkjetDeckRender();
+    });
+    search.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') {
+        if (search.value) { search.value = ''; inkjet.deckQuery = ''; inkjetDeckRender(); }
+        else search.blur();
+      }
+    });
+  }
+  var viewBtns = app.querySelectorAll('.dk-views button');
+  if (viewBtns[0]) viewBtns[0].addEventListener('click', function () { inkjet.deckGrid = false; inkjetDeckSavePrefs(); inkjetDeckRender(); });
+  if (viewBtns[1]) viewBtns[1].addEventListener('click', function () { inkjet.deckGrid = true; inkjetDeckSavePrefs(); inkjetDeckRender(); });
+
+  var list = document.getElementById('dk-list');
+  if (list) {
+    list.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+      if (!btn) return;
+      var action = btn.getAttribute('data-action');
+      var card = btn.closest('article');
+      if (!card) return;
+      if (action === 'details') {
+        var extra = card.querySelector('.dk-extra');
+        if (!extra) return;
+        var opening = extra.hidden;
+        extra.hidden = !opening;
+        btn.setAttribute('aria-expanded', opening ? 'true' : 'false');
+      } else if (action === 'bookmark') {
+        var id = btn.getAttribute('data-id');
+        var idx = inkjet.deckBookmarks.indexOf(id);
+        if (idx === -1) inkjet.deckBookmarks.push(id); else inkjet.deckBookmarks.splice(idx, 1);
+        inkjetDeckSavePrefs();
+        var wasBookmarksTab = inkjet.deckTab === 'bookmarks';
+        inkjetDeckRender();
+        if (wasBookmarksTab) {
+          var focusTarget = document.querySelector('#dk-list .dk-bookmark[data-id="' + id + '"]') || document.querySelector('#dk-empty button') || document.querySelector('#dk-list .dk-more');
+          if (focusTarget) try { focusTarget.focus(); } catch (e) {}
+        } else {
+          try { btn.focus(); } catch (e) {}
+        }
+      } else if (action === 'run') {
+        inkjetDeckRunPayload(btn.getAttribute('data-id'));
+      } else if (action === 'save') {
+        inkjetDeckSavePayload(btn.getAttribute('data-id'));
+      } else if (action === 'install') {
+        inkjetDeckInstallPackage(btn.getAttribute('data-id'));
+      } else if (action === 'run-saved') {
+        inkjetDeckRunSaved(btn.getAttribute('data-name'));
+      } else if (action === 'delete-saved') {
+        inkjetDeckDeleteSaved(btn.getAttribute('data-name'));
+      }
+    });
+  }
+  var installBtn = document.getElementById('dk-install-icon');
+  if (installBtn) installBtn.addEventListener('click', inkjetDeckInstallIcon);
+  var toggle = document.getElementById('dk-view-toggle');
+  if (toggle) toggle.addEventListener('click', function () {
+    inkjetDeckSetView(inkjet.deckView === 'deck' ? 'launcher' : 'deck', true);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (!inkjet.deckActive || ev.key !== 'Escape') return;
+    var active = document.activeElement;
+    if (active && active.id === 'dk-query') return;
+    var searchEl = document.getElementById('dk-query');
+    if (inkjet.deckView === 'deck' && searchEl && searchEl.value) {
+      searchEl.value = ''; inkjet.deckQuery = ''; inkjetDeckRender(); return;
+    }
+  });
+
+  inkjetDeckUpdateTabs();
+  inkjetDeckHeader();
+  inkjetDeckSetView(startView === 'launcher' ? 'launcher' : 'deck', false);
+  inkjetDeckLoadCatalog();
+  inkjetDeckLoadIconStatus();
+  inkjetDeckLoadPackageStatus();
+}
+
+//#region legacy payload panel helpers
+function inkjetEnsurePayloadButton() {
+  if (inkjet.payloadBtn) return;
+  var actions = document.getElementById('actions');
+  if (!actions) return;
+  var btn = document.createElement('button');
+  btn.id = 'btn-payloads';
+  btn.type = 'button';
+  btn.textContent = 'Payloads';
+  btn.addEventListener('click', function () { inkjetShowBanner('deck'); });
+  actions.appendChild(btn);
+  inkjet.payloadBtn = btn;
+}
+function inkjetOpenPayloads() { inkjetShowBanner('deck'); if (inkjet.deckActive) inkjetDeckSetView('deck', true); }
+function inkjetClosePayloads() { if (inkjet.deckActive) inkjetDeckSetView('launcher', true); }
+function inkjetSetPayloadStatus() {}
+function inkjetSetPayloadBusy(busy) { inkjetDeckSetBusy(busy); }
+function inkjetUpdatePayloadTabs() { inkjetDeckUpdateTabs(); }
+function inkjetLoadPayloadCatalog() { inkjetDeckLoadCatalog(); }
+function inkjetInstallKrakenIcon() { inkjetDeckInstallIcon(); }
+function inkjetSavePayload(id) { inkjetDeckSavePayload(id); }
+function inkjetRunPayload(item) { if (item && item.id) inkjetDeckRunPayload(item.id); }
+function inkjetLoadSavedPayloads(background) { inkjetDeckLoadSaved(background); }
+function inkjetRunSavedPayload(file) { if (file && file.name) inkjetDeckRunSaved(file.name); }
+function inkjetDeleteSavedPayload(file) { if (file && file.name) inkjetDeckDeleteSaved(file.name); }
+//#endregion
 
 function inkjetEnsureShelluiButton() {
   if (inkjet.shelluiBtn && document.body.contains(inkjet.shelluiBtn)) return;
@@ -1137,10 +1516,11 @@ function inkjetApplyHostState(state) {
     (henState.state === 'live' || henState.state === 'done') &&
     !!(state.hen_running || state.shellui);
   inkjet.hostState = state;
+  inkjetDeckHeader();
   if (inkjet.running) return;
   if (state.jailbroken || henLive) {
     inkjet.jailbroken = true;
-    if (!document.getElementById('kraken-banner')) inkjetShowBanner();
+    if (!inkjet.deckActive) inkjetShowBanner('deck');
     if (inkjet.jailbreakBtn) {
       inkjet.jailbreakBtn.disabled = true;
       inkjet.jailbreakBtn.textContent = 'Jailbreak active';
@@ -1156,7 +1536,7 @@ function inkjetApplyHostState(state) {
     inkjetEnsurePayloadButton();
     if (inkjet.payloadBtn) {
       inkjet.payloadBtn.hidden = false;
-      inkjet.payloadBtn.disabled = inkjet.henBusy || inkjet.shelluiBusy || !!(inkjet.payloadPanel && !inkjet.payloadPanel.hidden);
+      inkjet.payloadBtn.disabled = inkjet.henBusy || inkjet.shelluiBusy;
     }
     if (inkjet.shelluiBtn && !inkjet.shelluiBusy) {
       const canReset = !!(inkjet.jailbroken && state.hen_running);
@@ -1236,6 +1616,7 @@ function inkjetSetHenBusy(busy) {
   }
   if (inkjet.payloadBtn) inkjet.payloadBtn.disabled = busy || inkjet.shelluiBusy || !inkjet.jailbroken;
   inkjetSetProgress(busy);
+  inkjetDeckHeader();
 }
 
 function inkjetSetHenReady(message) {
@@ -1246,6 +1627,7 @@ function inkjetSetHenReady(message) {
   }
   if (inkjet.payloadBtn) inkjet.payloadBtn.disabled = inkjet.shelluiBusy || !inkjet.jailbroken;
   inkjetSetProgress(false);
+  inkjetDeckHeader();
   inkjetSetStatus(message || 'HEN is up. Press Reload HEN if it did not appear.', 'ok');
 }
 
@@ -1511,7 +1893,7 @@ async function inkjetStartJailbreak() {
     inkjet.running = false;
     if (result && result.ok && globalThis.PS5_PROBE_SUCCESS === true) {
       inkjet.jailbroken = true;
-      inkjetShowBanner();
+      inkjetShowBanner('launcher');
       if (inkjet.payloadBtn) {
         inkjet.payloadBtn.hidden = false;
         inkjet.payloadBtn.disabled = false;

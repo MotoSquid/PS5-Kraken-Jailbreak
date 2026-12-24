@@ -37,6 +37,7 @@ class MockConsole:
         self.save_requests = []
         self.http_requests = []
         self.icon_state = "not installed"
+        self.homebrew = set()
         self.running = False
         self.listeners = []
         self.threads = []
@@ -157,6 +158,13 @@ class MockConsole:
             name = text.split(None, 1)[1]
             deleted = 1 if self.files.pop(name, None) is not None else 0
             reply = ("OK deleted %d\n" % deleted).encode()
+        elif text.startswith("STAT "):
+            rel = text[5:]
+            reply = ("OK 1 0\n" if rel in self.homebrew else "OK 0\n").encode()
+        elif text.startswith("RMTREE "):
+            rel = text[7:]
+            self.homebrew = {path for path in self.homebrew if path != rel and not path.startswith(rel + "/")}
+            reply = b"OK removed\n"
         elif text == "ICON_STATUS":
             reply = ("OK %s\n" % self.icon_state).encode()
         elif text == "ICON_INSTALL":
@@ -310,7 +318,18 @@ class SavedPayloadHostTests(unittest.TestCase):
         status, body = request(self.base + "/icon/status")
         self.assertEqual(body["state"], "not installed")
 
-    def test_4_validation_and_not_found(self):
+    def test_4_package_status(self):
+        self.mock.homebrew = {"PPSA98515/eboot.bin", "PPSA92000/eboot.bin"}
+        status, body = request(self.base + "/packages/status")
+        self.assertEqual(status, 200, body)
+        self.assertTrue(body["ok"])
+        packages = body["packages"]
+        self.assertTrue(packages["eglantineps5"]["installed"])
+        self.assertTrue(packages["recompstore-app"]["installed"])
+        self.assertFalse(packages["prospero-store"]["installed"])
+        self.assertFalse(packages["orbit-store-app"]["installed"])
+
+    def test_5_validation_and_not_found(self):
         status, body = request(self.base + "/payloads/save", data=b"{bad")
         self.assertEqual(status, 400, body)
         status, body = request(self.base + "/payloads/saved/run", data=json.dumps({"name": "../evil.elf"}).encode())

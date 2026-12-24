@@ -16,6 +16,7 @@ import tempfile
 import threading
 import time
 import urllib.parse
+import zipfile
 
 import probe_tracker
 from payload_catalog import CatalogError, PayloadCatalog
@@ -67,6 +68,54 @@ _PAYLOAD_CATALOG = None
 _PAYLOAD_CATALOG_LOCK = threading.Lock()
 _PAYLOAD_RUN_LOCK = threading.Lock()
 _PAYLOAD_RUN = {"busy": False, "id": None, "started": 0}
+_PACKAGE_PROGRESS_LOCK = threading.Lock()
+_PACKAGE_PROGRESS = {
+    "active": False, "id": None, "name": "", "target": "", "phase": "",
+    "download": 0, "total_download": 0, "did_download": False,
+    "files": 0, "total_files": 0, "dirs": 0, "bytes": 0, "total_bytes": 0,
+    "message": "", "error": "", "started": 0, "updated": 0,
+}
+
+
+def reset_package_progress(payload_id, name, target):
+    with _PACKAGE_PROGRESS_LOCK:
+        _PACKAGE_PROGRESS.clear()
+        _PACKAGE_PROGRESS.update({
+            "active": True, "id": payload_id, "name": name, "target": target,
+            "phase": "prepare", "download": 0, "total_download": 0,
+            "did_download": False, "files": 0, "total_files": 0, "dirs": 0,
+            "bytes": 0, "total_bytes": 0, "message": "Preparing package…",
+            "error": "", "started": time.time(), "updated": time.time(),
+        })
+
+
+def update_package_progress(**fields):
+    with _PACKAGE_PROGRESS_LOCK:
+        _PACKAGE_PROGRESS.update(fields)
+        _PACKAGE_PROGRESS["updated"] = time.time()
+
+
+def package_progress_snapshot():
+    with _PACKAGE_PROGRESS_LOCK:
+        progress = dict(_PACKAGE_PROGRESS)
+    phase = progress.get("phase")
+    percent = 0.0
+    if phase == "download":
+        total = float(progress.get("total_download") or 0)
+        ratio = min(1.0, max(0.0, float(progress.get("download") or 0) / total)) if total else 0.0
+        percent = ratio * (50.0 if progress.get("did_download") else 100.0)
+    elif phase == "transfer":
+        total = float(progress.get("total_bytes") or 0)
+        ratio = min(1.0, max(0.0, float(progress.get("bytes") or 0) / total)) if total else 0.0
+        base = 50.0 if progress.get("did_download") else 0.0
+        span = 50.0 if progress.get("did_download") else 100.0
+        percent = base + ratio * span
+    elif phase == "prepare":
+        percent = 50.0 if progress.get("did_download") else 0.0
+    elif phase == "done":
+        percent = 100.0
+    progress["percent"] = round(percent, 1)
+    return progress
 
 
 def learn_ps5_ip(client_address):
@@ -730,6 +779,201 @@ def console_delete_saved(name):
     return reply.endswith(" 1")
 
 
+HOMEBREW_ROOT = "/data/homebrew"
+
+
+def console_homebrew_rel(path):
+    if not isinstance(path, str) or not path.startswith(HOMEBREW_ROOT + "/"):
+        raise RuntimeError("target must be under %s/: %r" % (HOMEBREW_ROOT, path))
+    rel = path[len(HOMEBREW_ROOT) + 1:].strip("/")
+    parts = rel.split("/")
+    if not rel or any(not part or part == ".." for part in parts):
+        raise RuntimeError("invalid target path: %r" % path)
+    return rel
+
+
+def quit_console_files_helper():
+    try:
+        sock = socket.create_connection((PS5_IP, CONSOLE_FILES_PORT), timeout=2)
+        try:
+            sock.settimeout(2)
+            sock.sendall(b"QUIT\n")
+            try:
+                sock.recv(100)
+            except OSError:
+                pass
+        finally:
+            sock.close()
+    except OSError:
+        pass
+    time.sleep(0.25)
+
+
+def ensure_console_files_protocol():
+    """Make sure the running TCP 9049 helper supports STAT/UNPACK/RMTREE."""
+    ensure_console_files_helper()
+    reply = console_files_request("STAT PPSA99177.ffpkg", timeout=10.0).strip()
+    if "unknown command" in reply.lower():
+        quit_console_files_helper()
+        ensure_console_files_helper()
+        reply = console_files_request("STAT PPSA99177.ffpkg", timeout=10.0).strip()
+    if not reply.startswith("OK "):
+        raise RuntimeError("console helper protocol check failed: %s" % reply[:160])
+
+
+def console_path_exists(rel, timeout=10.0):
+    reply = console_files_request("STAT " + rel, timeout=timeout).strip()
+    if reply.startswith("OK 1"):
+        return True
+    if reply == "OK 0" or reply.startswith("OK 0 "):
+        return False
+    raise RuntimeError("console stat failed: %s" % reply[:160])
+
+
+def console_package_installed(entry):
+    rel = console_homebrew_rel(entry["target"])
+    if str(entry.get("filename", "")).lower().endswith(".zip"):
+        rel += "/eboot.bin"
+    return console_path_exists(rel)
+
+
+def console_package_statuses(entries):
+    ensure_console_files_protocol()
+    result = {}
+    for entry in entries:
+        if entry.get("type") != "package":
+            continue
+        result[entry["id"]] = {
+            "installed": console_package_installed(entry),
+            "target": entry["target"],
+        }
+    return result
+
+
+def console_rmtree_rel(rel):
+    reply = console_files_request("RMTREE " + rel, timeout=60.0).strip()
+    if not reply.startswith("OK "):
+        raise RuntimeError("console remove tree failed: %s" % reply[:160])
+
+
+def console_unpack_package(entry, path, progress=None):
+    target = console_homebrew_rel(entry["target"])
+    is_zip = str(entry.get("filename", "")).lower().endswith(".zip")
+    extras = set(entry.get("install_extra") or [])
+    top = target.split("/")[0]
+    ensure_console_files_protocol()
+    if is_zip:
+        console_rmtree_rel(target)
+    sock = socket.create_connection((PS5_IP, CONSOLE_FILES_PORT), timeout=10)
+    sock.settimeout(300)
+    files = dirs = total = 0
+    sent_total = 0
+    total_files = 0
+    total_bytes = 0
+    included = []
+    if is_zip:
+        with zipfile.ZipFile(path) as zf:
+            for info in zf.infolist():
+                name = info.filename.replace("\\", "/")
+                if name.startswith("./"):
+                    name = name[2:]
+                if not name or name.startswith("/"):
+                    continue
+                parts = name.split("/")
+                if ".." in parts or not parts[0]:
+                    continue
+                if parts[0] != top and parts[0] not in extras:
+                    continue
+                included.append((info, name))
+                if not info.is_dir():
+                    total_files += 1
+                    total_bytes += info.file_size
+    else:
+        total_files = 1
+        total_bytes = os.path.getsize(path)
+    if progress:
+        progress({"phase": "transfer", "files": 0, "total_files": total_files,
+                  "dirs": 0, "bytes": 0, "total_bytes": total_bytes,
+                  "message": "Installing files to %s…" % entry["target"]})
+    last_report = [0.0]
+    def report_progress():
+        if not progress:
+            return
+        now = time.monotonic()
+        if now - last_report[0] >= 0.15 or sent_total == total_bytes:
+            last_report[0] = now
+            progress({"phase": "transfer", "files": files, "total_files": total_files,
+                      "dirs": dirs, "bytes": sent_total, "total_bytes": total_bytes,
+                      "message": "Installing files to %s…" % entry["target"]})
+    start = time.time()
+    try:
+        sock.sendall(b"UNPACK\n")
+        if is_zip:
+            with zipfile.ZipFile(path) as zf:
+                for info, name in included:
+                    if info.is_dir():
+                        rel = name.rstrip("/")
+                        if not rel:
+                            continue
+                        sock.sendall(("D %s\n" % rel).encode("utf-8"))
+                        dirs += 1
+                        report_progress()
+                    else:
+                        rel = name
+                        size = info.file_size
+                        sock.sendall(("F %s %d\n" % (rel, size)).encode("utf-8"))
+                        sent = 0
+                        with zf.open(info) as src:
+                            while True:
+                                chunk = src.read(65536)
+                                if not chunk:
+                                    break
+                                sock.sendall(chunk)
+                                sent += len(chunk)
+                                sent_total += len(chunk)
+                                report_progress()
+                        if sent != size:
+                            raise RuntimeError("short zip entry %s" % rel)
+                        files += 1
+                        total += size
+                        report_progress()
+        else:
+            size = os.path.getsize(path)
+            sock.sendall(("F %s %d\n" % (target, size)).encode("utf-8"))
+            sent = 0
+            with open(path, "rb") as src:
+                while True:
+                    chunk = src.read(65536)
+                    if not chunk:
+                        break
+                    sock.sendall(chunk)
+                    sent += len(chunk)
+                    sent_total += len(chunk)
+                    report_progress()
+            if sent != size:
+                raise RuntimeError("short read for %s" % path)
+            files = 1
+            total = size
+            report_progress()
+        sock.sendall(b"END\n")
+        buf = bytearray()
+        while b"\n" not in buf:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            buf.extend(chunk)
+        reply = bytes(buf).decode("utf-8", "replace").strip()
+        if not reply.startswith("OK unpacked"):
+            raise RuntimeError("console unpack failed: %s" % reply[:200])
+    finally:
+        sock.close()
+    elapsed = round(time.time() - start, 2)
+    print("[LOG] PACKAGE_INSTALL: %s files=%d dirs=%d bytes=%d in %.2fs" %
+          (entry["id"], files, dirs, total, elapsed), flush=True)
+    return {"files": files, "dirs": dirs, "bytes": total, "elapsed": elapsed,
+            "total_files": total_files, "total_bytes": total_bytes}
+
+
 def run_elfldr_file_uri(name, listen_seconds=5.0, stop_marker=""):
     uri = "file:" + CONSOLE_PAYLOAD_DIR + "/" + name
     target = "/?uri=" + urllib.parse.quote(uri, safe="")
@@ -970,7 +1214,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
 
     def handle_payload_saved_list(self):
         note_guide_seen()
-        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+        if not _PAYLOAD_RUN_LOCK.acquire(timeout=10):
             return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
         try:
             _PAYLOAD_RUN.update({"busy": True, "id": "saved:list", "started": int(time.time())})
@@ -1053,7 +1297,8 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             _PAYLOAD_RUN_LOCK.release()
 
     def handle_icon_command(self, command, timeout, busy_name):
-        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+        acquired = _PAYLOAD_RUN_LOCK.acquire(timeout=10) if command == "ICON_STATUS" else _PAYLOAD_RUN_LOCK.acquire(blocking=False)
+        if not acquired:
             return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
         try:
             _PAYLOAD_RUN.update({"busy": True, "id": busy_name, "started": int(time.time())})
@@ -1084,6 +1329,90 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         learn_ps5_ip(self.client_address)
         return self.handle_icon_command("ICON_REMOVE", 40.0, "icon:remove")
 
+    def handle_packages_status(self):
+        note_guide_seen()
+        if not _PAYLOAD_RUN_LOCK.acquire(timeout=10):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": "packages:status", "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                entries = payload_catalog_instance().load()
+                packages = console_package_statuses(entries)
+            except (OSError, RuntimeError, CatalogError) as exc:
+                return self.send_json_response(502, {"ok": False, "error": "Package status failed: %s" % exc})
+            return self.send_json_response(200, {"ok": True, "packages": packages})
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
+    def handle_package_progress(self):
+        return self.send_json_response(200, {"ok": True, "progress": package_progress_snapshot()})
+
+    def handle_package_install(self):
+        learn_ps5_ip(self.client_address)
+        request, error = self.read_json_request()
+        if error:
+            return self.send_json_response(error[0], {"ok": False, "error": error[1]})
+        payload_id = request.get("id")
+        if not isinstance(payload_id, str) or not payload_id:
+            return self.send_json_response(400, {"ok": False, "error": "Missing package id"})
+        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": "package:" + payload_id, "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                yes = payload_catalog_instance()
+                entries = yes.load()
+                entry = next((e for e in entries if e["id"] == payload_id), None)
+                if entry is None:
+                    return self.send_json_response(404, {"ok": False, "error": "Unknown package: %s" % payload_id})
+                if entry.get("type") != "package":
+                    return self.send_json_response(400, {"ok": False, "error": "%s is not a folder-app package" % payload_id})
+                started = time.time()
+                reset_package_progress(entry["id"], entry["name"], entry["target"])
+
+                def on_download(done, total, cached):
+                    if cached:
+                        update_package_progress(phase="prepare", download=done, total_download=total,
+                                                did_download=False, message="Package cached on host — preparing…")
+                    else:
+                        update_package_progress(phase="download", download=done, total_download=total,
+                                                did_download=True, message="Downloading archive from GitHub…")
+
+                path, entry = yes.resolve(payload_id, progress=on_download)
+                update_package_progress(phase="prepare", message="Verifying archive and preparing files…")
+                result = console_unpack_package(entry, path, progress=lambda fields: update_package_progress(**fields))
+            except CatalogError as exc:
+                update_package_progress(active=False, phase="error", error=str(exc), message=str(exc))
+                return self.send_json_response(400, {"ok": False, "error": str(exc)})
+            except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
+                update_package_progress(active=False, phase="error", error=str(exc), message=str(exc))
+                return self.send_json_response(502, {"ok": False, "error": "Install failed: %s" % exc})
+            update_package_progress(
+                active=False, phase="done", files=result["files"],
+                total_files=result.get("total_files", result["files"]),
+                dirs=result["dirs"], bytes=result["bytes"],
+                total_bytes=result.get("total_bytes", result["bytes"]),
+                message="Installed", error="",
+            )
+            response = {
+                "ok": True, "id": entry["id"], "name": entry["name"],
+                "target": entry["target"], "installed": True,
+                "sha256": entry["sha256"], "size": entry["size"],
+                "total_elapsed": round(time.time() - started, 2),
+            }
+            response.update(result)
+            return self.send_json_response(200, response)
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
     def do_GET(self):
         learn_ps5_ip(self.client_address)
         if self.path.startswith("/document/en/ps5/index.html") and "frame=1" in self.path:
@@ -1094,6 +1423,10 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return self.handle_payload_catalog()
         if path_only == "/payloads/saved":
             return self.handle_payload_saved_list()
+        if path_only == "/packages/status":
+            return self.handle_packages_status()
+        if path_only == "/packages/progress":
+            return self.handle_package_progress()
         if path_only == "/icon/status":
             return self.handle_icon_status()
         if path_only == "/hen/status":
@@ -1216,6 +1549,8 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return self.handle_payload_saved_run()
         if path_only == "/payloads/saved/delete":
             return self.handle_payload_saved_delete()
+        if path_only == "/packages/install":
+            return self.handle_package_install()
         if path_only in ("/icon/install", "/icon/remove"):
             try:
                 body_length = max(0, int(self.headers.get("Content-Length", "0")))

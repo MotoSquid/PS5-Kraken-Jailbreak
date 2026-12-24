@@ -250,6 +250,7 @@
       "url": "https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip",
       "version": "v4.7.0-beta-4",
       "filename": "PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip",
+      "install_extra": ["dev.conf"],
       "target": "/data/homebrew/PPSA99169",
       "size": 1549823020,
       "sha256": "224559828611288fdbadd677cf0a751e753aceebe72dc18436a3c993f3c96359",
@@ -330,7 +331,7 @@
       "firmware": [
         {"version": "14.00", "status": "works", "note": "Verified on retail 14.00: mounted via ShadowMountPlus and rendered Orbit UI."}
       ],
-      "notes": "Folder-app image, not an ELF payload. Deploy as /data/homebrew/PPSA99177.ffpkg and run the Orbit Store service ELF payload above; ShadowMountPlus mounts it on demand."
+      "notes": "Folder-app image, not an ELF payload. Requires the Orbit Store 1.9.7 (Kraken service) ELF payload to be running (PAYLOADS tab → Run, or HEN autostart); otherwise Orbit says it didn't start. Installs to /data/homebrew/PPSA99177.ffpkg; ShadowMountPlus mounts it on demand."
     }
   ]
 }

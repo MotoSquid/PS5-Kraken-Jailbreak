@@ -42,8 +42,11 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 - **[mja00 / ps5-payload-portal](https://github.com/mja00/ps5-payload-portal)** —
   open-source (GPL-3.0) browser payload launcher whose catalog/browser concept
   and PS5 app icon installer inspired Inkjet's independent MIT-licensed Payloads
-  panel (`host.py` `/payloads/*`, `inkjet-files.elf`, and the `KRKN00001` Kraken
+  Deck (`host.py` `/payloads/*`, `inkjet-files.elf`, and the `KRKN00001` Kraken
   Auto Loader tile); no portal code is vendored.
+- **[The Barlow Project Authors](https://github.com/jpt/barlow)** — **Barlow
+  Condensed Bold** (SIL Open Font License 1.1) used by the Kraken Payload Deck
+  UI; font and license in `assets/fonts/` and `document/en/ps5/assets/fonts/`.
 
 ## kstuff-ng no-TF payload (experimental)
 

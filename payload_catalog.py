@@ -120,6 +120,16 @@ class PayloadCatalog:
             entry["target"] = target
         if item_type == "package" and "filename" not in entry:
             raise CatalogError("package %s needs filename" % entry["id"])
+        install_extra = raw.get("install_extra")
+        if install_extra is not None:
+            if not isinstance(install_extra, list) or len(install_extra) > 16:
+                raise CatalogError("invalid install_extra for %s" % entry["id"])
+            clean_extra = []
+            for extra in install_extra:
+                if not isinstance(extra, str) or not FILENAME_RE.match(extra) or extra.startswith("."):
+                    raise CatalogError("invalid install_extra for %s" % entry["id"])
+                clean_extra.append(extra)
+            entry["install_extra"] = clean_extra
 
         sha256 = raw.get("sha256")
         if not isinstance(sha256, str) or not SHA256_RE.match(sha256):
@@ -239,7 +249,7 @@ class PayloadCatalog:
             items.append(item)
         return items
 
-    def resolve(self, payload_id):
+    def resolve(self, payload_id, progress=None):
         """Return ``(path, entry)`` for *payload_id* after verifying its hash."""
         if not isinstance(payload_id, str) or not ID_RE.match(payload_id):
             raise CatalogError("invalid payload id")
@@ -263,8 +273,13 @@ class PayloadCatalog:
             os.makedirs(self.cache_dir, exist_ok=True)
             path = self._cache_path(entry)
             if verify_file(path, entry["size"], entry["sha256"]):
+                if progress:
+                    try:
+                        progress(entry["size"], entry["size"], True)
+                    except Exception:
+                        pass
                 return path, entry
-            self._download(entry, path)
+            self._download(entry, path, progress=progress)
             if not verify_file(path, entry["size"], entry["sha256"]):
                 try:
                     os.unlink(path)
@@ -296,9 +311,10 @@ class PayloadCatalog:
                 pass
             raise CatalogError("cannot unpack %s: %s" % (archive, exc))
 
-    def _download(self, entry, path):
+    def _download(self, entry, path, progress=None):
         part = "%s.part.%d.%d" % (path, os.getpid(), threading.get_ident())
         request = urllib.request.Request(entry["url"], headers={"User-Agent": "Kraken-Inkjet/payload-catalog"})
+        last_report = 0.0
         try:
             with urllib.request.urlopen(request, timeout=DOWNLOAD_TIMEOUT) as response:
                 total = 0
@@ -313,6 +329,14 @@ class PayloadCatalog:
                             raise CatalogError("download exceeded pinned size for %s" % entry["id"])
                         digest.update(chunk)
                         out.write(chunk)
+                        if progress:
+                            now = time.monotonic()
+                            if now - last_report >= 0.15 or total == entry["size"]:
+                                last_report = now
+                                try:
+                                    progress(total, entry["size"], False)
+                                except Exception:
+                                    pass
                 if total != entry["size"]:
                     raise CatalogError("download size mismatch for %s (%d != %d)" %
                                        (entry["id"], total, entry["size"]))

@@ -85,15 +85,24 @@ Everlune, Alisa and the other installed apps (created and tested on retail
 
 ---
 
-## Payload browser screenshots
+## Payload Deck screenshots
 
 <p align="center">
-  <img src="assets/payloads-tab-14.00.jpg" alt="Inkjet Payloads tab on retail PS5 14.00 showing runnable ELF payloads" width="49%">
-  <img src="assets/packages-tab-14.00.jpg" alt="Inkjet Packages tab on retail PS5 14.00 showing folder-app install packages" width="49%">
+  <img src="assets/payloads-tab-14.00.jpg" alt="Inkjet Payload Deck — PAYLOADS tab with runnable ELF payloads, Run/Save, bookmark and Details buttons" width="49%">
+  <img src="assets/packages-tab-14.00.jpg" alt="Inkjet Payload Deck — PACKAGES tab with FOLDER APP and INSTALLED badges plus Install/Reinstall buttons" width="49%">
 </p>
 
 <p align="center">
-  <em>Left: <strong>PAYLOADS</strong> tab with runnable ELF payloads. Right: <strong>PACKAGES</strong> tab with install-only folder-app packages clearly badged <code>FOLDER APP</code>. Save buttons and the SAVED tab were added in the same update.</em>
+  <em>Left: <strong>PAYLOADS</strong> tab (13 runnable ELF payloads with Run/Save/Details/bookmark). Right: <strong>PACKAGES</strong> tab (6 folder-app packages, installed ones badged <code>INSTALLED</code> with Reinstall; missing ones show Install).</em>
+</p>
+
+<p align="center">
+  <img src="assets/packages-progress-14.00.jpg" alt="Inkjet Payload Deck installing ProsperoStore with the download/install progress bar" width="62%">
+  <img src="assets/kraken-auto-loader-icon.png" alt="Kraken Auto Loader icon (Games section tile)" width="13%">
+</p>
+
+<p align="center">
+  <em>Left: the single download/install progress bar while installing a package from its GitHub release asset. Right: the Kraken Auto Loader icon installed as the <code>KRKN00001</code> tile in the main Games section.</em>
 </p>
 
 ---
@@ -210,41 +219,55 @@ After HEN is running open **Settings → ★Debug Settings** from Home.
 
 ### 7. Optional: browse and run payloads from Inkjet
 
-After the jailbreak succeeds, Inkjet adds a **Payloads** button next to
-**Load HEN** / **Reset ShellUI**. It opens a catalog served by `host.py`
-(`/payloads/catalog`) with bundled and upstream payloads (kstuff P3,
-AniketosHEN, Payload Manager, ShadowMountPlus, Orbit Store service,
-RecompStore installer, mount-retro fallback, FTP Server, Shell Server,
-save/file managers). A top-level **PAYLOADS / PACKAGES** tab switcher inside
-the panel shows the install-only folder-app releases (ProsperoStore, RetroArch,
-RecompStore app, EglantinePS5, Mariachii, Orbit Store app image) under
-**PACKAGES**, clearly marked `FOLDER APP` with no Run button so they are not
-mistaken for ELF payloads; the **PAYLOADS** tab contains only runnable ELF
-payloads. **Run** asks `host.py` (`/payloads/run`) to download the payload
-if needed, verify its pinned size and SHA-256, and send the ELF to the console's
-elfldr on TCP `9021`; output is shown in the panel. Payloads are downloaded
-into `cache/payloads/` and cached locally. The backend also exposes
-`POST /payloads/save`, `GET /payloads/saved`, `POST /payloads/saved/run`, and
-`POST /payloads/saved/delete` using the small `artifacts/inkjet-files/`
-console helper to store verified payloads under `/data/inkjet/payloads/`.
-Each payload row has **Run** and **Save** buttons; the **SAVED** tab lists
-console-stored copies with **Run** and **Delete** actions. The
-**INSTALL KRAKEN ICON** button installs a main **Games** section **Kraken Auto
-Loader** tile (`KRKN00001`, category 0 + `launchActivity`) that opens
+After the jailbreak succeeds (or immediately when the page loads while already
+jailbroken), Inkjet switches to the Kraken **Payload Deck** theme: top header
+with the INKJET logo/status and a **Launcher / Payload Deck** toggle, the
+Kraken hero banner, and a searchable deck with list/grid views and four tabs:
+
+- **PAYLOADS** — runnable ELF payloads (kstuff P3, AniketosHEN, Payload Manager,
+  ShadowMountPlus, Orbit Store service, RecompStore Installer, mount-retro,
+  FTP Server, Shell Server, save/file managers). Each card has **Run**, **Save**,
+  bookmark, and **Details** actions.
+- **PACKAGES** — folder-app releases (ProsperoStore, RetroArch, RecompStore
+  app, EglantinePS5, Mariachii, Orbit Store app image), clearly badged
+  `FOLDER APP` with no Run button. Inkjet checks `/data/homebrew/` via
+  `GET /packages/status` and marks existing installs with a green `INSTALLED`
+  badge (`Reinstall` button); **Install** downloads the pinned GitHub release
+  ZIP/`.ffpkg`, verifies it, clears the package target, and streams entries to
+  the console over `POST /packages/install` with `0777` modes. Large archives
+  (RetroArch is 1.44 GB / ~2.4 GB unpacked) can take a few minutes.
+- **SAVED** — verified copies stored on the console in `/data/inkjet/payloads/`
+  with **Run** and **Delete** actions (`/payloads/saved*` endpoints).
+- **BOOKMARKS** — local browser bookmarks persisted with `localStorage`; the
+  list/grid choice is remembered too.
+
+The catalog is served by `host.py` (`/payloads/catalog`). **Run** downloads the
+payload if needed, verifies pinned size + SHA-256, and sends the ELF to the
+console's elfldr on TCP `9021`; output appears in the deck. Payloads are cached
+in `cache/payloads/`, and **Save** uses `artifacts/inkjet-files/` to write to
+`/data/inkjet/payloads/`. The **Install Kraken Icon** button in the deck tools
+installs a main **Games** section **Kraken Auto Loader** tile (`KRKN00001`,
+category 0 + `launchActivity`) that opens
 `https://manuals.playstation.net/document/en/ps5/index.html?auto=1`
-(auto Jailbreak + HEN while the Kraken host/DNS is running). This is a
+(auto Jailbreak + HEN while the Kraken host/DNS is running). The button reads
+`/icon/status` on load and shows **Kraken Icon Installed ✓** (or **Update
+Kraken Icon** if the tile is outdated) when it is already on the console. The pre-exploit
+page DOM/heap stays unchanged until jailbreak is detected. This is a
 host-proxied launcher; it does not install a signed console-side web server.
 
 Like `mja00`'s open-source
-[ps5-payload-portal](https://github.com/mja00/ps5-payload-portal) (GPL-3.0), the
-panel is a browser payload browser/catalog; Kraken's implementation is
-independent and stays under Kraken's MIT license. Optional custom panel art can
-be dropped in as `document/en/ps5/assets/kraken-payload-header.jpg`
-(2200×264 recommended) and `document/en/ps5/assets/kraken-payload-bg.jpg`
-(3840×2160 recommended); both fall back to
-`document/en/ps5/assets/kraken-banner.jpg` when absent. The repo-root
+[ps5-payload-portal](https://github.com/mja00/ps5-payload-portal) (GPL-3.0),
+the deck is an independent browser payload browser/catalog under Kraken's MIT
+license. Optional panel art can be dropped in as
+`document/en/ps5/assets/kraken-payload-header.jpg` and
+`document/en/ps5/assets/kraken-payload-bg.jpg` (both fall back to
+`document/en/ps5/assets/kraken-banner.jpg` when absent). The repo-root
 `assets/` copies are release/banner assets and are not what the Guide page
-serves.
+serves. The deck uses the SIL OFL 1.1 **Barlow Condensed Bold** font
+(`assets/fonts/BarlowCondensed-Bold.ttf`, license in `assets/fonts/OFL.txt`)
+and is loaded only after jailbreak. For legacy redesign reference,
+[`docs/inkjet-look-reference.html`](docs/inkjet-look-reference.html) is a
+single-file static snapshot of the launcher + previous Payloads panel.
 
 ### 8. Make the packages available
 
