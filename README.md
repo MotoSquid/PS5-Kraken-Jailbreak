@@ -13,6 +13,8 @@
 ![Status](https://img.shields.io/badge/status-early%20alpha%2Fbeta-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
+[![Buy Me a Coffee](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/motoxsquid)
+
 <img src="assets/inkjet-1-start.jpg" alt="Inkjet launcher ready screen" width="820">
 
 </div>
