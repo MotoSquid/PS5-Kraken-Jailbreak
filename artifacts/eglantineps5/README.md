@@ -1,5 +1,8 @@
 # EglantinePS5 v1.000.004 (PS5 14.00 port)
 
+**Update policy:** In-app updates are disabled in this Kraken package; Kraken tests upstream updates on the test console before publishing them here. Prior tested versions are kept on the repo and available through Inkjet **UPDATES → Versions / Revert**.
+
+
 **Unofficial Switch 2 / Switch 1 emulator port for PS5 homebrew** (`PPSA98515`),
 an unofficial PlayStation 5 port of [Eglantine](https://github.com/Djihads80/Eglantine)
 (a Switch 2 capable fork of [Eden](https://github.com/eden-emulator/mirror)).

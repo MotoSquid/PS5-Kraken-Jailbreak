@@ -16,10 +16,11 @@ import tempfile
 import threading
 import time
 import urllib.parse
+import urllib.request
 import zipfile
 
 import probe_tracker
-from payload_catalog import CatalogError, PayloadCatalog
+from payload_catalog import CatalogError, PayloadCatalog, VERSION_RE
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CERT = os.path.join(ROOT, "certs", "localhost.pem")
@@ -66,6 +67,13 @@ _PS5_IP_LOCK = threading.Lock()
 _AUTO_PS5_IP_ANNOUNCED = False
 _PAYLOAD_CATALOG = None
 _PAYLOAD_CATALOG_LOCK = threading.Lock()
+REMOTE_CATALOG_URL = os.environ.get(
+    "INKJET_REMOTE_CATALOG_URL",
+    "https://raw.githubusercontent.com/MotoSquid/PS5-Kraken-Jailbreak/main/payloads/catalog.json",
+)
+REMOTE_CATALOG_TIMEOUT = float(os.environ.get("INKJET_REMOTE_CATALOG_TIMEOUT", "8"))
+_REMOTE_CATALOG_LOCK = threading.Lock()
+_REMOTE_CATALOG = {"time": 0.0, "catalog": None, "entries": None, "error": ""}
 _PAYLOAD_RUN_LOCK = threading.Lock()
 _PAYLOAD_RUN = {"busy": False, "id": None, "started": 0}
 _PACKAGE_PROGRESS_LOCK = threading.Lock()
@@ -556,8 +564,103 @@ def payload_catalog_instance():
     if _PAYLOAD_CATALOG is None:
         with _PAYLOAD_CATALOG_LOCK:
             if _PAYLOAD_CATALOG is None:
-                _PAYLOAD_CATALOG = PayloadCatalog(ROOT)
+                _PAYLOAD_CATALOG = PayloadCatalog(
+                    ROOT, catalog_path=os.environ.get("INKJET_CATALOG_PATH") or None)
     return _PAYLOAD_CATALOG
+
+
+def remote_payload_catalog(force=False):
+    """Fetch and validate the repo's live catalog; returns (catalog, error)."""
+    if not REMOTE_CATALOG_URL or REMOTE_CATALOG_URL.lower() == "off":
+        return None, ""
+    with _REMOTE_CATALOG_LOCK:
+        now = time.time()
+        if (not force and _REMOTE_CATALOG["catalog"] is not None and
+                now - _REMOTE_CATALOG["time"] < 120):
+            return _REMOTE_CATALOG["catalog"], ""
+        try:
+            request = urllib.request.Request(
+                REMOTE_CATALOG_URL, headers={"User-Agent": "Kraken-Inkjet/payload-catalog"})
+            with urllib.request.urlopen(request, timeout=REMOTE_CATALOG_TIMEOUT) as response:
+                data = response.read(2 * 1024 * 1024 + 1)
+            if len(data) > 2 * 1024 * 1024:
+                raise ValueError("remote catalog is too large")
+            json.loads(data.decode("utf-8"))
+            cache_dir = os.path.join(ROOT, "cache")
+            os.makedirs(cache_dir, exist_ok=True)
+            path = os.path.join(cache_dir, "remote-catalog.json")
+            temporary = path + ".tmp.%d" % os.getpid()
+            with open(temporary, "wb") as fp:
+                fp.write(data)
+            os.replace(temporary, path)
+            catalog = PayloadCatalog(ROOT, catalog_path=path)
+            entries = catalog.load()
+            _REMOTE_CATALOG.update(time=now, catalog=catalog, entries=entries, error="")
+            return catalog, ""
+        except Exception as exc:
+            _REMOTE_CATALOG["error"] = str(exc)
+            return None, str(exc)
+
+
+def package_catalog_for_updates(force_remote=False):
+    """Return (catalog, entries, source, remote_error), preferring the live repo catalog."""
+    remote, remote_error = remote_payload_catalog(force=force_remote)
+    if remote is not None:
+        with _REMOTE_CATALOG_LOCK:
+            return remote, list(_REMOTE_CATALOG["entries"] or []), "remote", ""
+    local = payload_catalog_instance()
+    return local, local.load(), "local", remote_error
+
+
+def content_version_tuple(text):
+    if not isinstance(text, str):
+        return None
+    match = re.fullmatch(r"(\d{2})\.(\d{3})\.(\d{3})", text.strip())
+    if not match:
+        return None
+    return tuple(int(part) for part in match.groups())
+
+
+def package_version_options(entry):
+    versions = [{
+        "version": entry["version"],
+        "content_version": entry.get("content_version"),
+        "filename": entry.get("filename"),
+        "size": entry["size"],
+        "sha256": entry["sha256"],
+        "current": True,
+    }]
+    for previous in entry.get("previous_versions") or []:
+        versions.append({
+            "version": previous["version"],
+            "content_version": previous.get("content_version"),
+            "filename": previous.get("filename", entry.get("filename")),
+            "size": previous["size"],
+            "sha256": previous["sha256"],
+            "previous": True,
+        })
+    return versions
+
+
+def package_entry_for_version(entry, version):
+    if version == entry["version"]:
+        chosen = dict(entry)
+        chosen["selected_version"] = version
+        return chosen
+    for previous in entry.get("previous_versions") or []:
+        if previous["version"] == version:
+            chosen = dict(entry)
+            chosen.update({
+                "version": previous["version"],
+                "content_version": previous.get("content_version"),
+                "url": previous["url"],
+                "sha256": previous["sha256"],
+                "size": previous["size"],
+                "filename": previous.get("filename", entry.get("filename")),
+            })
+            chosen["selected_version"] = version
+            return chosen
+    return None
 
 
 def send_payload_9021(path, entry):
@@ -810,15 +913,18 @@ def quit_console_files_helper():
 
 
 def ensure_console_files_protocol():
-    """Make sure the running TCP 9049 helper supports STAT/UNPACK/RMTREE."""
+    """Make sure the running TCP 9049 helper supports STAT/VERSION/HASH/UNPACK/RMTREE."""
     ensure_console_files_helper()
     reply = console_files_request("STAT PPSA99177.ffpkg", timeout=10.0).strip()
-    if "unknown command" in reply.lower():
+    version_reply = console_files_request("VERSION __kraken_probe__", timeout=10.0).strip()
+    if "unknown command" in reply.lower() or "unknown command" in version_reply.lower():
         quit_console_files_helper()
         ensure_console_files_helper()
         reply = console_files_request("STAT PPSA99177.ffpkg", timeout=10.0).strip()
-    if not reply.startswith("OK "):
-        raise RuntimeError("console helper protocol check failed: %s" % reply[:160])
+        version_reply = console_files_request("VERSION __kraken_probe__", timeout=10.0).strip()
+    if not reply.startswith("OK ") or not version_reply.startswith("OK "):
+        raise RuntimeError("console helper protocol check failed: %s / %s" %
+                           (reply[:120], version_reply[:120]))
 
 
 def console_path_exists(rel, timeout=10.0):
@@ -848,6 +954,105 @@ def console_package_statuses(entries):
             "target": entry["target"],
         }
     return result
+
+
+def console_package_update_info(entry):
+    """Read the installed version/hash and compare it with a catalog package entry."""
+    rel = console_homebrew_rel(entry["target"])
+    is_zip = str(entry.get("filename", "")).lower().endswith(".zip")
+    versions = package_version_options(entry)
+    info = {
+        "id": entry["id"],
+        "name": entry["name"],
+        "target": entry["target"],
+        "filename": entry.get("filename"),
+        "size": entry["size"],
+        "sha256": entry["sha256"],
+        "latest_version": entry["version"],
+        "latest_content_version": entry.get("content_version"),
+        "installed": False,
+        "installed_version": None,
+        "installed_content_version": None,
+        "installed_sha256": None,
+        "update_available": False,
+        "state": "not_installed",
+        "available_versions": versions,
+        "previous_versions": len(entry.get("previous_versions") or []),
+    }
+    if not console_package_installed(entry):
+        return info
+    info["installed"] = True
+    if is_zip:
+        reply = console_files_request(
+            "VERSION " + rel + "/sce_sys/param.json", timeout=20.0).strip()
+        content_version = None
+        if reply.startswith("OK "):
+            candidate = reply[3:].strip()
+            if content_version_tuple(candidate):
+                content_version = candidate
+        info["installed_content_version"] = content_version
+        matched = None
+        for version in versions:
+            if content_version and version.get("content_version") == content_version:
+                matched = version
+                break
+        info["installed_version"] = (matched["version"] if matched else (content_version or "unknown"))
+        installed_tuple = content_version_tuple(content_version)
+        latest_tuple = content_version_tuple(entry.get("content_version"))
+        if installed_tuple is not None and latest_tuple is not None:
+            if installed_tuple < latest_tuple:
+                info["update_available"] = True
+                info["state"] = "update_available"
+            elif installed_tuple == latest_tuple:
+                info["state"] = "up_to_date"
+            else:
+                info["state"] = "newer"
+        else:
+            info["state"] = "unknown"
+            if matched is None and content_version and content_version != entry.get("content_version"):
+                info["update_available"] = True
+                info["state"] = "update_available"
+        for version in versions:
+            version["installed"] = bool(
+                content_version and version.get("content_version") == content_version)
+    else:
+        reply = console_files_request("HASH " + rel, timeout=120.0).strip()
+        installed_sha = None
+        if reply.startswith("OK 1 "):
+            parts = reply.split()
+            if len(parts) >= 4:
+                installed_sha = parts[3].lower()
+        info["installed_sha256"] = installed_sha
+        matched = None
+        for version in versions:
+            if installed_sha and version.get("sha256") == installed_sha:
+                matched = version
+                break
+        if installed_sha:
+            info["installed_version"] = matched["version"] if matched else "unknown"
+            info["installed_content_version"] = matched.get("content_version") if matched else None
+            if installed_sha != entry["sha256"]:
+                info["update_available"] = True
+                info["state"] = "update_available"
+            else:
+                info["state"] = "up_to_date"
+        else:
+            info["installed_version"] = "unknown"
+            info["state"] = "unknown"
+        for version in versions:
+            version["installed"] = bool(
+                installed_sha and version.get("sha256") == installed_sha)
+    return info
+
+
+def console_packages_update_overview(entries):
+    ensure_console_files_protocol()
+    packages = {}
+    for entry in entries:
+        if entry.get("type") == "package":
+            packages[entry["id"]] = console_package_update_info(entry)
+    updates = [item for item in packages.values() if item.get("update_available")]
+    return packages, updates
 
 
 def console_rmtree_rel(rel):
@@ -1354,6 +1559,35 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
             _PAYLOAD_RUN_LOCK.release()
 
+    def handle_packages_updates(self):
+        note_guide_seen()
+        query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        force_remote = (query.get("refresh", ["0"])[0].lower() in ("1", "true", "yes", "force"))
+        if not _PAYLOAD_RUN_LOCK.acquire(timeout=10):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": "packages:updates", "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                _, entries, source, remote_error = package_catalog_for_updates(force_remote=force_remote)
+                packages, updates = console_packages_update_overview(entries)
+            except (OSError, RuntimeError, CatalogError) as exc:
+                return self.send_json_response(502, {"ok": False, "error": "Package update check failed: %s" % exc})
+            return self.send_json_response(200, {
+                "ok": True,
+                "checked_at": int(time.time()),
+                "source": source,
+                "remote_error": remote_error,
+                "packages": packages,
+                "updates": updates,
+                "update_count": len(updates),
+            })
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
     def handle_package_progress(self):
         return self.send_json_response(200, {"ok": True, "progress": package_progress_snapshot()})
 
@@ -1401,6 +1635,10 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         payload_id = request.get("id")
         if not isinstance(payload_id, str) or not payload_id:
             return self.send_json_response(400, {"ok": False, "error": "Missing package id"})
+        requested_version = request.get("version")
+        if requested_version is not None:
+            if not isinstance(requested_version, str) or not VERSION_RE.match(requested_version):
+                return self.send_json_response(400, {"ok": False, "error": "Invalid package version"})
         if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
             return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
         try:
@@ -1409,13 +1647,17 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             if not state.get("jailbroken"):
                 return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
             try:
-                yes = payload_catalog_instance()
-                entries = yes.load()
+                yes, entries, _, _ = package_catalog_for_updates()
                 entry = next((e for e in entries if e["id"] == payload_id), None)
                 if entry is None:
                     return self.send_json_response(404, {"ok": False, "error": "Unknown package: %s" % payload_id})
                 if entry.get("type") != "package":
                     return self.send_json_response(400, {"ok": False, "error": "%s is not a folder-app package" % payload_id})
+                chosen = entry
+                if requested_version is not None:
+                    chosen = package_entry_for_version(entry, requested_version)
+                    if chosen is None:
+                        return self.send_json_response(404, {"ok": False, "error": "Unknown package version: %s" % requested_version})
                 started = time.time()
                 reset_package_progress(entry["id"], entry["name"], entry["target"])
 
@@ -1427,9 +1669,12 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                         update_package_progress(phase="download", download=done, total_download=total,
                                                 did_download=True, message="Downloading archive from GitHub…")
 
-                path, entry = yes.resolve(payload_id, progress=on_download)
+                path, chosen = yes.resolve_entry(chosen, progress=on_download)
+                if request.get("uninstall") or (requested_version is not None and requested_version != entry["version"]):
+                    update_package_progress(phase="prepare", message="Uninstalling current %s…" % entry["name"])
+                    console_package_remove(entry)
                 update_package_progress(phase="prepare", message="Verifying archive and preparing files…")
-                result = console_unpack_package(entry, path, progress=lambda fields: update_package_progress(**fields))
+                result = console_unpack_package(chosen, path, progress=lambda fields: update_package_progress(**fields))
             except CatalogError as exc:
                 update_package_progress(active=False, phase="error", error=str(exc), message=str(exc))
                 return self.send_json_response(400, {"ok": False, "error": str(exc)})
@@ -1446,7 +1691,9 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             response = {
                 "ok": True, "id": entry["id"], "name": entry["name"],
                 "target": entry["target"], "installed": True,
-                "sha256": entry["sha256"], "size": entry["size"],
+                "version": chosen.get("version", entry["version"]),
+                "content_version": chosen.get("content_version"),
+                "sha256": chosen["sha256"], "size": chosen["size"],
                 "total_elapsed": round(time.time() - started, 2),
             }
             response.update(result)
@@ -1467,6 +1714,8 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return self.handle_payload_saved_list()
         if path_only == "/packages/status":
             return self.handle_packages_status()
+        if path_only == "/packages/updates":
+            return self.handle_packages_updates()
         if path_only == "/packages/progress":
             return self.handle_package_progress()
         if path_only == "/icon/status":

@@ -285,7 +285,9 @@
           "note": "Verified on retail 14.00: store catalog, download/install and ChihiroStation launch."
         }
       ],
-      "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA99000, add PPSA99000 to AniketosHEN app_jailbreak allowlist, then launch from Home via ShadowMountPlus. Kraken build disables the in-app ProsperoStore self-update prompt/check and suppresses catalog updates for Kraken-ported title IDs; update via Payload Deck Reinstall after testing."
+      "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA99000, add PPSA99000 to AniketosHEN app_jailbreak allowlist, then launch from Home via ShadowMountPlus. Kraken build disables the in-app ProsperoStore self-update prompt/check and suppresses catalog updates for Kraken-ported title IDs; update via Payload Deck Reinstall after testing. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+      "content_version": "01.000.123",
+      "previous_versions": []
     },
     {
       "id": "retroarch",
@@ -311,7 +313,9 @@
           "note": "Verified on retail 14.00 with P3 kstuff; Vulkan XMB and libretro cores loaded."
         }
       ],
-      "notes": "Folder app, not an ELF payload. 1.56 GB ZIP; extract so PPSA99169/ and dev.conf are under /data/homebrew with 0777. Seed config hides the Online Updater/core updater; update via Payload Deck Reinstall after testing. ShadowMountPlus mounts it on demand; no games/BIOS/keys bundled."
+      "notes": "Folder app, not an ELF payload. 1.56 GB ZIP; extract so PPSA99169/ and dev.conf are under /data/homebrew with 0777. Seed config hides the Online Updater/core updater; update via Payload Deck Reinstall after testing. ShadowMountPlus mounts it on demand; no games/BIOS/keys bundled. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+      "content_version": "04.007.000",
+      "previous_versions": []
     },
     {
       "id": "recompstore-app",
@@ -334,7 +338,9 @@
           "note": "Deployed store UI and rebuilt launcher/copier verified on 14.00; full installer runtime pending."
         }
       ],
-      "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA92000 and add PPSA92000 to the HEN allowlist; or deploy via the RecompStore Installer payload above. Kraken build forces the store release check to offer no self-update; use Payload Deck Reinstall for store updates."
+      "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA92000 and add PPSA92000 to the HEN allowlist; or deploy via the RecompStore Installer payload above. Kraken build forces the store release check to offer no self-update; use Payload Deck Reinstall for store updates. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+      "content_version": "04.000.000",
+      "previous_versions": []
     },
     {
       "id": "eglantineps5",
@@ -357,7 +363,9 @@
           "note": "Verified on retail 14.00 with Zelda OoT .nup and Metroid Dread .xci."
         }
       ],
-      "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA98515 and add PPSA98515 to the HEN allowlist. Kraken build disables the in-app update prompt; update via Payload Deck Reinstall. Games go in /data/eglantineps5/; no games/keys/firmware bundled."
+      "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA98515 and add PPSA98515 to the HEN allowlist. Kraken build disables the in-app update prompt; update via Payload Deck Reinstall. Games go in /data/eglantineps5/; no games/keys/firmware bundled. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+      "content_version": "01.000.004",
+      "previous_versions": []
     },
     {
       "id": "mariachii",
@@ -374,7 +382,9 @@
       "size": 114194394,
       "sha256": "a0affbe4c35eb4dacfe23ea42d250a9d937de50190a3272f9e4295d7183dcd0d",
       "firmware": [],
-      "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA99021 and add PPSA99021 to the HEN allowlist. No in-app self-updater; update via Payload Deck Reinstall. Prepared with the same libc fix; not separately runtime-tested in the captured 14.00 evidence."
+      "notes": "Folder app, not an ELF payload. Extract with 0777 into /data/homebrew/PPSA99021 and add PPSA99021 to the HEN allowlist. No in-app self-updater; update via Payload Deck Reinstall. Prepared with the same libc fix; not separately runtime-tested in the captured 14.00 evidence. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+      "content_version": "01.000.004",
+      "previous_versions": []
     },
     {
       "id": "orbit-store-app",
@@ -397,7 +407,9 @@
           "note": "Verified on retail 14.00: mounted via ShadowMountPlus and rendered Orbit UI."
         }
       ],
-      "notes": "Folder-app image, not an ELF payload. Requires the Orbit Store 1.9.7 (Kraken service) ELF payload to be running (PAYLOADS tab → Run, or HEN autostart); otherwise Orbit says it didn't start. Kraken build hides in-app update options; update via Payload Deck Reinstall. Installs to /data/homebrew/PPSA99177.ffpkg; ShadowMountPlus mounts it on demand."
+      "notes": "Folder-app image, not an ELF payload. Requires the Orbit Store 1.9.7 (Kraken service) ELF payload to be running (PAYLOADS tab → Run, or HEN autostart); otherwise Orbit says it didn't start. Kraken build hides in-app update options; update via Payload Deck Reinstall. Installs to /data/homebrew/PPSA99177.ffpkg; ShadowMountPlus mounts it on demand. In-app package updates are disabled; Kraken tests updates before publishing them. Use Inkjet UPDATES to install tested updates or revert to a prior repo version.",
+      "content_version": "01.013.007",
+      "previous_versions": []
     }
   ]
 }

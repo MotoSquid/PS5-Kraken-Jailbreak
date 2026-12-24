@@ -178,6 +178,13 @@ const inkjet = {
   deckPackageStatus: {},
   deckPackageLoaded: false,
   deckPackageBusy: false,
+  deckUpdates: null,
+  deckUpdatesLoaded: false,
+  deckUpdatesBusy: false,
+  deckUpdatesError: '',
+  deckUpdatesSource: '',
+  deckUpdatesCheckedAt: 0,
+  deckVersionModalId: null,
   deckIconState: null,
   deckIconBusy: false,
   deckProgressTimer: null,
@@ -207,6 +214,7 @@ const DK_PATHS = {
   terminal: 'M2 4h20v16H2zM6 9l3 3-3 3m6 0h5',
   drive: 'M2 14l3-10h14l3 10v6H2zM2 14h20M6 17h1m3 0h1',
   down: 'M5 9l7 7 7-7',
+  refresh: 'M4 4v6h6M20 20v-6h-6M20 9A8 8 0 016 5L4 7m16 10l-2 2A8 8 0 016 15',
   home: 'M2 11L12 2l10 9M5 9v12h5v-7h4v7h5V9',
   search: 'M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M15 15l6 6',
   download: 'M12 3v12m0 0l-4-4m4 4l4-4M4 20h16'
@@ -367,6 +375,24 @@ body.dk-active:before{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-
 #dk-app .dk-btn.dk-install:hover:not(:disabled){background:linear-gradient(180deg,#d18d2a 0%,#8d5a14 100%)}
 #dk-app .dk-btn.dk-remove{background:rgba(74,29,16,.55);border-color:#a76550;color:#ffd6c8}
 #dk-app .dk-btn.dk-remove:hover:not(:disabled){background:rgba(94,38,21,.8)}
+#dk-app .dk-btn.dk-update{background:linear-gradient(180deg,#117d96 0%,#0b5266 100%);border-color:rgba(115,226,250,.7);color:#effbff}
+#dk-app .dk-btn.dk-update:hover:not(:disabled){background:linear-gradient(180deg,#1697b4 0%,#0d647c 100%)}
+#dk-app .dk-btn.dk-versions{background:rgba(12,38,52,.85);border-color:#2b5d73;color:#cfeaf3}
+#dk-app .dk-btn.dk-versions:hover:not(:disabled){background:rgba(18,55,74,.95)}
+#dk-app .dk-badge-update{background:#0f667d;border-color:rgba(115,226,250,.55);color:#c8f6ff}
+#dk-app .dk-update-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 14px;padding:12px 14px;border:1px solid #295365;border-radius:8px;background:rgba(3,19,28,.92);font-size:13px;line-height:1.4;color:#d8eef5}
+#dk-app .dk-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 10px;color:var(--dk-gold);font:bold 12px 'Courier New',monospace;letter-spacing:1.2px;text-transform:uppercase}
+#dk-app .dk-version-list{display:grid;gap:8px;margin:10px 0 0}
+#dk-app .dk-version-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #295365;border-radius:8px;background:rgba(3,19,28,.82)}
+#dk-app .dk-version-row strong{display:block;color:#f4efe6;font-size:15px}
+#dk-app .dk-version-meta{display:block;margin-top:3px;color:#b2ccd8;font-size:12px;line-height:1.4}
+#dk-app .dk-modal-backdrop{position:fixed;inset:0;z-index:10000;background:rgba(0,7,12,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+#dk-app .dk-modal-backdrop[hidden]{display:none}
+#dk-app .dk-modal-panel{width:min(720px,100%);max-height:86vh;overflow:auto;border:1px solid #2c5b70;border-radius:12px;background:#041822;box-shadow:0 24px 80px rgba(0,0,0,.55);padding:18px 18px 20px}
+#dk-app .dk-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#dk-app .dk-modal-head h2{margin:0;color:var(--dk-gold);font-size:20px}
+#dk-app .dk-modal-close{width:34px;height:34px;border:1px solid #2b5d73;border-radius:8px;background:rgba(12,38,52,.85);color:#d8eef5;font-size:22px;line-height:1}
+#dk-app .dk-modal-note{margin:8px 0 0;color:#b2ccd8;font-size:13px;line-height:1.5}
 #dk-app .dk-info p{margin:7px 0 10px;color:#b6ccd6;line-height:1.45;font-size:15px}
 #dk-app .dk-tag{font:11px 'Courier New',monospace;letter-spacing:1px;text-transform:uppercase;color:var(--dk-ice);font-weight:bold}
 #dk-app .dk-size{font:12px 'Courier New',monospace;letter-spacing:0;color:#acc6d3}
@@ -556,7 +582,7 @@ function inkjetDeckOutput(text) {
 
 function inkjetDeckSetBusy(busy) {
   inkjet.deckBusy = !!busy;
-  var buttons = document.querySelectorAll('#dk-list .dk-btn, #dk-install-icon');
+  var buttons = document.querySelectorAll('#dk-list .dk-btn, #dk-modal .dk-btn, #dk-install-icon');
   for (var i = 0; i < buttons.length; i++) {
     buttons[i].disabled = !!busy || !inkjet.jailbroken;
   }
@@ -575,6 +601,7 @@ function inkjetDeckCounts() {
   return {
     payloads: payloadCount,
     packages: packageCount,
+    updates: inkjet.deckUpdatesLoaded && inkjet.deckUpdates ? (Array.isArray(inkjet.deckUpdates.updates) ? inkjet.deckUpdates.updates.length : 0) : null,
     saved: inkjet.deckSaved ? inkjet.deckSaved.length : null,
     bookmarks: bookmarkCount
   };
@@ -583,13 +610,13 @@ function inkjetDeckCounts() {
 function inkjetDeckUpdateTabs() {
   if (!inkjet.deckTabButtons) return;
   var counts = inkjetDeckCounts();
-  var tabs = ['payloads', 'packages', 'saved', 'bookmarks'];
+  var tabs = ['payloads', 'packages', 'updates', 'saved', 'bookmarks'];
   for (var i = 0; i < tabs.length; i++) {
     var id = tabs[i], btn = inkjet.deckTabButtons[id];
     if (!btn) continue;
     btn.setAttribute('aria-pressed', inkjet.deckTab === id ? 'true' : 'false');
     var badge = btn.querySelector('b');
-    if (badge) badge.textContent = id === 'saved' && counts.saved === null ? '·' : String(counts[id]);
+    if (badge) badge.textContent = counts[id] === null ? '·' : String(counts[id]);
   }
 }
 
@@ -600,6 +627,8 @@ function inkjetDeckSelectTab(tab) {
   if (input) input.value = '';
   if (tab === 'saved' && !inkjet.deckSavedLoaded && !inkjet.deckSavedBusy) {
     inkjetDeckLoadSaved(false);
+  } else if (tab === 'updates' && (!inkjet.deckUpdatesLoaded || inkjet.deckUpdatesError) && !inkjet.deckUpdatesBusy) {
+    inkjetDeckLoadUpdates(true);
   } else {
     inkjetDeckRender();
   }
@@ -780,6 +809,149 @@ function inkjetDeckLoadPackageStatus() {
   } catch (e) { inkjet.deckPackageBusy = false; }
 }
 
+function inkjetDeckApplyUpdateStatus(res) {
+  if (!res || !res.packages || typeof res.packages !== 'object') return;
+  if (!inkjet.deckPackageStatus) inkjet.deckPackageStatus = {};
+  for (var id in res.packages) {
+    if (!Object.prototype.hasOwnProperty.call(res.packages, id)) continue;
+    var p = res.packages[id] || {};
+    inkjet.deckPackageStatus[id] = {
+      installed: !!p.installed,
+      target: p.target || (inkjet.deckPackageStatus[id] && inkjet.deckPackageStatus[id].target) || '',
+      installed_version: p.installed_version || null,
+      latest_version: p.latest_version || null,
+      update_available: !!p.update_available
+    };
+  }
+  if (Object.keys(inkjet.deckPackageStatus).length) inkjet.deckPackageLoaded = true;
+}
+
+function inkjetDeckLoadUpdates(refresh) {
+  if (inkjet.deckUpdatesBusy || !inkjet.deckActive) return;
+  inkjet.deckUpdatesBusy = true;
+  if (!inkjet.deckUpdatesLoaded) {
+    inkjet.deckUpdatesError = '';
+    if (inkjet.deckTab === 'updates' && inkjet.deckView === 'deck') inkjetDeckRender();
+  }
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/packages/updates?t=' + Date.now() + (refresh ? '&refresh=1' : ''), true);
+    xhr.timeout = 120000;
+    xhr.onload = function () {
+      inkjet.deckUpdatesBusy = false;
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      if (xhr.status === 409) {
+        setTimeout(function () { inkjetDeckLoadUpdates(refresh); }, 1000);
+        return;
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        inkjet.deckUpdates = res;
+        inkjet.deckUpdatesLoaded = true;
+        inkjet.deckUpdatesError = '';
+        inkjet.deckUpdatesSource = res.source || '';
+        inkjet.deckUpdatesCheckedAt = Number(res.checked_at) || 0;
+        inkjetDeckApplyUpdateStatus(res);
+        inkjetDeckUpdateTabs();
+        if (inkjet.deckView === 'deck') {
+          if (inkjet.deckTab === 'updates') inkjetDeckRender();
+          else if (inkjet.deckTab === 'packages' || inkjet.deckTab === 'bookmarks') inkjetDeckRender();
+        }
+        var count = Array.isArray(res.updates) ? res.updates.length : 0;
+        if (count > 0 && inkjet.deckTab !== 'updates') {
+          inkjetDeckNotice(count + ' package update' + (count === 1 ? '' : 's') + ' available — open the UPDATES tab.', 'busy');
+        }
+      } else {
+        inkjet.deckUpdatesError = (res && res.error) || ('Update check failed (HTTP ' + xhr.status + ').');
+        inkjet.deckUpdatesLoaded = true;
+        inkjetDeckUpdateTabs();
+        if (inkjet.deckView === 'deck' && inkjet.deckTab === 'updates') inkjetDeckRender();
+      }
+    };
+    xhr.onerror = function () {
+      inkjet.deckUpdatesBusy = false;
+      inkjet.deckUpdatesError = 'Could not reach the host to check package updates.';
+      inkjet.deckUpdatesLoaded = true;
+      inkjetDeckUpdateTabs();
+      if (inkjet.deckView === 'deck' && inkjet.deckTab === 'updates') inkjetDeckRender();
+    };
+    xhr.ontimeout = function () {
+      inkjet.deckUpdatesBusy = false;
+      inkjet.deckUpdatesError = 'Checking package updates timed out waiting for the host.';
+      inkjet.deckUpdatesLoaded = true;
+      inkjetDeckUpdateTabs();
+      if (inkjet.deckView === 'deck' && inkjet.deckTab === 'updates') inkjetDeckRender();
+    };
+    xhr.send();
+  } catch (e) {
+    inkjet.deckUpdatesBusy = false;
+    inkjet.deckUpdatesError = 'Could not check package updates: ' + String((e && e.message) || e);
+    inkjet.deckUpdatesLoaded = true;
+    inkjetDeckUpdateTabs();
+    if (inkjet.deckView === 'deck' && inkjet.deckTab === 'updates') inkjetDeckRender();
+  }
+}
+
+function inkjetDeckFindUpdatePackage(id) {
+  if (inkjet.deckUpdates && inkjet.deckUpdates.packages && typeof inkjet.deckUpdates.packages === 'object') {
+    return inkjet.deckUpdates.packages[id] || null;
+  }
+  return null;
+}
+
+function inkjetDeckCloseVersions() {
+  var modal = document.getElementById('dk-modal');
+  if (modal) modal.hidden = true;
+  inkjet.deckVersionModalId = null;
+}
+
+function inkjetDeckOpenVersions(id) {
+  var pkg = inkjetDeckFindUpdatePackage(id);
+  if (!pkg) {
+    if (!inkjet.deckUpdatesBusy) inkjetDeckLoadUpdates(false);
+    inkjetDeckNotice('Checking known package versions for ' + id + '…', 'busy');
+    return;
+  }
+  var versions = Array.isArray(pkg.available_versions) ? pkg.available_versions : [];
+  var modal = document.getElementById('dk-modal');
+  if (!modal || !versions.length) return;
+  inkjet.deckVersionModalId = id;
+  var title = document.getElementById('dk-modal-title');
+  var note = document.getElementById('dk-modal-note');
+  var body = document.getElementById('dk-modal-body');
+  if (title) title.textContent = 'Choose a version for ' + (pkg.name || id);
+  if (note) {
+    var installed = pkg.installed ? ('Installed: ' + (pkg.installed_version || 'unknown')) : 'Not installed';
+    note.textContent = installed + ' · Latest tested: ' + (pkg.latest_version || 'unknown') +
+      (versions.length > 1
+        ? '. Selecting a version uninstalls the current package and installs the chosen tested repo version.'
+        : '. No prior versions are kept yet; the current tested version is the only repo version.');
+  }
+  if (body) {
+    var html = '';
+    for (var i = 0; i < versions.length; i++) {
+      var v = versions[i];
+      var tags = [];
+      if (v.current) tags.push('LATEST');
+      if (v.previous) tags.push('PRIOR');
+      if (v.installed) tags.push('INSTALLED');
+      var detail = [];
+      if (v.content_version) detail.push('content ' + v.content_version);
+      if (v.version && pkg.latest_version && v.version === pkg.latest_version && pkg.installed_version === v.version) detail.push('current');
+      var meta = detail.join(' · ');
+      html += '<div class="dk-version-row"><div><strong>' + dkEsc(v.version) +
+        (tags.length ? ' <span class="dk-badge">' + dkEsc(tags.join(' · ')) + '</span>' : '') +
+        '</strong><span class="dk-version-meta">' + dkEsc(meta || (v.filename || '')) + '</span></div>' +
+        '<button type="button" class="dk-btn dk-update" data-action="install-version" data-id="' + dkEsc(id) +
+        '" data-version="' + dkEsc(v.version) + '">' + (v.installed && v.current ? 'Reinstall' : 'Install this version') + '</button></div>';
+    }
+    body.innerHTML = html;
+  }
+  modal.hidden = false;
+  var first = body && body.querySelector('button');
+  if (first) try { first.focus(); } catch (e) {}
+}
+
 function inkjetDeckShowProgress(label, pct) {
   var box = document.getElementById('dk-progress');
   if (!box) return;
@@ -877,6 +1049,7 @@ function inkjetDeckRemovePackage(id) {
         if (!inkjet.deckPackageStatus) inkjet.deckPackageStatus = {};
         inkjet.deckPackageStatus[id] = { installed: false, target: res.target || target };
         inkjetDeckNotice('Removed ' + name + ' from ' + (res.target || target) + '. ShadowMountPlus will stop re-adding it; if a stale tile remains on Home, delete it once or restart HEN.', 'ok');
+        inkjetDeckLoadUpdates(false);
         inkjetDeckRender();
       } else {
         inkjetDeckNotice((res && res.error) || ('Remove failed (HTTP ' + xhr.status + ').'), 'err');
@@ -892,21 +1065,33 @@ function inkjetDeckRemovePackage(id) {
   }
 }
 
-function inkjetDeckInstallPackage(id) {
+function inkjetDeckInstallPackage(id, options) {
+  options = options || {};
   if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
   var item = inkjetDeckFindCatalog(id);
-  var name = item ? item.name : id;
-  var target = item && item.target ? item.target : '/data/homebrew';
+  var pkgInfo = inkjetDeckFindUpdatePackage(id);
+  var name = item ? item.name : (pkgInfo ? pkgInfo.name : id);
+  var target = item && item.target ? item.target : (pkgInfo && pkgInfo.target ? pkgInfo.target : '/data/homebrew');
+  var version = options.version || '';
+  var isUpdate = !!options.isUpdate;
+  var isRevert = !!options.isRevert;
   inkjetDeckStopProgressPoll();
   inkjetDeckSetBusy(true);
   inkjetDeckOutput('');
   inkjetDeckNotice('');
   inkjet.deckInstallActiveId = id;
-  inkjetDeckShowProgress('Installing ' + name + ' to ' + target + '…', 0);
+  var actionWord = isRevert ? 'Reverting' : (isUpdate ? 'Updating' : 'Installing');
+  inkjetDeckShowProgress(actionWord + ' ' + name + (version ? ' (' + version + ')' : '') + ' to ' + target + '…', 0);
   inkjetDeckPollProgress(id);
   function finishProgress(hide) {
     inkjetDeckStopProgressPoll();
     if (hide) inkjetDeckHideProgress();
+  }
+  function failed(msg) {
+    finishProgress(true);
+    inkjetDeckSetBusy(false);
+    if (options.onError) options.onError(msg);
+    else inkjetDeckNotice(msg, 'err');
   }
   try {
     var xhr = new XMLHttpRequest();
@@ -919,29 +1104,78 @@ function inkjetDeckInstallPackage(id) {
       inkjetDeckSetBusy(false);
       if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
         if (!inkjet.deckPackageStatus) inkjet.deckPackageStatus = {};
-        inkjet.deckPackageStatus[id] = { installed: true, target: res.target || target };
-        var msg = 'Installed ' + name + ' to ' + (res.target || target);
-        if (res.files) msg += ' (' + res.files + ' files, ' + Math.round((Number(res.bytes) || 0) / 1048576) + ' MB)';
+        inkjet.deckPackageStatus[id] = {
+          installed: true,
+          target: res.target || target,
+          installed_version: res.version || version || null,
+          latest_version: res.version || version || null
+        };
+        var shownVersion = res.version || version;
+        var msg = '';
+        if (isRevert) msg = 'Reverted ' + name + (shownVersion ? ' to ' + shownVersion : '') + '.';
+        else if (isUpdate) msg = 'Updated ' + name + (shownVersion ? ' to ' + shownVersion : '') + '.';
+        else msg = 'Installed ' + name + ' to ' + (res.target || target);
+        if (!isRevert && !isUpdate && res.files) msg += ' (' + res.files + ' files, ' + Math.round((Number(res.bytes) || 0) / 1048576) + ' MB)';
         msg += '.';
-        if (id === 'orbit-store-app') {
+        if (id === 'orbit-store-app' && !isRevert && !isUpdate) {
           msg += ' Start the Orbit Store 1.9.7 service payload from PAYLOADS (Run) or enable it as a HEN autostart if Orbit says it didn’t start.';
         }
         finishProgress(true);
-        inkjetDeckNotice(msg, 'ok');
+        if (!options.silentSuccess) inkjetDeckNotice(msg, 'ok');
+        if (options.onDone) options.onDone(res, msg);
+        if (!options.deferRefresh) inkjetDeckLoadUpdates(false);
         inkjetDeckRender();
       } else {
-        finishProgress(true);
-        inkjetDeckNotice((res && res.error) || ('Package install failed (HTTP ' + xhr.status + ').'), 'err');
+        failed((res && res.error) || ('Package install failed (HTTP ' + xhr.status + ').'));
       }
     };
-    xhr.onerror = function () { finishProgress(true); inkjetDeckSetBusy(false); inkjetDeckNotice('Could not reach the host to install ' + name + '.', 'err'); };
-    xhr.ontimeout = function () { finishProgress(true); inkjetDeckSetBusy(false); inkjetDeckNotice('Installing ' + name + ' timed out waiting for the host.', 'err'); };
-    xhr.send(JSON.stringify({ id: id }));
+    xhr.onerror = function () { failed('Could not reach the host to install ' + name + '.'); };
+    xhr.ontimeout = function () { failed('Installing ' + name + ' timed out waiting for the host.'); };
+    var body = { id: id };
+    if (version) body.version = version;
+    if (options.uninstall) body.uninstall = true;
+    xhr.send(JSON.stringify(body));
   } catch (e) {
-    finishProgress(true);
-    inkjetDeckSetBusy(false);
-    inkjetDeckNotice('Could not install ' + name + ': ' + String((e && e.message) || e), 'err');
+    failed('Could not install ' + name + ': ' + String((e && e.message) || e));
   }
+}
+
+function inkjetDeckUpdateOne(id) {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  var pkg = inkjetDeckFindUpdatePackage(id);
+  var version = pkg && pkg.latest_version ? pkg.latest_version : '';
+  inkjetDeckInstallPackage(id, { version: version, isUpdate: true });
+}
+
+function inkjetDeckUpdateAll() {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  var ups = inkjet.deckUpdates && Array.isArray(inkjet.deckUpdates.updates) ? inkjet.deckUpdates.updates.slice() : [];
+  if (!ups.length) return;
+  var ids = [];
+  for (var i = 0; i < ups.length; i++) ids.push(ups[i].id);
+  var total = ids.length, done = 0;
+  function next() {
+    if (!ids.length) {
+      inkjetDeckNotice('Updated ' + done + ' package' + (done === 1 ? '' : 's') + '.', 'ok');
+      inkjetDeckLoadUpdates(false);
+      return;
+    }
+    var id = ids.shift();
+    var pkg = inkjetDeckFindUpdatePackage(id);
+    inkjetDeckInstallPackage(id, {
+      version: pkg && pkg.latest_version ? pkg.latest_version : '',
+      isUpdate: true,
+      deferRefresh: true,
+      silentSuccess: true,
+      onDone: function () { done++; setTimeout(next, 60); },
+      onError: function (msg) {
+        inkjetDeckNotice('Update all stopped after ' + done + ' of ' + total + ': ' + msg, 'err');
+        inkjetDeckLoadUpdates(false);
+      }
+    });
+  }
+  inkjetDeckNotice('Updating ' + total + ' package' + (total === 1 ? '' : 's') + '…', 'busy');
+  next();
 }
 
 function inkjetDeckEmpty(title, text, buttonText, action) {
@@ -966,7 +1200,14 @@ function inkjetDeckBuildExtra(item, kind) {
   }
   if (kind === 'package') {
     var pkg = inkjet.deckPackageStatus && inkjet.deckPackageStatus[item.id];
+    var pkgInfo = inkjetDeckFindUpdatePackage(item.id);
     row('Installed on console', pkg ? (pkg.installed ? 'Yes' : 'No') : 'checking/unknown');
+    if (pkgInfo) {
+      row('Installed version', dkEsc(pkgInfo.installed_version || 'unknown'));
+      row('Latest catalog version', dkEsc(pkgInfo.latest_version || item.version || ''));
+      var kept = Array.isArray(pkgInfo.available_versions) ? pkgInfo.available_versions.map(function (v) { return v.version; }).join(', ') : '';
+      row('Tested versions kept', dkEsc(kept || 'none'));
+    }
   }
   if (kind === 'saved') {
     row('Saved name', dkEsc(item.name));
@@ -1009,6 +1250,9 @@ function inkjetDeckCardHtml(entry, index) {
   var tone = isPackage ? 'gold' : (isSaved ? 'green' : 'cyan');
   var pkgState = isPackage && inkjet.deckPackageStatus ? inkjet.deckPackageStatus[item.id] : null;
   var pkgInstalled = !!(pkgState && pkgState.installed);
+  var pkgInfo = isPackage ? inkjetDeckFindUpdatePackage(item.id) : null;
+  var pkgHasUpdate = !!(pkgInfo && pkgInfo.update_available);
+  var pkgHasVersions = !!(pkgInfo && Array.isArray(pkgInfo.available_versions) && pkgInfo.available_versions.length > 0);
   var bookmarked = !isSaved && inkjet.deckBookmarks.indexOf(item.id) !== -1;
   var extraId = 'dk-extra-' + inkjet.deckTab + '-' + index;
   var disabled = (inkjet.deckBusy || !inkjet.jailbroken) ? ' disabled' : '';
@@ -1017,7 +1261,9 @@ function inkjetDeckCardHtml(entry, index) {
     actions += '<button type="button" class="dk-btn dk-run" data-action="run" data-id="' + dkEsc(item.id) + '"' + disabled + '>Run</button>';
     actions += '<button type="button" class="dk-btn dk-save" data-action="save" data-id="' + dkEsc(item.id) + '"' + disabled + '>Save</button>';
   } else if (isPackage) {
+    if (pkgHasUpdate) actions += '<button type="button" class="dk-btn dk-update" data-action="update-package" data-id="' + dkEsc(item.id) + '"' + disabled + '>Update</button>';
     actions += '<button type="button" class="dk-btn dk-install" data-action="install" data-id="' + dkEsc(item.id) + '"' + disabled + '>' + (pkgInstalled ? 'Reinstall' : 'Install') + '</button>';
+    if (pkgInstalled && pkgHasVersions) actions += '<button type="button" class="dk-btn dk-versions" data-action="versions" data-id="' + dkEsc(item.id) + '"' + disabled + '>Versions</button>';
     if (pkgInstalled) actions += '<button type="button" class="dk-btn dk-remove" data-action="remove" data-id="' + dkEsc(item.id) + '"' + disabled + '>Remove</button>';
   } else if (isSaved) {
     actions += '<button type="button" class="dk-btn dk-run" data-action="run-saved" data-name="' + dkEsc(item.name) + '"' + disabled + '>Run</button>';
@@ -1029,6 +1275,7 @@ function inkjetDeckCardHtml(entry, index) {
   actions += '<button type="button" class="dk-more" data-action="details" aria-expanded="false" aria-controls="' + extraId + '">Details ' + dkIcon('down') + '</button>';
   var badge = isPackage ? '<span class="dk-badge">FOLDER APP</span>' : '';
   if (isPackage && pkgInstalled) badge += '<span class="dk-badge dk-badge-installed">INSTALLED</span>';
+  if (isPackage && pkgHasUpdate) badge += '<span class="dk-badge dk-badge-update">UPDATE</span>';
   var versionHtml = (version && String(name).toLowerCase().indexOf(String(version).toLowerCase()) === -1)
     ? '<span class="dk-version">' + dkEsc(version) + '</span>' : '';
   return '<article data-key="' + dkEsc(key) + '" data-tone="' + tone + '"' + (isPackage ? ' data-installed="' + (pkgInstalled ? 'true' : 'false') + '"' : '') + '><div class="dk-row">' +
@@ -1038,6 +1285,127 @@ function inkjetDeckCardHtml(entry, index) {
     '<span class="dk-tag">' + dkEsc(tag) + '</span><span class="dk-size">' + dkEsc(size) + '</span></div>' +
     '<div class="dk-actions">' + actions + '</div></div>' +
     '<div class="dk-extra" id="' + extraId + '" hidden>' + inkjetDeckBuildExtra(item, kind) + '</div></article>';
+}
+
+function inkjetDeckRenderUpdates(list, empty, footer, input) {
+  if (input) input.placeholder = 'Search updates…';
+  var q = String(inkjet.deckQuery || '').trim().toLowerCase();
+  var res = inkjet.deckUpdates;
+  var ups = res && Array.isArray(res.updates) ? res.updates : [];
+  var packages = res && res.packages && typeof res.packages === 'object' ? res.packages : {};
+  function matches(p) {
+    if (!q) return true;
+    var hay = [p.id, p.name, p.installed_version, p.latest_version, p.installed_content_version,
+               p.latest_content_version, p.target].join(' ').toLowerCase();
+    return hay.indexOf(q) !== -1;
+  }
+  var updateItems = [];
+  for (var u = 0; u < ups.length; u++) if (matches(ups[u])) updateItems.push(ups[u]);
+  var rollbackItems = [];
+  for (var id in packages) {
+    if (!Object.prototype.hasOwnProperty.call(packages, id)) continue;
+    var p = packages[id] || {};
+    if (p.installed && !p.update_available && Array.isArray(p.available_versions) &&
+        p.available_versions.length > 1 && matches(p)) {
+      rollbackItems.push(p);
+    }
+  }
+  var disabled = (inkjet.deckBusy || !inkjet.jailbroken) ? ' disabled' : '';
+  var html = '';
+  if (res) {
+    var checked = '';
+    if (inkjet.deckUpdatesCheckedAt) {
+      try { checked = ' · checked ' + new Date(inkjet.deckUpdatesCheckedAt * 1000).toLocaleTimeString(); } catch (e) {}
+    }
+    var source = inkjet.deckUpdatesSource === 'remote' ? 'live repo catalog' :
+      (inkjet.deckUpdatesSource === 'local' ? 'local catalog' + (res.remote_error ? ' (remote unavailable)' : '') : '');
+    html += '<div class="dk-update-summary"><span><strong>' + ups.length + '</strong> package update' +
+      (ups.length === 1 ? '' : 's') + ' available' + (source ? ' · ' + dkEsc(source) : '') + dkEsc(checked) + '</span>' +
+      (ups.length
+        ? '<button type="button" class="dk-btn dk-install" data-action="update-all"' + disabled + '>' + dkIcon('refresh') + ' Update All (' + ups.length + ')</button>'
+        : '<button type="button" class="dk-btn dk-versions" data-action="refresh-updates"' + (inkjet.deckUpdatesBusy ? ' disabled' : '') + '>' + dkIcon('refresh') + ' Check again</button>') +
+      '</div>';
+    if (inkjet.deckUpdatesError) html += '<div class="dk-notice err">' + dkEsc(inkjet.deckUpdatesError) + '</div>';
+    if (updateItems.length) {
+      html += '<div class="dk-section-head"><span>Available updates</span></div>';
+      for (var i = 0; i < updateItems.length; i++) {
+        var item = updateItems[i];
+        var installed = item.installed_version || 'unknown';
+        var latest = item.latest_version || 'unknown';
+        var hasVersions = item.installed && Array.isArray(item.available_versions) && item.available_versions.length > 0;
+        html += '<article data-key="update:' + dkEsc(item.id) + '" data-tone="gold"><div class="dk-row">' +
+          '<div class="dk-symbol">' + dkIcon('refresh') + '</div>' +
+          '<div class="dk-info"><h2>' + dkEsc(item.name || item.id) +
+          '<span class="dk-version">' + dkEsc(installed + ' → ' + latest) + '</span>' +
+          '<span class="dk-badge dk-badge-update">UPDATE</span></h2>' +
+          '<p>Tested repo update ready for <code>' + dkEsc(item.target || '') + '</code></p>' +
+          '<span class="dk-tag">package update</span><span class="dk-size">' + dkEsc(dkSize(item.size)) + '</span></div>' +
+          '<div class="dk-actions">' +
+          '<button type="button" class="dk-btn dk-update" data-action="update-package" data-id="' + dkEsc(item.id) + '"' + disabled + '>Update</button>' +
+          (hasVersions ? '<button type="button" class="dk-btn dk-versions" data-action="versions" data-id="' + dkEsc(item.id) + '"' + disabled + '>Versions / Revert…</button>' : '') +
+          '</div></div></article>';
+      }
+    }
+    if (rollbackItems.length) {
+      html += '<div class="dk-section-head"><span>Kept versions / revert</span></div>';
+      for (var r = 0; r < rollbackItems.length; r++) {
+        var rp = rollbackItems[r];
+        var versions = Array.isArray(rp.available_versions) ? rp.available_versions : [];
+        html += '<article data-key="versions:' + dkEsc(rp.id) + '" data-tone="cyan"><div class="dk-row">' +
+          '<div class="dk-symbol">' + dkIcon('mark') + '</div>' +
+          '<div class="dk-info"><h2>' + dkEsc(rp.name || rp.id) + '</h2>' +
+          '<p>Installed ' + dkEsc(rp.installed_version || 'unknown') + ' · ' + versions.length + ' tested version' + (versions.length === 1 ? '' : 's') + ' kept on the repo.</p>' +
+          '<span class="dk-tag">choose version</span></div>' +
+          '<div class="dk-actions"><button type="button" class="dk-btn dk-versions" data-action="versions" data-id="' + dkEsc(rp.id) + '"' + disabled + '>Choose version…</button></div>' +
+          '</div></article>';
+      }
+    }
+  }
+  var heading = document.querySelector('#dk-title-heading');
+  if (heading) heading.innerHTML = 'Payload <span>Deck</span>';
+  if (!res && inkjet.deckUpdatesBusy) {
+    list.innerHTML = '';
+    inkjetDeckEmpty('Checking package updates…', 'Comparing installed console versions with the tested repo catalog.', '', null);
+    footer.textContent = 'CHECKING  /  PS5';
+    return;
+  }
+  if (!res && inkjet.deckUpdatesError) {
+    list.innerHTML = '';
+    inkjetDeckEmpty('Update check failed', inkjet.deckUpdatesError, 'Retry', function () { inkjetDeckLoadUpdates(true); });
+    footer.textContent = '0 ITEMS  /  UPDATE CHECK FAILED';
+    return;
+  }
+  list.innerHTML = html;
+  list.className = inkjet.deckGrid ? 'dk-grid' : '';
+  if (!res) {
+    inkjetDeckEmpty('Checking package updates…', 'Comparing installed console versions with the tested repo catalog.', '', null);
+    footer.textContent = 'CHECKING  /  PS5';
+    return;
+  }
+  if (!updateItems.length && !rollbackItems.length) {
+    if (q) {
+      inkjetDeckEmpty('No matches', 'No updates or kept versions match "' + q + '".', 'Clear search', function () {
+        inkjet.deckQuery = '';
+        var inp = document.getElementById('dk-query'); if (inp) inp.value = '';
+        inkjetDeckRender(); if (inp) try { inp.focus(); } catch (e) {}
+      });
+    } else {
+      inkjetDeckEmpty('All packages are up to date', 'No tested package updates are waiting. Tested prior versions kept on the repo appear here when an update is available.',
+        'Check again', function () { inkjetDeckLoadUpdates(true); });
+    }
+  } else {
+    empty.hidden = true;
+  }
+  var fw = '';
+  try { if (typeof FW_VERSION !== 'undefined' && FW_VERSION) fw = 'PS5 ' + FW_VERSION; } catch (e) {}
+  if (!fw) fw = 'PS5 14.00';
+  footer.textContent = ups.length + ' ' + (ups.length === 1 ? 'UPDATE' : 'UPDATES') + '  /  ' + fw + '  /  ' +
+    (inkjet.deckUpdatesSource === 'remote' ? 'LIVE REPO CATALOG' : 'LOCAL CATALOG');
+  var views = document.querySelectorAll('#dk-app .dk-views button');
+  if (views && views.length >= 2) {
+    views[0].setAttribute('aria-pressed', inkjet.deckGrid ? 'false' : 'true');
+    views[1].setAttribute('aria-pressed', inkjet.deckGrid ? 'true' : 'false');
+  }
 }
 
 function inkjetDeckRender() {
@@ -1051,6 +1419,10 @@ function inkjetDeckRender() {
   empty.hidden = true;
   var all = inkjet.deckData && Array.isArray(inkjet.deckData.payloads) ? inkjet.deckData.payloads : [];
   var tab = inkjet.deckTab;
+  if (tab === 'updates') {
+    inkjetDeckRenderUpdates(list, empty, footer, input);
+    return;
+  }
   var entries = [];
   if (tab === 'payloads') {
     for (var i = 0; i < all.length; i++) if (all[i].type !== 'package') entries.push({ kind: 'payload', item: all[i] });
@@ -1078,7 +1450,7 @@ function inkjetDeckRender() {
   for (var n = 0; n < entries.length; n++) html += inkjetDeckCardHtml(entries[n], n);
   list.innerHTML = html;
   list.className = inkjet.deckGrid ? 'dk-grid' : '';
-  var names = { payloads: 'payloads', packages: 'packages', saved: 'saved', bookmarks: 'bookmarks' };
+  var names = { payloads: 'payloads', packages: 'packages', updates: 'updates', saved: 'saved', bookmarks: 'bookmarks' };
   if (input) input.placeholder = 'Search ' + names[tab] + '…';
   if (!entries.length) {
     if (inkjet.deckCatalogError && tab !== 'saved') {
@@ -1318,6 +1690,13 @@ function inkjetDeckActivate(startView) {
   inkjet.deckPackageStatus = {};
   inkjet.deckPackageLoaded = false;
   inkjet.deckPackageBusy = false;
+  inkjet.deckUpdates = null;
+  inkjet.deckUpdatesLoaded = false;
+  inkjet.deckUpdatesBusy = false;
+  inkjet.deckUpdatesError = '';
+  inkjet.deckUpdatesSource = '';
+  inkjet.deckUpdatesCheckedAt = 0;
+  inkjet.deckVersionModalId = null;
   inkjet.deckIconState = null;
   inkjet.deckIconBusy = false;
   inkjet.deckProgressTimer = null;
@@ -1352,6 +1731,13 @@ function inkjetDeckActivate(startView) {
         '<pre id="dk-output" class="dk-output" hidden></pre>' +
         '<footer class="dk-footer" id="dk-footer" role="status"></footer>' +
       '</main>' +
+      '<div class="dk-modal-backdrop" id="dk-modal" hidden>' +
+        '<div class="dk-modal-panel" role="dialog" aria-modal="true" aria-labelledby="dk-modal-title">' +
+          '<div class="dk-modal-head"><h2 id="dk-modal-title"></h2><button type="button" class="dk-modal-close" data-action="close-modal" aria-label="Close version picker">×</button></div>' +
+          '<p class="dk-modal-note" id="dk-modal-note"></p>' +
+          '<div class="dk-version-list" id="dk-modal-body"></div>' +
+        '</div>' +
+      '</div>' +
     '</section>' +
     '<section id="dk-launcher-view" hidden>' +
       '<div class="dk-hero"></div>' +
@@ -1381,6 +1767,7 @@ function inkjetDeckActivate(startView) {
   var tabDefs = [
     ['payloads', 'Payloads', 'layers'],
     ['packages', 'Packages', 'box'],
+    ['updates', 'Updates', 'refresh'],
     ['saved', 'Saved', 'mark'],
     ['bookmarks', 'Bookmarks', 'star']
   ];
@@ -1418,6 +1805,10 @@ function inkjetDeckActivate(startView) {
       var btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
       if (!btn) return;
       var action = btn.getAttribute('data-action');
+      if (action === 'update-all') { inkjetDeckUpdateAll(); return; }
+      if (action === 'refresh-updates') { inkjetDeckLoadUpdates(true); return; }
+      if (action === 'update-package') { inkjetDeckUpdateOne(btn.getAttribute('data-id')); return; }
+      if (action === 'versions') { inkjetDeckOpenVersions(btn.getAttribute('data-id')); return; }
       var card = btn.closest('article');
       if (!card) return;
       if (action === 'details') {
@@ -1454,6 +1845,34 @@ function inkjetDeckActivate(startView) {
       }
     });
   }
+  var modal = document.getElementById('dk-modal');
+  if (modal) {
+    modal.addEventListener('click', function (ev) {
+      if (ev.target === modal) { inkjetDeckCloseVersions(); return; }
+      var mbtn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+      if (!mbtn) return;
+      var maction = mbtn.getAttribute('data-action');
+      if (maction === 'close-modal') { inkjetDeckCloseVersions(); return; }
+      if (maction === 'install-version') {
+        var vid = mbtn.getAttribute('data-id');
+        var vver = mbtn.getAttribute('data-version');
+        var vpkg = inkjetDeckFindUpdatePackage(vid);
+        var vrec = null;
+        if (vpkg && Array.isArray(vpkg.available_versions)) {
+          for (var vi = 0; vi < vpkg.available_versions.length; vi++) {
+            if (vpkg.available_versions[vi].version === vver) { vrec = vpkg.available_versions[vi]; break; }
+          }
+        }
+        inkjetDeckCloseVersions();
+        inkjetDeckInstallPackage(vid, {
+          version: vver,
+          uninstall: true,
+          isRevert: !!(vrec && vrec.previous),
+          isUpdate: !!(vrec && vrec.current && vpkg && vpkg.update_available)
+        });
+      }
+    });
+  }
   var installBtn = document.getElementById('dk-install-icon');
   if (installBtn) installBtn.addEventListener('click', inkjetDeckInstallIcon);
   var toggle = document.getElementById('dk-view-toggle');
@@ -1462,6 +1881,8 @@ function inkjetDeckActivate(startView) {
   });
   document.addEventListener('keydown', function (ev) {
     if (!inkjet.deckActive || ev.key !== 'Escape') return;
+    var modalEl = document.getElementById('dk-modal');
+    if (modalEl && !modalEl.hidden) { inkjetDeckCloseVersions(); return; }
     var active = document.activeElement;
     if (active && active.id === 'dk-query') return;
     var searchEl = document.getElementById('dk-query');
@@ -1476,6 +1897,7 @@ function inkjetDeckActivate(startView) {
   inkjetDeckLoadCatalog();
   inkjetDeckLoadIconStatus();
   inkjetDeckLoadPackageStatus();
+  inkjetDeckLoadUpdates(true);
 }
 
 //#region legacy payload panel helpers

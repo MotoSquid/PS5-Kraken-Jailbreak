@@ -1,5 +1,8 @@
 # RecompStore v4.0.0 (PS5 14.00 port)
 
+**Update policy:** In-app updates are disabled in this Kraken package; Kraken tests upstream updates on the test console before publishing them here. Prior tested versions are kept on the repo and available through Inkjet **UPDATES → Versions / Revert**.
+
+
 **Native PS5 homebrew app store for recompiled game ports, emulators, apps and
 tools** (`PPSA92000`), from [recompstore.com](https://recompstore.com).
 GPL-3.0-or-later.

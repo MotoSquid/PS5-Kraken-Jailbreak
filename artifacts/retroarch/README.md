@@ -1,5 +1,8 @@
 # RetroArch PS5 v4.7.0-beta-4 — optional Kraken 14.00 folder build
 
+**Update policy:** In-app updates are disabled in this Kraken package; Kraken tests upstream updates on the test console before publishing them here. Prior tested versions are kept on the repo and available through Inkjet **UPDATES → Versions / Revert**.
+
+
 **Optional package.** RetroArch is not required for Kraken, ShadowMountPlus or
 Orbit Store. Install it only if you want the bundled RetroArch/libretro setup.
 

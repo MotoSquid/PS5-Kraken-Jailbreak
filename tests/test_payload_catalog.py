@@ -134,6 +134,62 @@ class PayloadCatalogTests(unittest.TestCase):
         with self.assertRaises(CatalogError):
             PayloadCatalog(self.root).load()
 
+    def test_package_previous_versions_and_content_version(self):
+        entry = self.entry(type="package", filename="old.zip", target="/data/homebrew/PPSA99177",
+                           url="https://example.com/new.zip", version="v2", content_version="01.000.002",
+                           previous_versions=[{
+                               "version": "v1",
+                               "content_version": "01.000.001",
+                               "filename": "old-1.zip",
+                               "url": "https://example.com/old-1.zip",
+                               "size": 10,
+                               "sha256": "1" * 64,
+                           }])
+        entry.pop("file")
+        self.write_catalog([entry])
+        catalog = PayloadCatalog(self.root)
+        loaded = catalog.load()[0]
+        self.assertEqual(loaded["content_version"], "01.000.002")
+        self.assertEqual(loaded["previous_versions"][0]["version"], "v1")
+        public = catalog.public_list()[0]
+        self.assertEqual(public["content_version"], "01.000.002")
+        self.assertEqual(public["previous_versions"][0]["version"], "v1")
+        self.assertNotIn("url", public["previous_versions"][0])
+        bad_cases = [
+            [dict(entry, previous_versions=[{"version": "v2", "url": "https://example.com/old.zip", "size": 1, "sha256": "1" * 64}])],
+            [dict(entry, previous_versions=[{"version": "v1", "url": "http://example.com/old.zip", "size": 1, "sha256": "1" * 64}])],
+            [dict(entry, previous_versions=[{"version": "v1", "url": "https://example.com/old.zip", "size": 0, "sha256": "1" * 64}])],
+            [dict(entry, content_version="1.0.0")],
+        ]
+        for bad in bad_cases:
+            with self.subTest(bad=bad):
+                self.write_catalog(bad)
+                with self.assertRaises(CatalogError):
+                    PayloadCatalog(self.root).load()
+
+    def test_resolve_previous_version_entry(self):
+        old = b"previous-package-bytes"
+        entry = self.entry(type="package", filename="new.zip", target="/data/homebrew/PPSA99177",
+                           url="https://example.com/new.zip", version="v2", content_version="01.000.002",
+                           previous_versions=[{
+                               "version": "v1",
+                               "content_version": "01.000.001",
+                               "filename": "old.zip",
+                               "url": "https://example.com/old.zip",
+                               "size": len(old),
+                               "sha256": sha(old),
+                           }])
+        entry.pop("file")
+        self.write_catalog([entry])
+        catalog = PayloadCatalog(self.root)
+        loaded = catalog.load()[0]
+        chosen = dict(loaded)
+        chosen.update(loaded["previous_versions"][0])
+        with mock.patch("payload_catalog.urllib.request.urlopen", lambda request, timeout=0: FakeResponse(old)):
+            path, resolved = catalog.resolve_entry(chosen)
+        self.assertEqual(resolved["version"], "v1")
+        self.assertTrue(verify_file(path, len(old), sha(old)))
+
     def test_rejects_file_and_url_both(self):
         self.write_catalog([self.entry(file="tool.elf", url="https://example.com/tool.elf", version="v1")])
         with self.assertRaises(CatalogError):

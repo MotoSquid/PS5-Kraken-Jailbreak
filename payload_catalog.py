@@ -26,6 +26,8 @@ FILENAME_RE = re.compile(r"^[A-Za-z0-9._+-]{1,160}$")
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 VERSION_RE = re.compile(r"^[A-Za-z0-9._+-]{1,64}$")
+CONTENT_VERSION_RE = re.compile(r"^\d{2}\.\d{3}\.\d{3}$")
+MAX_PREVIOUS_VERSIONS = 16
 MAX_PAYLOAD_BYTES = 2 * 1024 * 1024 * 1024  # RetroArch package is ~1.55 GB
 DOWNLOAD_TIMEOUT = 30
 
@@ -198,6 +200,60 @@ class PayloadCatalog:
             entry["url"] = url
             entry["version"] = version
             entry["kind"] = "download"
+        content_version = raw.get("content_version")
+        if content_version is not None:
+            if not isinstance(content_version, str) or not CONTENT_VERSION_RE.match(content_version):
+                raise CatalogError("invalid content_version for %s" % entry["id"])
+            entry["content_version"] = content_version
+        if item_type == "package":
+            previous = raw.get("previous_versions", [])
+            if not isinstance(previous, list) or len(previous) > MAX_PREVIOUS_VERSIONS:
+                raise CatalogError("invalid previous_versions for %s" % entry["id"])
+            clean_previous = []
+            seen_versions = {entry["version"]} if entry["kind"] == "download" else set()
+            for item in previous:
+                if not isinstance(item, dict):
+                    raise CatalogError("previous_versions item must be an object for %s" % entry["id"])
+                p_url = item.get("url")
+                if (not isinstance(p_url, str) or not p_url.startswith("https://") or
+                        any(c.isspace() for c in p_url) or len(p_url) > 1024):
+                    raise CatalogError("previous_versions url must be https for %s" % entry["id"])
+                p_version = item.get("version")
+                if not isinstance(p_version, str) or not VERSION_RE.match(p_version):
+                    raise CatalogError("invalid previous_versions version for %s" % entry["id"])
+                if p_version in seen_versions:
+                    raise CatalogError("duplicate previous_versions version for %s" % entry["id"])
+                seen_versions.add(p_version)
+                p_sha = item.get("sha256")
+                if not isinstance(p_sha, str) or not SHA256_RE.match(p_sha):
+                    raise CatalogError("invalid previous_versions sha256 for %s" % entry["id"])
+                p_size = item.get("size")
+                if isinstance(p_size, bool) or not isinstance(p_size, int) or not (0 < p_size <= MAX_PAYLOAD_BYTES):
+                    raise CatalogError("invalid previous_versions size for %s" % entry["id"])
+                p = {"version": p_version, "url": p_url, "size": p_size, "sha256": p_sha}
+                if "content_version" in item:
+                    p_cv = item.get("content_version")
+                    if not isinstance(p_cv, str) or not CONTENT_VERSION_RE.match(p_cv):
+                        raise CatalogError("invalid previous_versions content_version for %s" % entry["id"])
+                    p["content_version"] = p_cv
+                if "filename" in item:
+                    p_filename = item.get("filename")
+                    if (not isinstance(p_filename, str) or not FILENAME_RE.match(p_filename) or
+                            p_filename.startswith(".")):
+                        raise CatalogError("invalid previous_versions filename for %s" % entry["id"])
+                    p["filename"] = p_filename
+                if "label" in item:
+                    p_label = item.get("label")
+                    if not isinstance(p_label, str) or len(p_label) > 80:
+                        raise CatalogError("invalid previous_versions label for %s" % entry["id"])
+                    p["label"] = p_label.strip()
+                if "released" in item:
+                    p_released = item.get("released")
+                    if not isinstance(p_released, str) or len(p_released) > 40:
+                        raise CatalogError("invalid previous_versions released for %s" % entry["id"])
+                    p["released"] = p_released.strip()
+                clean_previous.append(p)
+            entry["previous_versions"] = clean_previous
         return entry
 
     def load(self):
@@ -242,10 +298,17 @@ class PayloadCatalog:
                 item["web_port"] = entry["web_port"]
             if "version" in entry:
                 item["version"] = entry["version"]
+            if "content_version" in entry:
+                item["content_version"] = entry["content_version"]
             if "filename" in entry:
                 item["filename"] = entry["filename"]
             if "target" in entry:
                 item["target"] = entry["target"]
+            if entry.get("previous_versions"):
+                item["previous_versions"] = [
+                    {k: v for k, v in prev.items() if k != "url"}
+                    for prev in entry["previous_versions"]
+                ]
             items.append(item)
         return items
 
@@ -269,24 +332,35 @@ class PayloadCatalog:
                 if not verify_file(path, entry["size"], entry["sha256"]):
                     raise CatalogError("bundled payload failed SHA-256 verification: %s" % entry["id"])
                 return path, entry
+            return self._resolve_download(entry, progress)
 
-            os.makedirs(self.cache_dir, exist_ok=True)
-            path = self._cache_path(entry)
-            if verify_file(path, entry["size"], entry["sha256"]):
-                if progress:
-                    try:
-                        progress(entry["size"], entry["size"], True)
-                    except Exception:
-                        pass
-                return path, entry
-            self._download(entry, path, progress=progress)
-            if not verify_file(path, entry["size"], entry["sha256"]):
+    def resolve_entry(self, entry, progress=None):
+        """Resolve a validated download entry (including a previous package version)."""
+        if not isinstance(entry, dict) or entry.get("kind") != "download":
+            raise CatalogError("resolve_entry needs a validated download entry")
+        if not entry.get("id") or not entry.get("url") or not entry.get("version"):
+            raise CatalogError("invalid download entry")
+        with self._resolve_lock:
+            return self._resolve_download(entry, progress)
+
+    def _resolve_download(self, entry, progress=None):
+        os.makedirs(self.cache_dir, exist_ok=True)
+        path = self._cache_path(entry)
+        if verify_file(path, entry["size"], entry["sha256"]):
+            if progress:
                 try:
-                    os.unlink(path)
-                except OSError:
+                    progress(entry["size"], entry["size"], True)
+                except Exception:
                     pass
-                raise CatalogError("downloaded payload failed SHA-256 verification: %s" % entry["id"])
             return path, entry
+        self._download(entry, path, progress=progress)
+        if not verify_file(path, entry["size"], entry["sha256"]):
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+            raise CatalogError("downloaded payload failed SHA-256 verification: %s" % entry["id"])
+        return path, entry
 
     def _unpack_lzma(self, archive, path):
         import lzma

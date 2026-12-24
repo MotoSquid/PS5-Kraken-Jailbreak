@@ -27,6 +27,7 @@
 - [What you need](#what-you-need)
 - [Quick start](#quick-start)
 - [How to send packages to the console](#how-to-send-packages-to-the-console)
+- [Package updates policy](#package-updates-policy)
 - [PACKAGES in this Kraken build](#packages-in-this-kraken-build)
 - [Retries are normal (known tail-miss limitation)](#retries-are-normal-known-tail-miss-limitation)
 - [F.A.Q.](#faq)
@@ -78,6 +79,17 @@ Everything above is documented and downloadable from this repo/releases. See
 changed, and what was verified; see
 [**How to send packages to the console**](#how-to-send-packages-to-the-console)
 for installation.
+
+> **Package updates policy:** Kraken has **disabled in-app updates for every
+> bundled package** (ProsperoStore, RetroArch, RecompStore, EglantinePS5 and
+> Orbit Store; Mariachii has no self-updater) and **takes responsibility for
+> testing upstream updates before pushing them**. Tests are run on the test
+> console, which keeps the original update-enabled packages; tested releases
+> are published here and surfaced through Inkjet’s **UPDATES** tab. Prior
+> package versions are kept on this repo/release; **Revert / Versions** opens a
+> list of kept versions and selecting one uninstalls the current package and
+> installs the chosen version. See
+> [**Package updates policy**](#package-updates-policy).
 
 > Verified on retail **PS5 14.00** only. The 14.10 probe is included, but the
 > package stack and patched builds have not been tested on 14.10. See
@@ -282,13 +294,13 @@ Kraken hero banner, and a searchable deck with list/grid views and four tabs:
   re-registering it on its next scan (if a stale tile remains on Home, delete it
   once or restart HEN). Large archives (RetroArch is ~1.56 GB / ~2.4 GB
   unpacked) can take a few minutes.
-  **Update lock:** Kraken-pinned package builds disable in-app update
-  prompts/options (ProsperoStore, RecompStore, EglantinePS5, Orbit Store,
-  RetroArch's Online Updater; Mariachii has no self-updater). Update a port
-  with **Reinstall** in the Payload Deck after it has been tested. The test
-  console keeps the original upstream packages so upstream updates remain
-  visible; staged Kraken packages and re-enable notes live in the FORGE
-  workspace directory `Research/PS5-Kraken-Packages/`.
+  **Updates:** Inkjet checks installed package versions/hashes against the
+  live repo catalog whenever it opens and shows available package updates in
+  the **UPDATES** tab, with **Update All** or individual per-package updates.
+  **Versions / Revert** opens a list of tested prior versions kept on the repo;
+  choosing one uninstalls the current package and installs the chosen version.
+  Kraken takes responsibility for testing package updates on the test console
+  before pushing them; see [**Package updates policy**](#package-updates-policy).
 - **SAVED** — verified copies stored on the console in `/data/inkjet/payloads/`
   with **Run** and **Delete** actions (`/payloads/saved*` endpoints).
 - **BOOKMARKS** — local browser bookmarks persisted with `localStorage`; the
@@ -435,6 +447,39 @@ Vikingfile S3 `SlowDown` 503 bursts.
 </details>
 
 ---
+
+## Package updates policy
+
+**Kraken owns package updates.** In-app update prompts/options are disabled in
+each package we ship, so a user cannot pull an untested upstream release over
+Kraken's 14.00 fixes:
+
+| Package | In-app updates | Who tests/pushes updates | Revert |
+|---|---|---|---|
+| ProsperoStore | Disabled (self-update check/offer + Settings row removed; Kraken port IDs excluded from catalog updates) | Kraken tests on the test console, then publishes here | Inkjet **Versions / Revert** list |
+| RetroArch | Disabled (Online Updater / core / legacy thumbnail updater hidden in seed config) | Kraken | Inkjet **Versions / Revert** list |
+| RecompStore | Disabled (store self-update offer forced off; `Settings > Check for Updates` only refreshes apps/catalog) | Kraken | Inkjet **Versions / Revert** list |
+| EglantinePS5 | Disabled (`UpdateNotice::Start` no-op) | Kraken | Inkjet **Versions / Revert** list |
+| Orbit Store | Disabled (service/TV-app update availability forced false; PS5 announcement feed) | Kraken | Inkjet **Versions / Revert** list |
+| Mariachii | None (no self-updater) | Kraken | Inkjet **Versions / Revert** list |
+
+- The **test console keeps the original packages** so upstream update prompts
+  remain visible there; those updates are tested before Kraken publishes them.
+- Published package entries carry `content_version` and a `previous_versions`
+  list in `payloads/catalog.json`. When a tested update is pushed, the old
+  versioned release asset stays in the repo/release and moves into
+  `previous_versions`; catalog hashes/sizes are updated for the new latest.
+  Orbit Store’s initial 1.9.7 assets are still unversioned (`orbit-store.elf`,
+  `PPSA99177.ffpkg`): before publishing a newer Orbit build, copy/upload them
+  under versioned asset names and move them into `previous_versions` instead of
+  overwriting the 1.9.7 files.
+- Inkjet checks package updates whenever it opens (live `main` catalog with
+  local fallback), shows available updates in **UPDATES**, supports **Update
+  All** or individual updates, and **Versions / Revert** pops up the list of
+  kept versions; selecting one uninstalls the current package and installs the
+  chosen repo version.
+- Staged Kraken packages, originals and re-enable notes live in the FORGE
+  workspace directory `Research/PS5-Kraken-Packages/`.
 
 ## PACKAGES in this Kraken build
 

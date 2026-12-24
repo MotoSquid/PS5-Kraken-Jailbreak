@@ -18,6 +18,8 @@ Commands (one request per TCP connection):
   `OK installed` (or `ERROR ...`)
 - `ICON_REMOVE` → unregisters `KRKN00001` and removes its files
 - `STAT <rel>` → `OK 1 <size>` / `OK 0` for a path under `/data/homebrew/`
+- `VERSION <rel>` → reads a package `param.json` under `/data/homebrew/` and returns `OK <NN.NNN.NNN>` (`OK 0` if missing/unparseable)
+- `HASH <rel>` → `OK 1 <size> <sha256>` / `OK 0` for a regular file under `/data/homebrew/` (used to compare Orbit `.ffpkg` updates)
 - `RMTREE <rel>` → recursively removes a path under `/data/homebrew/`
 - `UNPACK` followed by `D <rel>` / `F <rel> <size>` + raw bytes / `END`
   frames → writes 0777 files/dirs under `/data/homebrew/` (used to install
@@ -38,8 +40,8 @@ Build:
 make -C artifacts/inkjet-files PS5_PAYLOAD_SDK=/path/to/ps5-payload-sdk
 ```
 
-Current build: 637,760 bytes, SHA-256
-`1d5b93f162c33b199bddd8739492d0de1720a4e02443db309ca3b8b28508e9da`
+Current build: 637,864 bytes, SHA-256
+`5c467d2637372c8bc65cd0347d6a2d503e6706d9240fbc6ed644ce3ac32e118d`
 (includes embedded `icon/param.json` and the 512×512 Kraken Auto Loader `icon/icon0.png`; icon status also treats a changed icon PNG as outdated).
 
 Host endpoints:
@@ -52,9 +54,9 @@ Host endpoints:
 - `POST /icon/install` → installs/updates `KRKN00001` Kraken Auto Loader tile
 - `POST /icon/remove` → uninstalls `KRKN00001`
 - `GET /packages/status` → installed state for each folder-app package
-- `POST /packages/install` `{"id": "<package id>"}` → downloads/verifies the
-  GitHub release asset, clears the target directory, and streams the ZIP
-  contents (or `.ffpkg`) into `/data/homebrew/` with `0777` modes
+- `GET /packages/updates[?refresh=1]` → validates installed content versions/hashes against the live repo catalog (or local fallback) and returns available package updates, kept `available_versions` for revert, and the source catalog mode
+- `POST /packages/install` `{"id": "<package id>", "version": "<optional kept version>", "uninstall": true|false}` → downloads/verifies the latest or chosen repo version, optionally uninstalls the current target first, and streams the ZIP contents (or `.ffpkg`) into `/data/homebrew/` with `0777` modes
+- `POST /packages/remove` `{"id": "<package id>"}` → removes the installed package target
 
 The browser panel wires Run/Save, the SAVED tab (Run/Delete), and the
 **INSTALL KRAKEN ICON** button. `icon/param.json` points the tile at

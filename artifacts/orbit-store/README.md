@@ -1,5 +1,8 @@
 # Orbit Store 1.9.7 — PS5 14.00 service patch + app image
 
+**Update policy:** In-app updates are disabled in this Kraken package; Kraken tests upstream updates on the test console before publishing them here. Prior tested versions are kept on the repo and available through Inkjet **UPDATES → Versions / Revert**.
+
+
 Kraken ships the Orbit Store **1.9.7** service and native TV app image, with a
 small local patch so the service runs on retail PS5 14.00 and extracted
 folder games/images are created with `0777` permissions.

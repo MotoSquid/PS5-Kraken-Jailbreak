@@ -38,6 +38,9 @@ class MockConsole:
         self.http_requests = []
         self.icon_state = "not installed"
         self.homebrew = set()
+        self.versions = {}
+        self.hashes = {}
+        self.catalog_path = None
         self.running = False
         self.listeners = []
         self.threads = []
@@ -161,6 +164,18 @@ class MockConsole:
         elif text.startswith("STAT "):
             rel = text[5:]
             reply = ("OK 1 0\n" if rel in self.homebrew else "OK 0\n").encode()
+        elif text.startswith("VERSION "):
+            rel = text[8:]
+            reply = (("OK %s\n" % self.versions[rel]) if rel in self.versions else "OK 0\n").encode()
+        elif text.startswith("HASH "):
+            rel = text[5:]
+            value = self.hashes.get(rel)
+            if value is None:
+                reply = b"OK 0\n"
+            elif isinstance(value, tuple):
+                reply = ("OK 1 %d %s\n" % (value[0], value[1])).encode()
+            else:
+                reply = ("OK 1 1 %s\n" % value).encode()
         elif text.startswith("RMTREE "):
             rel = text[7:]
             self.homebrew = {path for path in self.homebrew if path != rel and not path.startswith(rel + "/")}
@@ -217,11 +232,31 @@ class SavedPayloadHostTests(unittest.TestCase):
             cls.mock.start()
         except OSError as exc:
             raise unittest.SkipTest("mock console ports unavailable: %s" % exc)
+        import tempfile
+        with open(os.path.join(ROOT, "payloads", "catalog.json"), encoding="utf-8") as fp:
+            catalog_data = json.load(fp)
+        for item in catalog_data["payloads"]:
+            if item.get("id") == "eglantineps5":
+                item["previous_versions"] = [{
+                    "version": "v1.000.003",
+                    "content_version": "01.000.003",
+                    "filename": "EglantinePS5-v1.000.003-14.00-libcfix.zip",
+                    "url": "https://example.com/EglantinePS5-v1.000.003-14.00-libcfix.zip",
+                    "size": 10,
+                    "sha256": "1" * 64,
+                }]
+        fd, cls.temp_catalog = tempfile.mkstemp(prefix="inkjet-test-catalog-", suffix=".json")
+        with os.fdopen(fd, "w", encoding="utf-8") as fp:
+            json.dump(catalog_data, fp)
         cls.port = free_port()
         cls.log = open("/tmp/opencode-payload-saved-test.log", "w+")
+        env = dict(os.environ)
+        env["INKJET_REMOTE_CATALOG_URL"] = "off"
+        if cls.temp_catalog:
+            env["INKJET_CATALOG_PATH"] = cls.temp_catalog
         cls.proc = subprocess.Popen(
             [sys.executable, "host.py", "--port", str(cls.port), "--no-dns", "--ps5", HOST],
-            cwd=ROOT, stdout=cls.log, stderr=subprocess.STDOUT,
+            cwd=ROOT, stdout=cls.log, stderr=subprocess.STDOUT, env=env,
         )
         cls.base = "https://%s:%d" % (HOST, cls.port)
         deadline = time.time() + 10
@@ -250,6 +285,11 @@ class SavedPayloadHostTests(unittest.TestCase):
                 cls.proc.wait(timeout=5)
         if getattr(cls, "log", None):
             cls.log.close()
+        if getattr(cls, "temp_catalog", None):
+            try:
+                os.unlink(cls.temp_catalog)
+            except OSError:
+                pass
         if getattr(cls, "mock", None):
             cls.mock.stop()
 
@@ -338,7 +378,49 @@ class SavedPayloadHostTests(unittest.TestCase):
         status, body = request(self.base + "/packages/status")
         self.assertFalse(body["packages"]["eglantineps5"]["installed"])
 
+    def test_5b_package_updates_checker(self):
+        with open(os.path.join(ROOT, "payloads", "catalog.json"), encoding="utf-8") as fp:
+            catalog = json.load(fp)
+        packages = {p["id"]: p for p in catalog["payloads"] if p.get("type") == "package"}
+        orbit = packages["orbit-store-app"]
+        self.mock.versions = {"PPSA98515/sce_sys/param.json": "01.000.003",
+                              "PPSA99000/sce_sys/param.json": "01.000.123"}
+        self.mock.hashes = {"PPSA99177.ffpkg": (orbit["size"], orbit["sha256"])}
+        self.mock.homebrew = {"PPSA98515/eboot.bin", "PPSA99000/eboot.bin", "PPSA99177.ffpkg"}
+        status, body = request(self.base + "/packages/updates?refresh=1")
+        self.assertEqual(status, 200, body)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["source"], "local")
+        egl = body["packages"]["eglantineps5"]
+        self.assertTrue(egl["installed"])
+        self.assertTrue(egl["update_available"])
+        self.assertEqual(egl["installed_version"], "v1.000.003")
+        self.assertEqual(egl["latest_version"], "v1.000.004")
+        self.assertEqual([v["version"] for v in egl["available_versions"]], ["v1.000.004", "v1.000.003"])
+        self.assertEqual([u["id"] for u in body["updates"]], ["eglantineps5"])
+        self.assertFalse(body["packages"]["prospero-store"]["update_available"])
+        self.assertEqual(body["packages"]["prospero-store"]["state"], "up_to_date")
+        self.assertFalse(body["packages"]["orbit-store-app"]["update_available"])
+        self.assertEqual(body["packages"]["orbit-store-app"]["state"], "up_to_date")
+        # A different ffpkg hash is treated as an update even when its version is unknown.
+        self.mock.hashes["PPSA99177.ffpkg"] = (orbit["size"], "0" * 64)
+        status, body = request(self.base + "/packages/updates")
+        self.assertEqual(status, 200, body)
+        orb = body["packages"]["orbit-store-app"]
+        self.assertTrue(orb["update_available"])
+        self.assertEqual(orb["installed_version"], "unknown")
+        self.assertEqual(sorted(u["id"] for u in body["updates"]), ["eglantineps5", "orbit-store-app"])
+        self.mock.versions = {}
+        self.mock.hashes = {}
+        self.mock.homebrew = set()
+
     def test_6_validation_and_not_found(self):
+        status, body = request(self.base + "/packages/install",
+                               data=json.dumps({"id": "eglantineps5", "version": "../bad"}).encode())
+        self.assertEqual(status, 400, body)
+        status, body = request(self.base + "/packages/install",
+                               data=json.dumps({"id": "eglantineps5", "version": "v9.9.9"}).encode())
+        self.assertEqual(status, 404, body)
         status, body = request(self.base + "/payloads/save", data=b"{bad")
         self.assertEqual(status, 400, body)
         status, body = request(self.base + "/payloads/saved/run", data=json.dumps({"name": "../evil.elf"}).encode())

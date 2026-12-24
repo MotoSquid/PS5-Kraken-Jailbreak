@@ -1,5 +1,8 @@
 # Mariachii 01.000.004 (PS5 14.00 port)
 
+**Update policy:** In-app updates are disabled in this Kraken package; Kraken tests upstream updates on the test console before publishing them here. Prior tested versions are kept on the repo and available through Inkjet **UPDATES → Versions / Revert**.
+
+
 **Independent Switch 2 emulator for PS5 / PS5 Pro** (`PPSA99021`) using
 high-level emulation (HLE) with no guest firmware or game decryption keys.
 GPL-3.0-only. Compatibility and performance are alpha-level and vary by game.

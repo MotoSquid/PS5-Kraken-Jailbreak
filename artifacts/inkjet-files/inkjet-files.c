@@ -120,7 +120,7 @@ static int hash_file(const char *path, char hex[65], uint64_t *size) {
   if (!f) return -1;
   sha256_ctx ctx;
   sha256_init(&ctx);
-  uint8_t buf[16384];
+  uint8_t buf[65536];
   uint64_t total = 0;
   for (;;) {
     size_t got = fread(buf, 1, sizeof(buf), f);
@@ -499,6 +499,49 @@ static void do_rmtree(int fd, const char *rel) {
   }
 }
 
+static void do_version(int fd, const char *rel) {
+  if (!valid_rel_path(rel)) { reply(fd, "ERROR invalid path\n"); return; }
+  char full[640];
+  if (homebrew_path(full, sizeof(full), rel)) { reply(fd, "ERROR path too long\n"); return; }
+  FILE *f = fopen(full, "rb");
+  if (!f) { reply(fd, "OK 0\n"); return; }
+  char text[16385];
+  size_t got = fread(text, 1, sizeof(text) - 1, f);
+  fclose(f);
+  text[got] = 0;
+  const char *key = strstr(text, "\"contentVersion\"");
+  if (!key) { reply(fd, "OK 0\n"); return; }
+  const char *colon = strchr(key + 16, ':');
+  if (!colon) { reply(fd, "OK 0\n"); return; }
+  const char *p = colon + 1;
+  while (*p == ' ' || *p == '\t' || *p == '\n' || *p == '\r') p++;
+  if (*p != '"') { reply(fd, "OK 0\n"); return; }
+  p++;
+  int ok = p[2] == '.' && p[6] == '.' && p[10] == '"';
+  for (int i = 0; ok && i < 10; i++) {
+    if (i == 2 || i == 6) continue;
+    if (p[i] < '0' || p[i] > '9') ok = 0;
+  }
+  if (!ok) { reply(fd, "OK 0\n"); return; }
+  char line[32];
+  snprintf(line, sizeof(line), "OK %.10s\n", p);
+  reply(fd, line);
+}
+
+static void do_hash(int fd, const char *rel) {
+  if (!valid_rel_path(rel)) { reply(fd, "ERROR invalid path\n"); return; }
+  char full[640];
+  if (homebrew_path(full, sizeof(full), rel)) { reply(fd, "ERROR path too long\n"); return; }
+  struct stat st;
+  if (stat(full, &st) || !S_ISREG(st.st_mode)) { reply(fd, "OK 0\n"); return; }
+  char hex[65];
+  uint64_t size = 0;
+  if (hash_file(full, hex, &size)) { reply(fd, "ERROR hash failed\n"); return; }
+  char line[128];
+  snprintf(line, sizeof(line), "OK 1 %llu %s\n", (unsigned long long)size, hex);
+  reply(fd, line);
+}
+
 static void do_unpack(int fd) {
   struct timeval tv = {.tv_sec = 300};
   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
@@ -594,6 +637,10 @@ static int handle(int fd) {
     do_stat(fd, line + 5);
   } else if (!strncmp(line, "RMTREE ", 7)) {
     do_rmtree(fd, line + 7);
+  } else if (!strncmp(line, "VERSION ", 8)) {
+    do_version(fd, line + 8);
+  } else if (!strncmp(line, "HASH ", 5)) {
+    do_hash(fd, line + 5);
   } else if (!strcmp(line, "ICON_STATUS")) {
     do_icon_status(fd);
   } else if (!strcmp(line, "ICON_INSTALL")) {

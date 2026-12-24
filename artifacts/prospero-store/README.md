@@ -1,5 +1,8 @@
 # ProsperoStore v1.000.123 (PS5 14.00 port)
 
+**Update policy:** In-app updates are disabled in this Kraken package; Kraken tests upstream updates on the test console before publishing them here. Prior tested versions are kept on the repo and available through Inkjet **UPDATES → Versions / Revert**.
+
+
 **Native PS5 homebrew app store** (`PPSA99000`), installer/browser for the
 community catalog at [prosperostore.net](https://prosperostore.net)
 (300+ PS5 homebrew apps/games/tools/emulators). GPL-3.0. This is the
