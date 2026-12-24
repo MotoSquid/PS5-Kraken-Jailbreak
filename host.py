@@ -856,6 +856,12 @@ def console_rmtree_rel(rel):
         raise RuntimeError("console remove tree failed: %s" % reply[:160])
 
 
+def console_package_remove(entry):
+    rel = console_homebrew_rel(entry["target"])
+    ensure_console_files_protocol()
+    console_rmtree_rel(rel)
+
+
 def console_unpack_package(entry, path, progress=None):
     target = console_homebrew_rel(entry["target"])
     is_zip = str(entry.get("filename", "")).lower().endswith(".zip")
@@ -1351,6 +1357,42 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
     def handle_package_progress(self):
         return self.send_json_response(200, {"ok": True, "progress": package_progress_snapshot()})
 
+    def handle_package_remove(self):
+        learn_ps5_ip(self.client_address)
+        request, error = self.read_json_request()
+        if error:
+            return self.send_json_response(error[0], {"ok": False, "error": error[1]})
+        payload_id = request.get("id")
+        if not isinstance(payload_id, str) or not payload_id:
+            return self.send_json_response(400, {"ok": False, "error": "Missing package id"})
+        if not _PAYLOAD_RUN_LOCK.acquire(blocking=False):
+            return self.send_json_response(409, {"ok": False, "error": "Another payload operation is still running; wait and try again."})
+        try:
+            _PAYLOAD_RUN.update({"busy": True, "id": "package-remove:" + payload_id, "started": int(time.time())})
+            state = console_state(force=True)
+            if not state.get("jailbroken"):
+                return self.send_json_response(503, {"ok": False, "error": "PS5 is not jailbroken yet (TCP 9021 is not open)."})
+            try:
+                entries = payload_catalog_instance().load()
+                entry = next((e for e in entries if e["id"] == payload_id), None)
+                if entry is None:
+                    return self.send_json_response(404, {"ok": False, "error": "Unknown package: %s" % payload_id})
+                if entry.get("type") != "package":
+                    return self.send_json_response(400, {"ok": False, "error": "%s is not a folder-app package" % payload_id})
+                console_package_remove(entry)
+            except CatalogError as exc:
+                return self.send_json_response(400, {"ok": False, "error": str(exc)})
+            except (OSError, RuntimeError) as exc:
+                return self.send_json_response(502, {"ok": False, "error": "Remove failed: %s" % exc})
+            print("[LOG] PACKAGE_REMOVE: %s target=%s" % (entry["id"], entry["target"]), flush=True)
+            return self.send_json_response(200, {
+                "ok": True, "id": entry["id"], "name": entry["name"],
+                "target": entry["target"], "installed": False, "removed": True,
+            })
+        finally:
+            _PAYLOAD_RUN.update({"busy": False, "id": None, "started": 0})
+            _PAYLOAD_RUN_LOCK.release()
+
     def handle_package_install(self):
         learn_ps5_ip(self.client_address)
         request, error = self.read_json_request()
@@ -1551,6 +1593,8 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             return self.handle_payload_saved_delete()
         if path_only == "/packages/install":
             return self.handle_package_install()
+        if path_only == "/packages/remove":
+            return self.handle_package_remove()
         if path_only in ("/icon/install", "/icon/remove"):
             try:
                 body_length = max(0, int(self.headers.get("Content-Length", "0")))

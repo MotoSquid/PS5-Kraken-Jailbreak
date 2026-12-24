@@ -234,8 +234,12 @@ Kraken hero banner, and a searchable deck with list/grid views and four tabs:
   `GET /packages/status` and marks existing installs with a green `INSTALLED`
   badge (`Reinstall` button); **Install** downloads the pinned GitHub release
   ZIP/`.ffpkg`, verifies it, clears the package target, and streams entries to
-  the console over `POST /packages/install` with `0777` modes. Large archives
-  (RetroArch is 1.44 GB / ~2.4 GB unpacked) can take a few minutes.
+  the console over `POST /packages/install` with `0777` modes, with a single
+  download/install progress bar. **Remove** calls `POST /packages/remove` to
+  delete the package from `/data/homebrew/` so ShadowMountPlus stops
+  re-registering it on its next scan (if a stale tile remains on Home, delete it
+  once or restart HEN). Large archives (RetroArch is 1.44 GB / ~2.4 GB
+  unpacked) can take a few minutes.
 - **SAVED** — verified copies stored on the console in `/data/inkjet/payloads/`
   with **Run** and **Delete** actions (`/payloads/saved*` endpoints).
 - **BOOKMARKS** — local browser bookmarks persisted with `localStorage`; the

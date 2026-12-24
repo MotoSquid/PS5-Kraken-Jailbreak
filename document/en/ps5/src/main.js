@@ -365,6 +365,8 @@ body.dk-active:before{content:"";position:fixed;top:0;left:0;right:0;bottom:0;z-
 #dk-app article[data-installed="true"]{border-color:#216159}
 #dk-app .dk-btn.dk-install{background:linear-gradient(180deg,#b67a22 0%,#7a4d11 100%);border-color:rgba(255,180,67,.75);color:#fff4df}
 #dk-app .dk-btn.dk-install:hover:not(:disabled){background:linear-gradient(180deg,#d18d2a 0%,#8d5a14 100%)}
+#dk-app .dk-btn.dk-remove{background:rgba(74,29,16,.55);border-color:#a76550;color:#ffd6c8}
+#dk-app .dk-btn.dk-remove:hover:not(:disabled){background:rgba(94,38,21,.8)}
 #dk-app .dk-info p{margin:7px 0 10px;color:#b6ccd6;line-height:1.45;font-size:15px}
 #dk-app .dk-tag{font:11px 'Courier New',monospace;letter-spacing:1px;text-transform:uppercase;color:var(--dk-ice);font-weight:bold}
 #dk-app .dk-size{font:12px 'Courier New',monospace;letter-spacing:0;color:#acc6d3}
@@ -852,6 +854,44 @@ function inkjetDeckPollProgress(id) {
   }
 }
 
+function inkjetDeckRemovePackage(id) {
+  if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
+  var item = inkjetDeckFindCatalog(id);
+  var name = item ? item.name : id;
+  var target = item && item.target ? item.target : '/data/homebrew';
+  inkjetDeckSetBusy(true);
+  inkjetDeckOutput('');
+  inkjetDeckNotice('');
+  inkjetDeckShowProgress('Removing ' + name + ' from ' + target + '…', 50);
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('POST', '/packages/remove', true);
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    xhr.timeout = 120000;
+    xhr.onload = function () {
+      var res = null;
+      try { res = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      inkjetDeckSetBusy(false);
+      inkjetDeckHideProgress();
+      if (xhr.status >= 200 && xhr.status < 300 && res && res.ok) {
+        if (!inkjet.deckPackageStatus) inkjet.deckPackageStatus = {};
+        inkjet.deckPackageStatus[id] = { installed: false, target: res.target || target };
+        inkjetDeckNotice('Removed ' + name + ' from ' + (res.target || target) + '. ShadowMountPlus will stop re-adding it; if a stale tile remains on Home, delete it once or restart HEN.', 'ok');
+        inkjetDeckRender();
+      } else {
+        inkjetDeckNotice((res && res.error) || ('Remove failed (HTTP ' + xhr.status + ').'), 'err');
+      }
+    };
+    xhr.onerror = function () { inkjetDeckSetBusy(false); inkjetDeckHideProgress(); inkjetDeckNotice('Could not reach the host to remove ' + name + '.', 'err'); };
+    xhr.ontimeout = function () { inkjetDeckSetBusy(false); inkjetDeckHideProgress(); inkjetDeckNotice('Removing ' + name + ' timed out waiting for the host.', 'err'); };
+    xhr.send(JSON.stringify({ id: id }));
+  } catch (e) {
+    inkjetDeckSetBusy(false);
+    inkjetDeckHideProgress();
+    inkjetDeckNotice('Could not remove ' + name + ': ' + String((e && e.message) || e), 'err');
+  }
+}
+
 function inkjetDeckInstallPackage(id) {
   if (!inkjet.jailbroken || inkjet.deckBusy || inkjet.henBusy || inkjet.shelluiBusy) return;
   var item = inkjetDeckFindCatalog(id);
@@ -978,6 +1018,7 @@ function inkjetDeckCardHtml(entry, index) {
     actions += '<button type="button" class="dk-btn dk-save" data-action="save" data-id="' + dkEsc(item.id) + '"' + disabled + '>Save</button>';
   } else if (isPackage) {
     actions += '<button type="button" class="dk-btn dk-install" data-action="install" data-id="' + dkEsc(item.id) + '"' + disabled + '>' + (pkgInstalled ? 'Reinstall' : 'Install') + '</button>';
+    if (pkgInstalled) actions += '<button type="button" class="dk-btn dk-remove" data-action="remove" data-id="' + dkEsc(item.id) + '"' + disabled + '>Remove</button>';
   } else if (isSaved) {
     actions += '<button type="button" class="dk-btn dk-run" data-action="run-saved" data-name="' + dkEsc(item.name) + '"' + disabled + '>Run</button>';
     actions += '<button type="button" class="dk-btn dk-delete" data-action="delete-saved" data-name="' + dkEsc(item.name) + '"' + disabled + '>Delete</button>';
@@ -1404,6 +1445,8 @@ function inkjetDeckActivate(startView) {
         inkjetDeckSavePayload(btn.getAttribute('data-id'));
       } else if (action === 'install') {
         inkjetDeckInstallPackage(btn.getAttribute('data-id'));
+      } else if (action === 'remove') {
+        inkjetDeckRemovePackage(btn.getAttribute('data-id'));
       } else if (action === 'run-saved') {
         inkjetDeckRunSaved(btn.getAttribute('data-name'));
       } else if (action === 'delete-saved') {

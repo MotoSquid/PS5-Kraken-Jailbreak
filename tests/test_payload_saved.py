@@ -329,7 +329,16 @@ class SavedPayloadHostTests(unittest.TestCase):
         self.assertFalse(packages["prospero-store"]["installed"])
         self.assertFalse(packages["orbit-store-app"]["installed"])
 
-    def test_5_validation_and_not_found(self):
+    def test_5_package_remove(self):
+        self.mock.homebrew = {"PPSA98515/eboot.bin"}
+        status, body = request(self.base + "/packages/remove", json.dumps({"id": "eglantineps5"}).encode())
+        self.assertEqual(status, 200, body)
+        self.assertTrue(body["ok"])
+        self.assertTrue(body["removed"])
+        status, body = request(self.base + "/packages/status")
+        self.assertFalse(body["packages"]["eglantineps5"]["installed"])
+
+    def test_6_validation_and_not_found(self):
         status, body = request(self.base + "/payloads/save", data=b"{bad")
         self.assertEqual(status, 400, body)
         status, body = request(self.base + "/payloads/saved/run", data=json.dumps({"name": "../evil.elf"}).encode())
