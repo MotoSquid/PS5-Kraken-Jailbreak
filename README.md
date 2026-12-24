@@ -93,7 +93,7 @@ Everlune, Alisa and the other installed apps (created and tested on retail
 </p>
 
 <p align="center">
-  <em>Left: <strong>PAYLOADS</strong> tab with runnable ELF payloads (Run / Save). Right: <strong>PACKAGES</strong> tab with install-only folder-app packages clearly badged <code>FOLDER APP</code>.</em>
+  <em>Left: <strong>PAYLOADS</strong> tab with runnable ELF payloads. Right: <strong>PACKAGES</strong> tab with install-only folder-app packages clearly badged <code>FOLDER APP</code>. Save buttons and the SAVED tab were added in the same update.</em>
 </p>
 
 ---
