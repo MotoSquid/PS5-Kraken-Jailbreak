@@ -10,7 +10,7 @@ This package contains no game files, firmware, keys, or BIOS.
 
 ## Artifact
 
-- **Release asset:** [`Mariachii-01.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/Mariachii-01.000.004-14.00-libcfix.zip)
+- **Release asset:** [`Mariachii-01.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/Mariachii-01.000.004-14.00-libcfix.zip)
 - **Size:** `114,194,394` bytes
 - **SHA-256:** `a0affbe4c35eb4dacfe23ea42d250a9d937de50190a3272f9e4295d7183dcd0d`
   (also in `Mariachii-01.000.004-14.00-libcfix.zip.sha256`)

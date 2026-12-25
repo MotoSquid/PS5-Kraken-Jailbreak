@@ -11,7 +11,7 @@ This package contains no game files, keys, firmware, or BIOS.
 
 ## Artifact
 
-- **Release asset:** [`EglantinePS5-v1.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/EglantinePS5-v1.000.004-14.00-libcfix.zip)
+- **Release asset:** [`EglantinePS5-v1.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/EglantinePS5-v1.000.004-14.00-libcfix.zip)
 - **Size:** `119,987,492` bytes
 - **SHA-256:** `146b30f1625c550d0ba2be5a5b7ae75f27a2e1b724c4f0d0f7a9ec3639b696fb`
   (also in `EglantinePS5-v1.000.004-14.00-libcfix.zip.sha256`)

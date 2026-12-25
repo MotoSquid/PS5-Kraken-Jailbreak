@@ -10,7 +10,7 @@ closest "Orbit Store, but for all PS5 homebrew" app.
 
 ## Artifact
 
-- **Release asset:** [`PPSA99000-01.000.123-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99000-01.000.123-14.00-libcfix.zip)
+- **Release asset:** [`PPSA99000-01.000.123-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PPSA99000-01.000.123-14.00-libcfix.zip)
 - **Size:** `32,494,604` bytes
 - **SHA-256:** `d55a21617d5bdddabf048e55375736c1c3a0eaeac1dd44502850d019d5f5e6e5`
   (also in `PPSA99000-01.000.123-14.00-libcfix.zip.sha256`)

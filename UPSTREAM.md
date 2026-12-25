@@ -37,12 +37,12 @@ a clear folder to run.
 - `artifacts/kstuff/**` (kstuff-ng no-TF P3 payload, license, patches and verification notes; historical P2 retained)
 - `artifacts/shadowmountplus/**` (ShadowMountPlus 1.7beta13 14.00 retail-fallback build, patch and checksums)
 - `artifacts/orbit-store/**` (Orbit Store 1.9.7 14.00 service patch scripts/stubs, app image checksum, global fakelib copies and checksums; `orbit-store.elf` and `PPSA99177.ffpkg` are release assets)
-- `artifacts/retroarch/**` (optional RetroArch v4.7.0-beta-4 14.00 folder build notes, libc hash fix, `mount-retro.elf` and checksums; full ZIP is a v1.1.0 release asset)
+- `artifacts/retroarch/**` (optional RetroArch v4.7.0-beta-4 14.00 folder build notes, libc hash fix, `mount-retro.elf` and checksums; full ZIP is a v2.0.0 release asset)
 - `artifacts/payload-manager/**` (optional unmodified upstream PS5 Payload Manager v0.6.6 ELF, GPL-3.0 licence, checksum and 14.00 verification notes)
-- `artifacts/prospero-store/**` (optional ProsperoStore v1.000.123 14.00 port notes, libc fix checksum and HEN allowlist/verification; patched ZIP is a v1.1.0 release asset)
-- `artifacts/recomp-store/**` (optional RecompStore v4.0.0 14.00 port notes, rebuilt payloads and checksums; patched ZIP and full installer are v1.1.0 release assets)
-- `artifacts/eglantineps5/**` (optional EglantinePS5 v1.000.004 14.00 port notes, libc hash fix, screenshots/boot traces and checksum; patched ZIP is a v1.1.0 release asset)
-- `artifacts/mariachii/**` (optional Mariachii 01.000.004 14.00 libc-fix notes, param metadata and checksum; patched ZIP is a v1.1.0 release asset)
+- `artifacts/prospero-store/**` (optional ProsperoStore v1.000.123 14.00 port notes, libc fix checksum and HEN allowlist/verification; patched ZIP is a v2.0.0 release asset)
+- `artifacts/recomp-store/**` (optional RecompStore v4.0.0 14.00 port notes, rebuilt payloads and checksums; patched ZIP and full installer are v2.0.0 release assets)
+- `artifacts/eglantineps5/**` (optional EglantinePS5 v1.000.004 14.00 port notes, libc hash fix, screenshots/boot traces and checksum; patched ZIP is a v2.0.0 release asset)
+- `artifacts/mariachii/**` (optional Mariachii 01.000.004 14.00 libc-fix notes, param metadata and checksum; patched ZIP is a v2.0.0 release asset)
 
 ## Bundled bootstrapper
 
@@ -204,7 +204,7 @@ a clear folder to run.
 - Upstream [`elripalda/RecompStore`](https://github.com/elripalda/RecompStore)
   `v4.0.0` (commit `7d2d9bac4c09c05f2299aefa2010b9d6e9e566fc`,
   GPL-3.0-or-later), release `PPSA92000.zip` SHA-256 `e972a974…`.
-- Patched release assets (v1.1.0):
+- Patched release assets (v2.0.0):
   `PPSA92000-04.000.000-14.00-libcfix-payloads.zip` (`25,740,203` B, SHA-256
   `5be13f97…`), `RecompStore-Installer-14.00.elf` (`26,796,232` B, SHA-256
   `f02bd11f…`), and rebuilt payloads under `artifacts/recomp-store/payloads/`;

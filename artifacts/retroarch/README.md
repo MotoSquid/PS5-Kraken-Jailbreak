@@ -6,7 +6,7 @@
 **Optional package.** RetroArch is not required for Kraken, ShadowMountPlus or
 Orbit Store. Install it only if you want the bundled RetroArch/libretro setup.
 
-**Release asset:** [`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
+**Release asset:** [`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
 
 - Size: `1,560,043,458` bytes
 - SHA-256: `3ca290cfcf4a0344cafe525b2b489a427ad2c84b3fe99312734543855e24b1c9`

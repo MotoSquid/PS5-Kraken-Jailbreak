@@ -15,6 +15,8 @@
 
 [![Buy Me a Coffee](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/motoxsquid)
 
+**Releases:** [Inkjet 1.0 stable](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v1.0.0) · [Inkjet 2.0 Tester (experimental 14.10+)](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v2.0.0)
+
 <img src="assets/inkjet-1-start.jpg" alt="Inkjet launcher ready screen" width="820">
 
 </div>
@@ -693,7 +695,7 @@ retail **PS5 14.00** unless stated otherwise.
 <summary><strong>RetroArch PS5 v4.7.0-beta-4 (optional)</strong></summary>
 
 - **What it is:** **optional** folder build; release asset
-  [`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
+  [`PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PS5_RetroArch-v4.7.0-beta-4-14.00-libcfix.zip)
   (`1,560,043,458` B, SHA-256
   `3ca290cfcf4a0344cafe525b2b489a427ad2c84b3fe99312734543855e24b1c9`).
 - **What we did to make it work:**
@@ -770,7 +772,7 @@ retail **PS5 14.00** unless stated otherwise.
     `/data/AniketosHEN_2.0/config.ini`; without it, ShadowMountPlus sandbox
     `/data` denies `opendir`, and ProsperoStore hangs before its first frame
     waiting for elevation (debug trace captured).
-- **Release asset:** [`PPSA99000-01.000.123-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA99000-01.000.123-14.00-libcfix.zip)
+- **Release asset:** [`PPSA99000-01.000.123-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PPSA99000-01.000.123-14.00-libcfix.zip)
   (`32,494,604` B, SHA-256
   `d55a21617d5bdddabf048e55375736c1c3a0eaeac1dd44502850d019d5f5e6e5`;
   checksum file in `artifacts/prospero-store/`).
@@ -807,9 +809,9 @@ retail **PS5 14.00** unless stated otherwise.
     `RecompStore-Installer-14.00.elf` with the update-locked ZIP embedded;
     `Settings > Check for Updates` still refreshes apps/catalog.
 - **Release assets:**
-  [`PPSA92000-04.000.000-14.00-libcfix-payloads.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip)
+  [`PPSA92000-04.000.000-14.00-libcfix-payloads.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip)
   (`25,740,203` B, SHA-256 `5be13f974e0c1fe8461828a545627b181cd480fd148c3d97444dc6f6451a7a0b`),
-  [`RecompStore-Installer-14.00.elf`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/RecompStore-Installer-14.00.elf)
+  [`RecompStore-Installer-14.00.elf`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/RecompStore-Installer-14.00.elf)
   (`26,796,232` B, SHA-256 `f02bd11fe1df7ce0954c082bc4657167369c2500f044d172d268081c109759d6`),
   and individual rebuilt payloads under `artifacts/recomp-store/payloads/`.
   Checksum files are in `artifacts/recomp-store/`.
@@ -841,7 +843,7 @@ retail **PS5 14.00** unless stated otherwise.
   - deployed `/data/homebrew/PPSA98515` with `0777` modes, added `PPSA98515`
     to the AniketosHEN `[app_jailbreak] exact_title_ids` allowlist, and used
     ShadowMountPlus 1.7beta13 + TCP `9021` loader.
-- **Release asset:** [`EglantinePS5-v1.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/EglantinePS5-v1.000.004-14.00-libcfix.zip)
+- **Release asset:** [`EglantinePS5-v1.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/EglantinePS5-v1.000.004-14.00-libcfix.zip)
   (checksum in `artifacts/eglantineps5/`).
 - **Verified:** retail 14.00 launch with `elevation=existing` and
   `game loaded (status 0)`; the user's **Zelda: Ocarina of Time** `v131072`
@@ -868,7 +870,7 @@ retail **PS5 14.00** unless stated otherwise.
     are stored `0777`;
   - added `PPSA99021` to the HEN app-jailbreak allowlist and documented the
     `/data/homebrew/PPSA99021` + `/data/mariachii/` setup.
-- **Release asset:** [`Mariachii-01.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/Mariachii-01.000.004-14.00-libcfix.zip)
+- **Release asset:** [`Mariachii-01.000.004-14.00-libcfix.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/Mariachii-01.000.004-14.00-libcfix.zip)
   (checksum in `artifacts/mariachii/`).
 - **Status:** libc-fixed package and allowlist prepared with the same 14.00 fix
   as EglantinePS5; this build was **not separately runtime-tested** in the
@@ -965,7 +967,7 @@ Kraken now uses the **Galberik Userland 2.0** userland chain as the experimental
 
 If you have a PS5 on **14.10 or newer** and want to help:
 
-1. Download the **[PS5 14.10+ testing package](Tester/experimental-14.10/kraken-14.10-tester-package.zip)** and read its [testing instructions](Tester/experimental-14.10/README.md).
+1. Download the **[PS5 14.10+ testing package](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/kraken-14.10-tester-package.zip)** from the **v2.0.0 Tester release** (also in [`Tester/experimental-14.10/`](Tester/experimental-14.10/)) and read its [testing instructions](Tester/experimental-14.10/README.md).
 2. Unzip it and double-click the one-click launcher for your OS (`Kraken-Test-Setup-Windows.bat`, `Kraken-Test-Setup-macOS.command`, or `Kraken-Test-Setup-Linux.sh`). It auto-detects your PC LAN IP, sets up DNS/HTTPS, and relays calibration telemetry to the Kraken collector.
 3. Set the PS5 Manual DNS to the IP printed by the launcher, open **User's Guide**, and keep the page open. This minimal test page shows a large **YES — KRAKEN 2.0 WORKED!** or **NO — <reason>**; no HEN is loaded.
 4. On success the PS5 also displays **Welcome to Kraken 2.0!** as a debug notification. Report the result in an issue. 14.10 uses the existing `probe1410`; newer profiles run best-effort and report where they stop. Calibration telemetry is automatically relayed to the Kraken experimental collector so tester firmware/stage results can be compiled for offset calibration.

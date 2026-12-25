@@ -9,12 +9,12 @@ GPL-3.0-or-later.
 
 ## Artifacts
 
-- **Folder-app ZIP:** [`PPSA92000-04.000.000-14.00-libcfix-payloads.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip)
+- **Folder-app ZIP:** [`PPSA92000-04.000.000-14.00-libcfix-payloads.zip`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/PPSA92000-04.000.000-14.00-libcfix-payloads.zip)
   - Size: `25,740,203` bytes
   - SHA-256: `5be13f974e0c1fe8461828a545627b181cd480fd148c3d97444dc6f6451a7a0b`
   - (`PPSA92000-04.000.000-14.00-libcfix-payloads.zip.sha256` in this folder)
 - **Standalone installer (full, embedded patched ZIP):**
-  [`RecompStore-Installer-14.00.elf`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v1.1.0/RecompStore-Installer-14.00.elf)
+  [`RecompStore-Installer-14.00.elf`](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/download/v2.0.0/RecompStore-Installer-14.00.elf)
   - Size: `26,796,232` bytes
   - SHA-256: `f02bd11fe1df7ce0954c082bc4657167369c2500f044d172d268081c109759d6`
   - (`RecompStore-Installer-14.00.elf.sha256` in this folder)
