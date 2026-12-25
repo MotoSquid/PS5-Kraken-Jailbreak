@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="38" viewBox="0 0 200 38">
+  <title>Buy Me a Coffee on Ko-fi</title>
+  <path d="M1 19 17 2H183L199 19 183 36H17Z" fill="#061e31" stroke="#158c98" stroke-width="1.5"/>
+  <path d="M12 19l6-2-2 2 2 2zM188 19l-6-2 2 2-2 2z" fill="#f8b74b"/>
+  <g stroke="#4bc3c6" stroke-width="1.5" fill="none" stroke-linejoin="round">
+    <path d="M27 13h16v7a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7zM43 14h2a4 4 0 0 1 0 8h-2M26 29h19"/>
+  </g>
+  <path fill="#f8b74b" d="M35 24c-1-1-5-4-5-6 0-3 4-3.5 5-1 1-2.5 5-2 5 1 0 2-4 5-5 6Z"/>
+  <text x="114" y="24" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="14" fill="#fff4db">Buy Me a Coffee</text>
+</svg>
