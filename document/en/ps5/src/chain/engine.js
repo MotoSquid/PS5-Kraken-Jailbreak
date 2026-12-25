@@ -324,7 +324,7 @@ async function runDirectActions(s) {
     expBeacon('EXP_FAIL', 'stage=scan|' + msg);
     return { ok: false, verdict: 'galberik: ' + msg, experimental: true, engine: 'galberik' };
   }
-  const CHAIN_OFF = Math.max(stageSize - 0x8000, KSHIFT + KR_STAGE_SIZE + 0x100);
+  const CHAIN_OFF = Math.max(stageSize - 0x8000, 0x21100); // 0x1000 KSHIFT + 0x20000 arena + 0x100 margin
   logger.info(`[LAB] composite stage base=${toHex(stageBase)} segments=${segBufs.length} size=${stageSize} chainOff=0x${CHAIN_OFF.toString(16)}`);
   expBeacon('EXP_STAGE', `base=0x${stageBase.toString(16)}|segments=${segBufs.length}|size=${stageSize}|chainOff=0x${CHAIN_OFF.toString(16)}`);
   const stageSetU8 = (off, val) => {
