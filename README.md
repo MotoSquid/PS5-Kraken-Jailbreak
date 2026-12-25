@@ -58,7 +58,7 @@ contributors from across the PS5 homebrew community.
 Open **User's Guide** on a PS5 on firmware **14.00 or 14.10**, press **Jailbreak**,
 then press **Load HEN**:
 
-> **Default 14.00/14.10 chain: Legacy Galberik 1.0.** The calibrated legacy Kraken chain is the default and stable path. **Galberik 2.0** remains available as an experimental opt-in with `?engine=galberik` and is still being stabilized on 14.00+.
+> **Default 14.00/14.10 chain: Legacy Galberik 1.0.** The calibrated legacy Kraken chain is the default and stable path. **Galberik 2.0** remains available as an experimental opt-in with `?engine=galberik`; its 14.00 GC/OOM fix is merged and verified end-to-end on retail 14.00 (probe → kernel R/W → ELF loader → HEN).
 
 1. **Jailbreak** runs the exploit (`probe757` on 14.00, `probe1410` on 14.10).
 2. **Load HEN** starts **AniketosHEN 2.1** (`util`, `daemon`, ShellUI Toolbox
@@ -962,7 +962,7 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 
 **Experimental opt-in — Legacy Galberik 1.0 is the default validated chain for PS5 14.00.**
 
-The **Legacy Galberik 1.0** calibrated chain is now the default for 14.00/14.10 and has been verified end-to-end on retail 14.00 (jailbreak → probe757 → kernel R/W → ELF loader → HEN). **Galberik Userland 2.0** is an experimental alternative engine (`?engine=galberik`) using the same Inkjet page, Kraken kernel probe/payload loader, and HEN handoff; it is still being stabilized on 14.00+ and 14.10+ profiles need calibration data from real consoles.
+The **Legacy Galberik 1.0** calibrated chain is the default for 14.00/14.10 and has been verified end-to-end on retail 14.00 (jailbreak → probe757 → kernel R/W → ELF loader → HEN). **Galberik Userland 2.0** is an experimental alternative engine (`?engine=galberik`, or the default on the `testing` branch) using the same Inkjet page, Kraken kernel probe/payload loader, and HEN handoff. Its 14.00 GC/OOM issue is fixed (`FinalizationRegistry`-gated GC pressure, chunked 8-bit string building, and release of temporary font/marker allocations) and has been verified end-to-end on retail 14.00; 14.10+ profiles still need calibration data from real consoles.
 
 > On the full Inkjet page, the first attempt can occasionally show the PS5 dialog **“There is not enough free system memory.”** Press **OK** and let User's Guide reload; the retry can complete normally.
 

@@ -2,19 +2,20 @@
 function checkTrigger() {
   const family = 'galberik_2_0_fake_font_trigger';
   const before = thenGetterCalls();
-  addFamily(family, null);
+  const face = addFamily(family, null);
   installThenGetter(() => {});
   try {
     measure(family, 10);
   } finally {
     restoreThenGetter();
+    removeFace(face);
   }
   const getterCalls = thenGetterCalls() - before;
   if (!(getterCalls > 0)) fail('Unable to trigger font loading', { getterCalls });
 }
 //#endregion
 //#region Flow
-function autoCalibrate() {
+async function autoCalibrate() {
   const runtime = {
     keysInGetter: TUNING.keysInGetter,
     spray: TUNING.spray,
@@ -64,7 +65,7 @@ function autoCalibrate() {
   runtime.requestAddr = requestAddr;
   if (!runtime.moduleBase) fail('Unable to locate module base');
   dropStringRefs();
-  gcPressure();
+  await gcPressure();
   const spray = stageFinalSpray(runtime);
   if (spray.length !== runtime.finalSpray || !spray.every((item) => item.length === layout.chars)) {
     fail('Unable to prepare final spray', { expected: runtime.finalSpray });
