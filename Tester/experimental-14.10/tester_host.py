@@ -57,7 +57,7 @@ def load_relay_url(cli_value):
         return ""
 
 
-UPDATE_RAW = "https://raw.githubusercontent.com/MotoSquid/PS5-Kraken-Jailbreak/main/"
+UPDATE_RAW = "https://raw.githubusercontent.com/MotoSquid/PS5-Kraken-Jailbreak/testing/"
 UPDATE_FILES = [
     ("Tester/experimental-14.10/relay_config.json", "relay_config.json"),
     ("document/en/ps5/experimental.html", "document/en/ps5/experimental.html"),
@@ -75,11 +75,23 @@ UPDATE_FILES = [
     ("document/en/ps5/src/poc/payload.probe757.js", "document/en/ps5/src/poc/payload.probe757.js"),
     ("document/en/ps5/src/poc/payload.probe1410.js", "document/en/ps5/src/poc/payload.probe1410.js"),
     ("document/en/ps5/src/poc/probe757_payload.elf", "document/en/ps5/src/poc/probe757_payload.elf"),
+    ("document/en/ps5/src/chain1420/engine.js", "document/en/ps5/src/chain1420/engine.js"),
+    ("document/en/ps5/src/chain1420/firmware/offsets/14.20.js", "document/en/ps5/src/chain1420/firmware/offsets/14.20.js"),
+    ("document/en/ps5/src/chain1420/firmware/calibration/14.20.js", "document/en/ps5/src/chain1420/firmware/calibration/14.20.js"),
+    ("document/en/ps5/src/chain1420/firmware/impl.js", "document/en/ps5/src/chain1420/firmware/impl.js"),
+    ("document/en/ps5/src/chain1420/webkit/arw.js", "document/en/ps5/src/chain1420/webkit/arw.js"),
+    ("document/en/ps5/src/chain1420/webkit/fontranges-entry.js", "document/en/ps5/src/chain1420/webkit/fontranges-entry.js"),
+    ("document/en/ps5/src/chain1420/native/boot.fast.js", "document/en/ps5/src/chain1420/native/boot.fast.js"),
+    ("document/en/ps5/src/chain1420/native/rop.js", "document/en/ps5/src/chain1420/native/rop.js"),
+    ("document/en/ps5/src/chain1420/native/call.js", "document/en/ps5/src/chain1420/native/call.js"),
+    ("document/en/ps5/src/chain1420/native/arena.js", "document/en/ps5/src/chain1420/native/arena.js"),
+    ("document/en/ps5/src/chain1420/userland.js", "document/en/ps5/src/chain1420/userland.js"),
+    ("document/en/ps5/src/chain1420/elfldr.elf", "document/en/ps5/src/chain1420/elfldr.elf"),
 ]
 
 
 def refresh_from_github(root, timeout=3.0):
-    """Pull latest page/chain/probe/relay files from repo main; keep bundle on failure."""
+    """Pull latest page/chain/probe/relay files from repo testing; keep bundle on failure."""
     root = pathlib.Path(root)
     if not (root / "document" / "en" / "ps5" / "experimental.html").is_file():
         return 0
@@ -312,7 +324,7 @@ def main():
     ap.add_argument("--relay-url", default="")
     ap.add_argument("--no-dns", action="store_true")
     ap.add_argument("--auto", action="store_true", help="one-click mode: auto-detect LAN IP and try firewall setup")
-    ap.add_argument("--no-update", action="store_true", help="skip fetching latest page/chain/probe files from GitHub main")
+    ap.add_argument("--no-update", action="store_true", help="skip fetching latest page/chain/probe files from GitHub testing")
     args = ap.parse_args()
     ip = args.ip
     if not ip:
@@ -328,7 +340,7 @@ def main():
     if not args.no_update:
         changed = refresh_from_github(ROOT)
         if changed:
-            print("[update] refreshed %d page/chain/probe file(s) from GitHub main" % changed, flush=True)
+            print("[update] refreshed %d page/chain/probe file(s) from GitHub testing" % changed, flush=True)
     relay = load_relay_url(args.relay_url)
     state = State(relay)
     fw_note = try_firewall(args.dns_port, args.https_port) if args.auto else "manual if prompted"

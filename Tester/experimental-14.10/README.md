@@ -7,6 +7,14 @@ Kraken probe, kernel read/write, ELF loader, and HEN handoff). The 14.00 path
 uses the validated full Inkjet page; 14.10+ uses the minimal **YES or NO**
 tester page. No HEN is loaded and the 14.10+ page is intentionally simple.
 
+Firmware routing in this tester build:
+- **14.20:** vendored FontRanges 14.20 chain (Unkown607, MIT).
+- **14.10 / 14.40 / 14.42:** Galberik 2.0 tester path with the shared probes
+  unchanged; 14.40/14.42 resolve missing WebKit r8/r9/rsp gadgets on-console
+  and emit calibration telemetry before the ROP init trigger.
+- **Experimental diagnostics:** profile, discover, gadget-scan, tail-miss,
+  init-trigger, pagehide and JS-error beacons are emitted by the tester adapter.
+
 - On success the page shows a huge **YES — KRAKEN 2.0 WORKED!** and the PS5
   also shows **Welcome to Kraken 2.0!** as a debug notification.
 - On failure the page shows **NO — <reason>**.
@@ -45,8 +53,9 @@ tester page. No HEN is loaded and the 14.10+ page is intentionally simple.
 
 ## What is collected
 
-Only calibration telemetry: firmware/User-Agent, WebKit module base, Galberik
-profile/heap/OOB marker results, stage scan sizes, probe stage beacons,
+Only calibration telemetry: firmware/User-Agent, build id, WebKit module base,
+Galberik profile/heap/OOB marker results, stage scan sizes and top runs,
+gadget-scan/discover results, tail setup/miss reason, probe stage beacons,
 fd-table/JIT/ELF loader results, YES/NO status, and failure messages. No PSN
 credentials, account data, Wi-Fi passwords, or personal files.
 
@@ -67,7 +76,7 @@ User's Guide — no local PC or package needed.
 ## Automatic updates
 
 On launch, `tester_host.py` refreshes the page, Galberik chain, probes, ELF
-payload and relay config from the repository `main` branch when online (bundled
-files are used as fallback offline). Future chain/probe/collector fixes therefore
-do not require testers to re-download the package; just restart the launcher.
-Use `--no-update` for fully offline runs.
+payload and relay config from the repository `testing` branch when online
+(bundled files are used as fallback offline). Future chain/probe/collector
+fixes therefore do not require testers to re-download the package; just
+restart the launcher. Use `--no-update` for fully offline runs.

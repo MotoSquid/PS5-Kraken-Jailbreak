@@ -87,6 +87,19 @@ async function main() {
 
   if (version.console !== 5) throw new Error(`Unsupported console ${version.console}`);
 
+  // PS5 14.20: use the dedicated FontRanges chain (Unkown607, MIT) vendored
+  // under src/chain1420/.
+  if (FW_VERSION === '14.20') {
+    if (typeof send_beacon_sync !== 'function') {
+      await load_script('src/telemetry.js?v=' + Date.now());
+    }
+    await load_script('src/chain1420/engine.js?v=' + Date.now());
+    if (typeof krakenFontRanges1420Main !== 'function') {
+      throw new Error('FontRanges 14.20 adapter failed to load');
+    }
+    return krakenFontRanges1420Main();
+  }
+
   if (engine === 'legacy') {
     await load_script(`src/firmware/offsets/${FW_VERSION}.js?v=${Date.now()}`);
     if (typeof OFFSETS === 'undefined' || OFFSETS.firmware !== FW_VERSION) {
@@ -137,7 +150,8 @@ async function main() {
   // Kraken probe/payload handoff; 14.00 is validated, 14.10+ needs tester data.
   logger.info(`engine=galberik (experimental) firmware=${FW_VERSION}`);
   try {
-    send_beacon_sync('BOOT', `rev=experimental-galberik20-${FW_VERSION}|engine=galberik|fw=${FW_VERSION}|ua=${navigator.userAgent}`);
+    const buildId = (typeof globalThis.__krakenBuild === 'string') ? globalThis.__krakenBuild : 'unknown';
+    send_beacon_sync('BOOT', `rev=experimental-galberik20-${FW_VERSION}|engine=galberik|fw=${FW_VERSION}|build=${buildId}|ua=${navigator.userAgent}`);
   } catch (ignore_boot_beacon) {}
   const chain_scripts = [
     'src/chain/notify.js',
