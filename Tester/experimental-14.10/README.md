@@ -75,8 +75,9 @@ User's Guide — no local PC or package needed.
 
 ## Automatic updates
 
-On launch, `tester_host.py` refreshes the page, Galberik chain, probes, ELF
-payload and relay config from the repository `testing` branch when online
-(bundled files are used as fallback offline). Future chain/probe/collector
-fixes therefore do not require testers to re-download the package; just
-restart the launcher. Use `--no-update` for fully offline runs.
+On launch, `tester_host.py` refreshes the page, Galberik chain, 14.20 chain,
+probes, ELF payload, launcher host itself (`tester_host.py`, applied on the
+next launch), and relay config from the repository `testing` branch when online
+(bundled files are used as fallback offline). Future chain/probe/collector/host
+fixes therefore do not require testers to re-download the package; just restart
+the launcher. Use `--no-update` for fully offline runs.

@@ -59,6 +59,7 @@ def load_relay_url(cli_value):
 
 UPDATE_RAW = "https://raw.githubusercontent.com/MotoSquid/PS5-Kraken-Jailbreak/testing/"
 UPDATE_FILES = [
+    ("Tester/experimental-14.10/tester_host.py", "tester_host.py"),
     ("Tester/experimental-14.10/relay_config.json", "relay_config.json"),
     ("document/en/ps5/experimental.html", "document/en/ps5/experimental.html"),
     ("document/en/ps5/index.html", "document/en/ps5/index.html"),
@@ -91,7 +92,7 @@ UPDATE_FILES = [
 
 
 def refresh_from_github(root, timeout=3.0):
-    """Pull latest page/chain/probe/relay files from repo testing; keep bundle on failure."""
+    """Pull latest page/chain/probe/relay/host files from repo testing; keep bundle on failure."""
     root = pathlib.Path(root)
     if not (root / "document" / "en" / "ps5" / "experimental.html").is_file():
         return 0
