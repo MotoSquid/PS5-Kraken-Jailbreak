@@ -85,7 +85,10 @@
               'src/chain/heap.js', 'src/chain/fake.js', 'src/chain/calibrate.js', 'src/chain/engine.js'
             ];
             for (var i = 0; i < scripts.length; i++) await load(scripts[i]);
-            globalThis.POC_SCRIPT = fwText === '14.10' ? 'payload.probe1410.js' : 'payload.probe757.js';
+            globalThis.POC_SCRIPT = (typeof probeScriptForFirmware === 'function')
+              ? probeScriptForFirmware(fwText)
+              : (fwText === '14.10' ? 'payload.probe1410.js' : 'payload.probe757.js');
+            logger.info('firmware ' + fwText + ': selecting ' + globalThis.POC_SCRIPT);
             resultEl.textContent = 'RUNNING — ' + globalThis.POC_SCRIPT;
             var resp = await fetch('src/poc/' + globalThis.POC_SCRIPT + '?v=' + Date.now());
             if (!resp.ok) throw new Error('Probe fetch HTTP ' + resp.status);

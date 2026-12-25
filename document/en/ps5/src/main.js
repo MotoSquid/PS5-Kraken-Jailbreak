@@ -115,9 +115,14 @@ async function main() {
     if (!GEOMETRY.calibrated) {
       logger.info(`geometry: placeholder values for ${FW_VERSION}`);
     }
-    if (FW_VERSION === '14.10' && (globalThis.POC_SCRIPT === 'payload.probe757.js' || globalThis.POC_SCRIPT === 'payload.probe757.exp.js')) {
-      globalThis.POC_SCRIPT = 'payload.probe1410.js';
-      logger.info('firmware 14.10: selecting payload.probe1410.js');
+    const fwProbe = (typeof probeScriptForFirmware === 'function')
+      ? probeScriptForFirmware(FW_VERSION)
+      : (FW_VERSION === '14.10' ? 'payload.probe1410.js' : 'payload.probe757.js');
+    if (typeof globalThis.POC_SCRIPT !== 'string' || !globalThis.POC_SCRIPT) {
+      globalThis.POC_SCRIPT = fwProbe;
+    } else if (fwProbe !== 'payload.probe757.js' && (globalThis.POC_SCRIPT === 'payload.probe757.js' || globalThis.POC_SCRIPT === 'payload.probe757.exp.js')) {
+      globalThis.POC_SCRIPT = fwProbe;
+      logger.info(`firmware ${FW_VERSION}: selecting ${fwProbe}`);
     }
     await load_script('src/firmware/impl.js?v=' + Date.now());
     await load_script('src/webkit/arw.js?v=' + Date.now());
@@ -165,11 +170,14 @@ async function main() {
   for (const src of chain_scripts) {
     await load_script(src + '?v=' + Date.now());
   }
+  const fwProbe = (typeof probeScriptForFirmware === 'function')
+    ? probeScriptForFirmware(FW_VERSION)
+    : (FW_VERSION === '14.10' ? 'payload.probe1410.js' : 'payload.probe757.js');
   if (typeof globalThis.POC_SCRIPT !== 'string' || !globalThis.POC_SCRIPT) {
-    globalThis.POC_SCRIPT = FW_VERSION === '14.10' ? 'payload.probe1410.js' : 'payload.probe757.js';
-  } else if (FW_VERSION === '14.10' && (globalThis.POC_SCRIPT === 'payload.probe757.js' || globalThis.POC_SCRIPT === 'payload.probe757.exp.js')) {
-    globalThis.POC_SCRIPT = 'payload.probe1410.js';
-    logger.info('firmware 14.10: selecting payload.probe1410.js');
+    globalThis.POC_SCRIPT = fwProbe;
+  } else if (fwProbe !== 'payload.probe757.js' && (globalThis.POC_SCRIPT === 'payload.probe757.js' || globalThis.POC_SCRIPT === 'payload.probe757.exp.js')) {
+    globalThis.POC_SCRIPT = fwProbe;
+    logger.info(`firmware ${FW_VERSION}: selecting ${fwProbe}`);
   }
   logger.info(`experimental probe script: ${globalThis.POC_SCRIPT}`);
   await fetch_poc_source();
@@ -2571,7 +2579,7 @@ function inkjetInitNotice() {
   if (document.body) document.body.appendChild(el);
   var fw = '';
   try { fw = (typeof version !== 'undefined' && version.toString) ? version.toString() : ''; } catch (ignoreFw) {}
-  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-25-r2';
+  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-25-r3';
   async function poll() {
     try {
       var r = await fetch('/notice?fw=' + encodeURIComponent(fw) + '&build=' + encodeURIComponent(buildId) + '&t=' + Date.now());

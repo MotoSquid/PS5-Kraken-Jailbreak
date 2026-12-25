@@ -204,6 +204,32 @@ const version = {
 };
 //#endregion
 
+//#region firmware probes
+// Each firmware gets its own probe file when its kernel layout differs from
+// the shared 14.00/14.10 probes. Inkjet selects the file from the detected
+// firmware version; shared probes under src/poc stay untouched.
+const KRAKEN_PROBE_BY_FIRMWARE = {
+  '14.00': 'payload.probe757.js',
+  '14.10': 'payload.probe1410.js',
+  '14.40': 'payload.probe1440.js',
+  '14.42': 'payload.probe1442.js',
+};
+
+const KRAKEN_P1410_LAYOUT_PROBES = {
+  'payload.probe1410.js': true,
+  'payload.probe1440.js': true,
+  'payload.probe1442.js': true,
+};
+
+function probeScriptForFirmware(fw) {
+  return KRAKEN_PROBE_BY_FIRMWARE[String(fw || '')] || 'payload.probe757.js';
+}
+
+function probeUsesP1410Layout(script) {
+  return !!KRAKEN_P1410_LAYOUT_PROBES[String(script || '')];
+}
+//#endregion
+
 //#region syscall
 function native_syscall(id, args = [], ret_slot = 0) {
   if (!native_context) throw new Error('native context is not ready');

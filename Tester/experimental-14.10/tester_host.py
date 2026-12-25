@@ -75,6 +75,8 @@ UPDATE_FILES = [
     ("document/en/ps5/src/chain/engine.js", "document/en/ps5/src/chain/engine.js"),
     ("document/en/ps5/src/poc/payload.probe757.js", "document/en/ps5/src/poc/payload.probe757.js"),
     ("document/en/ps5/src/poc/payload.probe1410.js", "document/en/ps5/src/poc/payload.probe1410.js"),
+    ("document/en/ps5/src/poc/payload.probe1440.js", "document/en/ps5/src/poc/payload.probe1440.js"),
+    ("document/en/ps5/src/poc/payload.probe1442.js", "document/en/ps5/src/poc/payload.probe1442.js"),
     ("document/en/ps5/src/poc/probe757_payload.elf", "document/en/ps5/src/poc/probe757_payload.elf"),
     ("document/en/ps5/src/chain1420/engine.js", "document/en/ps5/src/chain1420/engine.js"),
     ("document/en/ps5/src/chain1420/firmware/offsets/14.20.js", "document/en/ps5/src/chain1420/firmware/offsets/14.20.js"),

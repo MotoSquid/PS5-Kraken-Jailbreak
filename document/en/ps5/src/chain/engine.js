@@ -374,7 +374,9 @@ async function runDirectActions(s) {
 
   const segViews = segBufs.map((b) => new DataView(b.buffer, b.byteOffset, b.byteLength));
   const stageSize = segBufs.length * 0x1000;
-  const isP1410 = globalThis.POC_SCRIPT === 'payload.probe1410.js';
+  const isP1410 = (typeof probeUsesP1410Layout === 'function')
+    ? probeUsesP1410Layout(globalThis.POC_SCRIPT)
+    : globalThis.POC_SCRIPT === 'payload.probe1410.js';
   const minStage = isP1410 ? 0x18000 : 0x23000;
   if (stageSize < minStage) {
     const msg = `stage too small (${segBufs.length} pages)`;
