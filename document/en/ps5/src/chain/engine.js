@@ -849,7 +849,7 @@ async function runDirectActions(s) {
         const req = new Uint8Array(0xc30);
         writeU32(req, 0x10, 0xffffffff);
         writeU32(req, 0x2c, 1);
-        const welcome = 'Welcome to Kraken 2.0!';
+        const welcome = 'The Kraken is released';
         for (let i = 0; i < welcome.length; i += 1) req[0x2d + i] = welcome.charCodeAt(i) & 0x7f;
         req[0x2d + welcome.length] = 0;
         write_buffer(q.sPage, req);
@@ -909,10 +909,19 @@ async function krakenGalberikMain(probeSource) {
     return res || { ok: false, verdict: 'galberik: no result', experimental: true, engine: 'galberik' };
   } catch (e) {
     const msg = String(e && (e.stack || e.message) || e).slice(0, 700);
-    logger.info('[KR] galberik fail ' + msg);
+    let diag = '';
+    // Exploit diag often holds BigInt addresses: stringify them as hex instead of
+    // letting JSON.stringify throw (which would silently drop the whole diag).
+    try {
+      if (e && e.data && typeof e.data === 'object') {
+        const json = JSON.stringify(e.data, (_key, value) => (typeof value === 'bigint' ? '0x' + value.toString(16) : value));
+        if (typeof json === 'string') diag = ' diag=' + json.replace(/[|\r\n]/g, '_').slice(0, 300);
+      }
+    } catch (ignore_diag) {}
+    logger.info('[KR] galberik fail ' + msg + diag);
     globalThis.PS5_PROBE_SUCCESS = false;
     globalThis.PS5_PROBE_MESSAGE = 'galberik: ' + (e && e.message ? e.message : String(e));
-    rawExp('EXP_FAIL', `stage=userland|msg=${msg}`);
+    rawExp('EXP_FAIL', `stage=userland|msg=${msg}${diag}`);
     rawExp('VERDICT', 'GALBERIK_STOP|' + msg.slice(0, 160));
     return { ok: false, verdict: globalThis.PS5_PROBE_MESSAGE, experimental: true, engine: 'galberik' };
   }

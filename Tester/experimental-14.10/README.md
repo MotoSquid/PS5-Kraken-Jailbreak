@@ -8,7 +8,7 @@ uses the validated full Inkjet page; 14.10+ uses the minimal **YES or NO**
 tester page. No HEN is loaded and the 14.10+ page is intentionally simple.
 
 - On success the page shows a huge **YES — KRAKEN 2.0 WORKED!** and the PS5
-  also shows **Welcome to Kraken 2.0!** as a debug notification.
+  also shows **The Kraken is released** as a debug notification.
 - On failure the page shows **NO — <reason>**.
 - Calibration telemetry (firmware, WebKit module base, heap/stage results, probe
   stages, failure reason) is automatically relayed to the Kraken collector in
@@ -34,7 +34,7 @@ tester page. No HEN is loaded and the 14.10+ page is intentionally simple.
 5. Open **User's Guide** (accept the self-signed certificate prompt once).
    Keep the page open while the probe runs. The page auto-starts the test.
 6. Result:
-   - **YES — KRAKEN 2.0 WORKED!** plus **Welcome to Kraken 2.0!** debug
+   - **YES — KRAKEN 2.0 WORKED!** plus **The Kraken is released** debug
      notification = full Kraken 2.0 exploit succeeded.
    - **NO — <reason>** = report the reason shown on screen.
    - If the PS5 briefly shows **“There is not enough free system memory.”**,
