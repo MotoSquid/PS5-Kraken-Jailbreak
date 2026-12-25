@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 import urllib.parse
 import urllib.request
 
@@ -54,6 +55,62 @@ def load_relay_url(cli_value):
         return str(data.get("collector_url", "")).rstrip("/")
     except Exception:
         return ""
+
+
+UPDATE_RAW = "https://raw.githubusercontent.com/MotoSquid/PS5-Kraken-Jailbreak/main/"
+UPDATE_FILES = [
+    ("Tester/experimental-14.10/relay_config.json", "relay_config.json"),
+    ("document/en/ps5/experimental.html", "document/en/ps5/experimental.html"),
+    ("document/en/ps5/index.html", "document/en/ps5/index.html"),
+    ("document/en/ps5/src/core.js", "document/en/ps5/src/core.js"),
+    ("document/en/ps5/src/telemetry.js", "document/en/ps5/src/telemetry.js"),
+    ("document/en/ps5/src/main.js", "document/en/ps5/src/main.js"),
+    ("document/en/ps5/src/chain/notify.js", "document/en/ps5/src/chain/notify.js"),
+    ("document/en/ps5/src/chain/rop.js", "document/en/ps5/src/chain/rop.js"),
+    ("document/en/ps5/src/chain/profiles.js", "document/en/ps5/src/chain/profiles.js"),
+    ("document/en/ps5/src/chain/heap.js", "document/en/ps5/src/chain/heap.js"),
+    ("document/en/ps5/src/chain/fake.js", "document/en/ps5/src/chain/fake.js"),
+    ("document/en/ps5/src/chain/calibrate.js", "document/en/ps5/src/chain/calibrate.js"),
+    ("document/en/ps5/src/chain/engine.js", "document/en/ps5/src/chain/engine.js"),
+    ("document/en/ps5/src/poc/payload.probe757.js", "document/en/ps5/src/poc/payload.probe757.js"),
+    ("document/en/ps5/src/poc/payload.probe1410.js", "document/en/ps5/src/poc/payload.probe1410.js"),
+    ("document/en/ps5/src/poc/probe757_payload.elf", "document/en/ps5/src/poc/probe757_payload.elf"),
+]
+
+
+def refresh_from_github(root, timeout=3.0):
+    """Pull latest page/chain/probe/relay files from repo main; keep bundle on failure."""
+    root = pathlib.Path(root)
+    if not (root / "document" / "en" / "ps5" / "experimental.html").is_file():
+        return 0
+    ctx = ssl._create_unverified_context()
+
+    def fetch(item):
+        remote, local = item
+        try:
+            req = urllib.request.Request(UPDATE_RAW + remote, headers={"User-Agent": "kraken-tester"})
+            with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+                data = resp.read()
+            if local == "relay_config.json":
+                conf = json.loads(data.decode("utf-8"))
+                if not conf.get("collector_url"):
+                    return 0
+            dest = root / local
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            if dest.is_file() and dest.read_bytes() == data:
+                return 0
+            tmp = dest.with_name(dest.name + ".tmp")
+            tmp.write_bytes(data)
+            os.replace(tmp, dest)
+            return 1
+        except Exception:
+            return 0
+
+    try:
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            return sum(ex.map(fetch, UPDATE_FILES))
+    except Exception:
+        return 0
 
 
 class State:
@@ -235,6 +292,7 @@ def main():
     ap.add_argument("--relay-url", default="")
     ap.add_argument("--no-dns", action="store_true")
     ap.add_argument("--auto", action="store_true", help="one-click mode: auto-detect LAN IP and try firewall setup")
+    ap.add_argument("--no-update", action="store_true", help="skip fetching latest page/chain/probe files from GitHub main")
     args = ap.parse_args()
     ip = args.ip
     if not ip:
@@ -247,6 +305,10 @@ def main():
     try: ipaddress.IPv4Address(ip)
     except ValueError:
         print("ERROR: --ip must be IPv4", file=sys.stderr); return 1
+    if not args.no_update:
+        changed = refresh_from_github(ROOT)
+        if changed:
+            print("[update] refreshed %d page/chain/probe file(s) from GitHub main" % changed, flush=True)
     relay = load_relay_url(args.relay_url)
     state = State(relay)
     fw_note = try_firewall(args.dns_port, args.https_port) if args.auto else "manual if prompted"

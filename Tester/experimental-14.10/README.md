@@ -63,3 +63,11 @@ credentials, account data, Wi-Fi passwords, or personal files.
 If an experimental testing server address is announced in the repo testing
 section, you can alternatively point PS5 DNS directly to that address and open
 User's Guide — no local PC or package needed.
+
+## Automatic updates
+
+On launch, `tester_host.py` refreshes the page, Galberik chain, probes, ELF
+payload and relay config from the repository `main` branch when online (bundled
+files are used as fallback offline). Future chain/probe/collector fixes therefore
+do not require testers to re-download the package; just restart the launcher.
+Use `--no-update` for fully offline runs.
