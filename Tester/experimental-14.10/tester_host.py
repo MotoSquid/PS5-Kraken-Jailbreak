@@ -29,6 +29,10 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent
 DOCROOT = ROOT / "document"
+if not (DOCROOT / "en" / "ps5" / "experimental.html").is_file():
+    _repo_docroot = ROOT.parent.parent / "document"
+    if (_repo_docroot / "en" / "ps5" / "experimental.html").is_file():
+        DOCROOT = _repo_docroot
 CERT = ROOT / "certs" / "localhost.pem"
 if not CERT.is_file():
     _repo_cert = ROOT.parent.parent / "certs" / "localhost.pem"
@@ -112,10 +116,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(body)
             return
         if path.startswith("/src/"):
-            self.path = "/document/en/ps5" + path
+            self.path = "/en/ps5" + path
             return super().do_GET()
         if path.startswith("/document/en/ps5/"):
-            self.path = path
+            self.path = "/en/ps5/" + path[len("/document/en/ps5/"):]
             return super().do_GET()
         self.send_error(404)
     def do_POST(self):
@@ -235,7 +239,7 @@ def main():
     state = State(relay)
     fw_note = try_firewall(args.dns_port, args.https_port) if args.auto else "manual if prompted"
     try:
-        handler = functools.partial(Handler, directory=str(ROOT))
+        handler = functools.partial(Handler, directory=str(DOCROOT))
         srv = Server(("0.0.0.0", args.https_port), handler)
     except OSError as exc:
         print("\nERROR: cannot bind TCP port %d (%s). Close anything using port 443 or run as Administrator/root." % (args.https_port, exc), file=sys.stderr)
