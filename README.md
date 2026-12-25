@@ -1,29 +1,24 @@
 <div align="center">
 
-<img src="assets/kraken-banner.jpg" alt="KRAKEN" width="100%">
+<h1><img src="assets/kraken-social.jpg" alt="KRAKEN" width="100%"></h1>
 
-# 🦑 INKJET
+<img src="assets/inkjet-title.svg" width="212" alt="INKJET">
 
-### PS5 14.00–14.10 Jailbreak
+**PS5 14.00–14.10 Jailbreak**<br>
+Kraken Jailbreak Chain · Web Launcher · AniketosHEN
 
-**Kraken Jailbreak Chain · Web Launcher · AniketosHEN**
-
-![Firmware](https://img.shields.io/badge/firmware-14.00%20%E2%80%93%2014.10-blue)
-![Verified](https://img.shields.io/badge/verified-retail%2014.00-success)
-![Status](https://img.shields.io/badge/status-early%20alpha%2Fbeta-orange)
-![License](https://img.shields.io/badge/license-MIT-green)
-
-[![Buy Me a Coffee](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/motoxsquid)
+![Firmware](https://img.shields.io/badge/firmware-14.00%20%E2%80%93%2014.10-08687D?style=flat-square&labelColor=092032)
+![Verified](https://img.shields.io/badge/verified-retail%2014.00-087569?style=flat-square&labelColor=092032)
+![Status](https://img.shields.io/badge/status-early%20alpha%2Fbeta-975311?style=flat-square&labelColor=092032)
+![License](https://img.shields.io/badge/license-MIT-26516B?style=flat-square&labelColor=092032)
 
 **Releases:** [Inkjet 1.0 stable](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v1.0.0) · [Inkjet 2.0 Tester (experimental 14.10+)](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v2.0.0)
 
-<img src="assets/inkjet-1-start.jpg" alt="Inkjet launcher ready screen" width="820">
-
 </div>
 
----
-
-## Contents
+<a id="contents"></a>
+<details>
+<summary><strong>Contents</strong></summary>
 
 - [What is this?](#what-is-this)
 - [Payload Deck screenshots](#payload-deck-screenshots)
@@ -43,7 +38,13 @@
 - [Credits & research](#credits--research)
 - [License](#license)
 
----
+</details>
+
+<p align="center">
+  <img src="assets/inkjet-1-start.jpg" alt="Inkjet launcher ready screen" width="760">
+</p>
+
+<img src="assets/kraken-wave.svg" alt="" width="100%">
 
 ## What is this?
 
@@ -129,7 +130,7 @@ Everlune, Alisa and the other installed apps (created and tested on retail
 
 </details>
 
----
+<img src="assets/kraken-wave.svg" alt="" width="100%">
 
 ## Payload Deck screenshots
 
@@ -151,8 +152,6 @@ Everlune, Alisa and the other installed apps (created and tested on retail
   <em>Left: the single download/install progress bar while installing a package from its GitHub release asset. Right: the Kraken Auto Loader icon installed as the <code>KRKN00001</code> tile in the main Games section.</em>
 </p>
 
----
-
 ## Current Probe
 
 The current probe is `probe757` with smart appcache fd detection/close (`r116`), verified on retail PS5 14.00. In the latest snapshot: **120 attempts, 115 resolved — 55 hits (47.8%)**, 45 tail misses (39.1%), 13 FD-table misses (11.3%), 2 other failures (1.7%), and 5 aborted attempts.
@@ -161,7 +160,7 @@ The current probe is `probe757` with smart appcache fd detection/close (`r116`),
   <img src="assets/probe-current-mobile.svg" alt="Current probe r116 — attempt timeline, hit rate and outcome mix" width="100%">
 </p>
 
----
+<img src="assets/kraken-wave.svg" alt="" width="100%">
 
 ## What you need
 
@@ -173,8 +172,6 @@ The current probe is `probe757` with smart appcache fd detection/close (`r116`),
 | User's Guide access | The exploit entry point |
 
 No YouTube, no jailbreak USB, no developer kit.
-
----
 
 ## Quick start
 
@@ -232,13 +229,17 @@ Accept the self-signed certificate prompt once if it appears.
 
 You will see the **Inkjet** screen:
 
-<img src="assets/inkjet-1-start.jpg" alt="Inkjet ready — press Jailbreak" width="720">
+<p align="center">
+  <img src="assets/inkjet-1-start.jpg" alt="Inkjet ready — press Jailbreak" width="760">
+</p>
 
 ### 5. Press **Jailbreak**
 
 Select **Jailbreak** and wait. Keep User's Guide open while it runs.
 
-<img src="assets/inkjet-2-running.jpg" alt="Inkjet running the jailbreak exploit" width="720">
+<p align="center">
+  <img src="assets/inkjet-2-running.jpg" alt="Inkjet running the jailbreak exploit" width="760">
+</p>
 
 After 20–60 seconds the status turns green:
 
@@ -247,7 +248,9 @@ After 20–60 seconds the status turns green:
 > If instead you see `Jailbreak failed (...)`, that is a normal **tail miss** —
 > close/reopen User's Guide and press **Jailbreak** again (see below).
 
-<img src="assets/inkjet-3-load-hen-banner.jpg" alt="Jailbreak complete — press Load HEN" width="720">
+<p align="center">
+  <img src="assets/inkjet-3-load-hen-banner.jpg" alt="Jailbreak complete — press Load HEN" width="760">
+</p>
 
 ### 6. Press **Load HEN**
 
@@ -348,7 +351,7 @@ Once installed, they persist: on later boots just **Jailbreak → Load HEN** and
 ShadowMountPlus/Orbit start automatically; RetroArch is **optional** and only
 needed if you want it.
 
----
+<img src="assets/kraken-wave.svg" alt="" width="100%">
 
 ## How to send packages to the console
 
@@ -450,8 +453,6 @@ Vikingfile S3 `SlowDown` 503 bursts.
 > manual upload above is the supported installation path.
 
 </details>
-
----
 
 ## Package updates policy
 
@@ -881,7 +882,7 @@ retail **PS5 14.00** unless stated otherwise.
 
 </details>
 
----
+<img src="assets/kraken-wave.svg" alt="" width="100%">
 
 ## Retries are normal (known tail-miss limitation)
 
@@ -904,8 +905,6 @@ Each fresh User's Guide process gets a clean attempt. It may take **2, 3, or
 more tries**; if it misses many times in a row, reboot the PS5 and try again.
 This is unrelated to **Load HEN** — once Jailbreak succeeds, Load HEN is
 separate and does not need the exploit rerun while TCP 9021 is alive.
-
----
 
 ## F.A.Q.
 
@@ -933,8 +932,6 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 
 </details>
 
----
-
 ## Troubleshooting
 
 | Problem | Fix |
@@ -955,7 +952,7 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported; the tested package stack is **14.00** |
 
----
+<img src="assets/kraken-wave.svg" alt="" width="100%">
 
 ## Experimental testing: PS5 14.10+ (Galberik 2.0)
 
@@ -977,16 +974,12 @@ If you have a PS5 on **14.10 or newer** and want to help:
 > Wi-Fi passwords, or personal files. The legacy calibrated chain remains
 > available with `?engine=legacy` for comparison.
 
----
-
 ## Tester server (remote / public use)
 
 For remote testers where the PS5 cannot reach your PC directly, use
 [`Tester/server.py`](Tester/server.py). It serves DNS, HTTPS page and HTTP
 bootstrapper pull from one public server; see
 [`Tester/README.md`](Tester/README.md).
-
----
 
 ## How it works (short version)
 
@@ -1023,10 +1016,9 @@ User's Guide WebView
 Deep research, exploit history and evidence live in the engine repo:
 [**MotoSquid/PS5-14.00-Debug-Menu**](https://github.com/MotoSquid/PS5-14.00-Debug-Menu).
 
-
 </details>
 
----
+<img src="assets/kraken-wave.svg" alt="" width="100%">
 
 ## Known limitations & alpha warning
 
@@ -1080,40 +1072,42 @@ Deep research, exploit history and evidence live in the engine repo:
 
 </details>
 
----
+<img src="assets/kraken-wave.svg" alt="" width="100%">
 
 ## Credits & research
 
-<details>
-<summary><strong>Credits &amp; research</strong></summary>
-
-Inkjet/Kraken packaging and launcher: **MotoSquid**.
+> Inkjet/Kraken packaging and launcher: **MotoSquid**.
 
 Built on the work of the PS5 homebrew community:
 
 - **Andrew-dll** (`@Andriushkajs`) — original `galberik-userland` exploit
+
 - **mja00** — stale-GPU-PTE / PF_ROUTE KASLR writeup, stability ideas, and the
   `kstuff-ng` `feat/14.00-no-tf` branch / P2 FPKG + P3 FSELF hooks
+
 - **xS3Cx / AniketosHEN** — **AlexZero**, **Andriushka.exe (`negus_fire`)** and contributors
+
 - **EchoStretch, Drakmor, Pharaoh2k, ArkSama and Fuuko** — kstuff-ng (built on
   sleirsgoevy's original kstuff)
+
 - **thelogicalgate / PS5-TLG-Jailbreak** — bundling/distributing the prebuilt
   kstuff-ng no-TF artifact
+
 - **ps5-payload-dev / elfldr** — John Törnblom and contributors
+
 - **drakmor** — `ShadowMountPlus`; **ampr_emu**, `pgo_stub`, `dlc_emu`
+
 - **saawant12 / Orbit Store** — Orbit Store 1.9.7 service + native TV app image
+
 - **Mihawk / PS5_RetroArch** — RetroArch PS5 v4.7.0-beta-4 port, clean-room
   `libc.prx` shim and Lapy (GPL-3.0-or-later); RetroArch/libretro and core
   authors; full notices in the archive's `licenses/` folder
+
 - **EchoStretch / sleirsgoevy** (kstuff-lite), **astrelsky** (libhijacker),
   **buzzer-re** (NineS), **timytookatimber**, **5a796d**, and all upstream
   contributors
 
 See [`CREDITS.md`](CREDITS.md) for full links and attribution.
-
-</details>
-
----
 
 ## License
 

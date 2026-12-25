@@ -1,0 +1,13 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 36" width="900" height="36">
+<defs>
+<linearGradient id="fade"><stop stop-color="#138998" stop-opacity="0"/><stop offset="1" stop-color="#138998"/></linearGradient>
+<g id="wave">
+<path fill="url(#fade)" d="M0 18 330 17q21 0 35-6c14-6 25-3 29 1-12-4-17 1-26 4s-19 3-38 3z"/>
+<path fill="#138998" d="M350 23c17 0 25-12 41-9 17 3 20 17 36 9-11 12-24 2-33-2-17-8-28 5-44 2z"/>
+<path fill="none" stroke="#138998" stroke-width="2" d="M390 12c17 2 22 13 33 8 9-4 2-15-4-10-4 4 3 7 3 3"/>
+<path fill="#d19846" d="m398 9 11 3-7-5zM430 18l6-2 4 2-4 2z"/>
+</g></defs>
+<use xlink:href="#wave"/><use xlink:href="#wave" transform="translate(900) scale(-1 1)"/>
+<path fill="#d19846" d="m450 1 3 14 8 3-8 3-3 14-3-14-8-3 8-3z"/>
+<path fill="#073950" d="m450 11 2 7-2 7-2-7z"/>
+</svg>
