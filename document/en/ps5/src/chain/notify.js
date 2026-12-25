@@ -1,5 +1,5 @@
 //#region Constants
-const NOTIFY_TEXT = 'POC, Hi my PS5!';
+const NOTIFY_TEXT = 'Poking the Kraken';
 const REQUEST_MAGIC = 0xffffffff;
 const REQUEST_TAG = 1;
 const REQUEST_MAGIC_OFFSET = 0x10;
