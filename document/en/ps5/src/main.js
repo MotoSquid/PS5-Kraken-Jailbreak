@@ -77,7 +77,7 @@ async function main() {
   logger.init();
 
   const params = new URLSearchParams(window.location.search);
-  const engine = String(globalThis.KRAKEN_ENGINE || params.get('engine') || 'galberik').toLowerCase();
+  const engine = String(globalThis.KRAKEN_ENGINE || params.get('engine') || 'legacy').toLowerCase();
   globalThis.KRAKEN_ENGINE = engine;
   if (engine !== 'legacy') {
     await load_script('src/telemetry.js?v=' + Date.now());
@@ -2519,7 +2519,8 @@ async function inkjetStartJailbreak() {
         inkjet.payloadBtn.hidden = false;
         inkjet.payloadBtn.disabled = false;
       }
-      inkjetSetStatus(`Jailbreak complete (Experimental Galberik 2.0) — ready to load HEN (pid ${result.verdict}).`, 'ok');
+      const chainLabel = globalThis.KRAKEN_ENGINE === 'legacy' ? 'Legacy Galberik 1.0' : 'Experimental Galberik 2.0';
+      inkjetSetStatus(`Jailbreak complete (${chainLabel}) — ready to load HEN (pid ${result.verdict}).`, 'ok');
       if (inkjet.henBtn) {
         inkjet.henBtn.hidden = false;
         inkjet.henBtn.disabled = false;

@@ -4,7 +4,7 @@
 
 <img src="assets/inkjet-title.svg" width="212" alt="INKJET">
 
-**PS5 14.00–14.10 Jailbreak**<br>
+**PS5 14.00–14.10 Jailbreak** · **Legacy Galberik 1.0**<br>
 Kraken Jailbreak Chain · Web Launcher · AniketosHEN
 
 ![Firmware](https://img.shields.io/badge/firmware-14.00%20%E2%80%93%2014.10-08687D?style=flat-square&labelColor=092032)
@@ -14,7 +14,7 @@ Kraken Jailbreak Chain · Web Launcher · AniketosHEN
 
 <a href="https://ko-fi.com/motoxsquid"><img src="assets/kraken-support.svg" width="200" alt="Buy Me a Coffee on Ko-fi"></a>
 
-**Releases:** [Inkjet 1.0 stable](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v1.0.0) · [Inkjet 2.0 Tester (experimental 14.10+)](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v2.0.0)
+**Releases:** [Legacy Galberik 1.0 (v1.0.0)](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v1.0.0) · [Inkjet 2.0 Tester (experimental 14.10+)](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v2.0.0)
 
 </div>
 
@@ -57,6 +57,8 @@ contributors from across the PS5 homebrew community.
 
 Open **User's Guide** on a PS5 on firmware **14.00 or 14.10**, press **Jailbreak**,
 then press **Load HEN**:
+
+> **Default 14.00/14.10 chain: Legacy Galberik 1.0.** The calibrated legacy Kraken chain is the default and stable path. **Galberik 2.0** remains available as an experimental opt-in with `?engine=galberik` and is still being stabilized on 14.00+.
 
 1. **Jailbreak** runs the exploit (`probe757` on 14.00, `probe1410` on 14.10).
 2. **Load HEN** starts **AniketosHEN 2.1** (`util`, `daemon`, ShellUI Toolbox
@@ -958,9 +960,9 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 
 ## Experimental testing: PS5 14.10+ (Galberik 2.0)
 
-**Experimental build — PS5 14.00 is validated end-to-end; PS5 14.10 and newer need community testing.**
+**Experimental opt-in — Legacy Galberik 1.0 is the default validated chain for PS5 14.00.**
 
-Kraken now uses the **Galberik Userland 2.0** userland chain as the experimental primary engine, with the same Inkjet pre-exploit page, same Kraken kernel probe/payload loader, and the same HEN handoff. 14.00 is validated end-to-end on retail hardware (Galberik → probe757 → kernel R/W → ELF loader → HEN); 14.10+ profiles need calibration data from real consoles: firmware/User-Agent, WebKit module base, heap/OOB/reclaim results, probe stages, and failure reasons.
+The **Legacy Galberik 1.0** calibrated chain is now the default for 14.00/14.10 and has been verified end-to-end on retail 14.00 (jailbreak → probe757 → kernel R/W → ELF loader → HEN). **Galberik Userland 2.0** is an experimental alternative engine (`?engine=galberik`) using the same Inkjet page, Kraken kernel probe/payload loader, and HEN handoff; it is still being stabilized on 14.00+ and 14.10+ profiles need calibration data from real consoles.
 
 > On the full Inkjet page, the first attempt can occasionally show the PS5 dialog **“There is not enough free system memory.”** Press **OK** and let User's Guide reload; the retry can complete normally.
 
@@ -973,8 +975,8 @@ If you have a PS5 on **14.10 or newer** and want to help:
 
 > The experimental host uses the same self-signed certificate flow as the normal
 > host. Only calibration telemetry is sent — no PSN credentials, account data,
-> Wi-Fi passwords, or personal files. The legacy calibrated chain remains
-> available with `?engine=legacy` for comparison.
+> Wi-Fi passwords, or personal files. The default legacy calibrated chain
+> (Legacy Galberik 1.0) remains available at all times.
 
 ## Tester server (remote / public use)
 
