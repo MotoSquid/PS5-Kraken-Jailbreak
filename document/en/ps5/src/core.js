@@ -56,6 +56,21 @@ function to_hex(value) {
 const toHex = to_hex;
 //#endregion
 
+//#region Bytes helpers (Galberik chain compatibility)
+function writeU8(buf, off, value) { buf[off] = value & 0xff; }
+function writeU16(buf, off, value) { buf[off] = value & 0xff; buf[off + 1] = (value >>> 8) & 0xff; }
+function writeU32(buf, off, value) {
+  const v = value >>> 0;
+  buf[off] = v & 0xff; buf[off + 1] = (v >>> 8) & 0xff; buf[off + 2] = (v >>> 16) & 0xff; buf[off + 3] = (v >>> 24) & 0xff;
+}
+function writeU64(buf, off, value) {
+  let x = BigInt.asUintN(64, typeof value === 'bigint' ? value : BigInt(value));
+  for (let i = 0; i < 8; i += 1) { buf[off + i] = Number(x & 0xffn); x >>= 8n; }
+}
+function readU32(buf, off) { return (buf[off] | (buf[off + 1] << 8) | (buf[off + 2] << 16) | (buf[off + 3] << 24)) >>> 0; }
+function readU64(buf, off) { let x = 0n; for (let i = 7; i >= 0; i -= 1) x = (x << 8n) | BigInt(buf[off + i] & 0xff); return x; }
+//#endregion
+
 //#region abi
 const O_RDONLY = 0;
 const O_WRONLY = 1;
@@ -154,7 +169,7 @@ const SYSCALL = {
 //#endregion
 
 //#region version
-const VERSION_STRING = 'Galberik Userland 1.0';
+const VERSION_STRING = 'Kraken Experimental — Galberik Userland 2.0';
 let FW_VERSION = '';
 
 const version = {

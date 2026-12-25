@@ -76,53 +76,94 @@ async function main() {
   await load_script('src/core.js?v=' + Date.now());
   logger.init();
 
+  const params = new URLSearchParams(window.location.search);
+  const engine = String(globalThis.KRAKEN_ENGINE || params.get('engine') || 'galberik').toLowerCase();
+  globalThis.KRAKEN_ENGINE = engine;
+  if (engine !== 'legacy') {
+    await load_script('src/telemetry.js?v=' + Date.now());
+  }
+
   version.init();
 
   if (version.console !== 5) throw new Error(`Unsupported console ${version.console}`);
 
-  await load_script(`src/firmware/offsets/${FW_VERSION}.js?v=${Date.now()}`);
-  if (typeof OFFSETS === 'undefined' || OFFSETS.firmware !== FW_VERSION) {
-    throw new Error(`Offsets do not match firmware ${FW_VERSION}`);
-  }
-  if (OFFSETS.calibrated === false) {
-    logger.info(`offsets: placeholder values for ${FW_VERSION}`);
-  }
-  await load_script(`src/firmware/calibration/${FW_VERSION}.js?v=${Date.now()}`);
-  if (typeof GEOMETRY === 'undefined' || GEOMETRY.firmware !== FW_VERSION) {
-    throw new Error(`Calibration does not match firmware ${FW_VERSION}`);
-  }
-  if (!GEOMETRY.calibrated) {
-    logger.info(`geometry: placeholder values for ${FW_VERSION}`);
-  }
-  if (FW_VERSION === '14.10' && (globalThis.POC_SCRIPT === 'payload.probe757.js' || globalThis.POC_SCRIPT === 'payload.probe757.exp.js')) {
-    globalThis.POC_SCRIPT = 'payload.probe1410.js';
-    logger.info('firmware 14.10: selecting payload.probe1410.js');
-  }
-  await load_script('src/firmware/impl.js?v=' + Date.now());
-  await load_script('src/webkit/arw.js?v=' + Date.now());
-  await load_script('src/native/boot.js?v=' + Date.now());
-  await load_script('src/native/rop.js?v=' + Date.now());
-  await load_script('src/native/call.js?v=' + Date.now());
-  await load_script('src/native/arena.js?v=' + Date.now());
-  await load_script('src/userland.js?v=' + Date.now());
+  if (engine === 'legacy') {
+    await load_script(`src/firmware/offsets/${FW_VERSION}.js?v=${Date.now()}`);
+    if (typeof OFFSETS === 'undefined' || OFFSETS.firmware !== FW_VERSION) {
+      throw new Error(`Offsets do not match firmware ${FW_VERSION}`);
+    }
+    if (OFFSETS.calibrated === false) {
+      logger.info(`offsets: placeholder values for ${FW_VERSION}`);
+    }
+    await load_script(`src/firmware/calibration/${FW_VERSION}.js?v=${Date.now()}`);
+    if (typeof GEOMETRY === 'undefined' || GEOMETRY.firmware !== FW_VERSION) {
+      throw new Error(`Calibration does not match firmware ${FW_VERSION}`);
+    }
+    if (!GEOMETRY.calibrated) {
+      logger.info(`geometry: placeholder values for ${FW_VERSION}`);
+    }
+    if (FW_VERSION === '14.10' && (globalThis.POC_SCRIPT === 'payload.probe757.js' || globalThis.POC_SCRIPT === 'payload.probe757.exp.js')) {
+      globalThis.POC_SCRIPT = 'payload.probe1410.js';
+      logger.info('firmware 14.10: selecting payload.probe1410.js');
+    }
+    await load_script('src/firmware/impl.js?v=' + Date.now());
+    await load_script('src/webkit/arw.js?v=' + Date.now());
+    await load_script('src/native/boot.js?v=' + Date.now());
+    await load_script('src/native/rop.js?v=' + Date.now());
+    await load_script('src/native/call.js?v=' + Date.now());
+    await load_script('src/native/arena.js?v=' + Date.now());
+    await load_script('src/userland.js?v=' + Date.now());
 
-  const result = await arw_main();
-
-  if (!result.ok) {
-    logger.error(`verdict: ${result.verdict}`);
+    const result = await arw_main();
+    if (!result.ok) {
+      logger.error(`verdict: ${result.verdict}`);
+      return result;
+    }
+    logger.info(`pid = ${result.verdict}`);
+    if (typeof uaf_exhaust === 'function') {
+      try {
+        uaf_exhaust();
+      } catch (error) {
+        const msg = String((error && error.message) || error);
+        logger.error('UAF_ERR ' + msg);
+        beacon('UAF', 'CTX_ERR|' + msg.slice(0, 80));
+        flush_beacons();
+      }
+    }
     return result;
   }
 
-  logger.info(`pid = ${result.verdict}`);
-  if (typeof uaf_exhaust === 'function') {
-    try {
-      uaf_exhaust();
-    } catch (error) {
-      const msg = String((error && error.message) || error);
-      logger.error('UAF_ERR ' + msg);
-      beacon('UAF', 'CTX_ERR|' + msg.slice(0, 80));
-      flush_beacons();
-    }
+  // Experimental Galberik Userland 2.0 engine. Same pre-exploit page and same
+  // Kraken probe/payload handoff; 14.00 is validated, 14.10+ needs tester data.
+  logger.info(`engine=galberik (experimental) firmware=${FW_VERSION}`);
+  try {
+    send_beacon_sync('BOOT', `rev=experimental-galberik20-${FW_VERSION}|engine=galberik|fw=${FW_VERSION}|ua=${navigator.userAgent}`);
+  } catch (ignore_boot_beacon) {}
+  const chain_scripts = [
+    'src/chain/notify.js',
+    'src/chain/rop.js',
+    'src/chain/profiles.js',
+    'src/chain/heap.js',
+    'src/chain/fake.js',
+    'src/chain/calibrate.js',
+    'src/chain/engine.js',
+  ];
+  for (const src of chain_scripts) {
+    await load_script(src + '?v=' + Date.now());
+  }
+  if (typeof globalThis.POC_SCRIPT !== 'string' || !globalThis.POC_SCRIPT) {
+    globalThis.POC_SCRIPT = FW_VERSION === '14.10' ? 'payload.probe1410.js' : 'payload.probe757.js';
+  } else if (FW_VERSION === '14.10' && (globalThis.POC_SCRIPT === 'payload.probe757.js' || globalThis.POC_SCRIPT === 'payload.probe757.exp.js')) {
+    globalThis.POC_SCRIPT = 'payload.probe1410.js';
+    logger.info('firmware 14.10: selecting payload.probe1410.js');
+  }
+  logger.info(`experimental probe script: ${globalThis.POC_SCRIPT}`);
+  await fetch_poc_source();
+  const result = await krakenGalberikMain(globalThis.POC_SOURCE);
+  if (result && result.ok) {
+    logger.info(`pid = ${result.verdict}`);
+  } else {
+    logger.error(`verdict: ${result && result.verdict ? result.verdict : 'unknown'}`);
   }
   return result;
 }
@@ -143,6 +184,10 @@ const inkjet = {
   henPollTimer: null,
   shelluiPollTimer: null,
   stateTimer: null,
+  hostLogSeq: -1,
+  hostLogTimer: null,
+  hostLogBusy: false,
+  hostLogEnabled: false,
   hostState: null,
   progress: null,
   payloadBtn: null,
@@ -201,6 +246,111 @@ function inkjetSetStatus(text, kind) {
   if (!inkjet.status) return;
   inkjet.status.textContent = String(text);
   inkjet.status.className = kind || '';
+}
+
+function inkjetHostLogAppend(lines) {
+  if (!lines || !lines.length) return;
+  var consoleEl = document.getElementById('console');
+  if (!consoleEl) return;
+  try {
+    consoleEl.append(lines.join('\n') + '\n');
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  } catch (e) {
+    consoleEl.textContent += lines.join('\n') + '\n';
+    consoleEl.scrollTop = consoleEl.scrollHeight;
+  }
+}
+
+function inkjetHostLogParse(xhr) {
+  if (!xhr || xhr.status < 200 || xhr.status >= 300) return null;
+  try { return JSON.parse(xhr.responseText || '{}'); } catch (e) { return null; }
+}
+
+function inkjetHostLogInit() {
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/inkjet/log?since=-1&t=' + Date.now(), false);
+    xhr.send();
+    var res = inkjetHostLogParse(xhr);
+    if (res && res.ok && typeof res.seq === 'number') {
+      inkjet.hostLogSeq = res.seq;
+      inkjet.hostLogEnabled = true;
+    }
+  } catch (e) {
+    inkjet.hostLogEnabled = false;
+  }
+}
+
+function inkjetHostLogDrainSync() {
+  if (!inkjet.hostLogEnabled) return;
+  var guard = 0;
+  while (guard++ < 12) {
+    var res = null;
+    try {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', '/inkjet/log?since=' + encodeURIComponent(inkjet.hostLogSeq) + '&limit=1500&t=' + Date.now(), false);
+      xhr.send();
+      res = inkjetHostLogParse(xhr);
+    } catch (e) {
+      return;
+    }
+    if (!res) return;
+    if (typeof res.seq === 'number' && res.seq < inkjet.hostLogSeq) {
+      inkjet.hostLogSeq = 0;
+      continue;
+    }
+    var lines = Array.isArray(res.lines) ? res.lines : [];
+    if (lines.length) inkjetHostLogAppend(lines);
+    if (typeof res.seq === 'number') inkjet.hostLogSeq = res.seq;
+    if (!res.more || !lines.length) return;
+  }
+}
+
+function inkjetHostLogPoll() {
+  if (!inkjet.hostLogEnabled || inkjet.hostLogBusy) return;
+  inkjet.hostLogBusy = true;
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/inkjet/log?since=' + encodeURIComponent(inkjet.hostLogSeq) + '&limit=1500&t=' + Date.now(), true);
+    xhr.timeout = 3000;
+    xhr.onload = function () {
+      inkjet.hostLogBusy = false;
+      var res = inkjetHostLogParse(xhr);
+      if (!res) return;
+      if (typeof res.seq === 'number' && res.seq < inkjet.hostLogSeq) {
+        inkjet.hostLogSeq = 0;
+        inkjetHostLogPoll();
+        return;
+      }
+      if (typeof res.seq === 'number' && res.seq === inkjet.hostLogSeq) return;
+      var lines = Array.isArray(res.lines) ? res.lines : [];
+      if (lines.length) inkjetHostLogAppend(lines);
+      if (typeof res.seq === 'number') inkjet.hostLogSeq = res.seq;
+      if (res.more) inkjetHostLogPoll();
+    };
+    xhr.onerror = xhr.ontimeout = function () { inkjet.hostLogBusy = false; };
+    xhr.send();
+  } catch (e) {
+    inkjet.hostLogBusy = false;
+  }
+}
+
+function inkjetHostLogStart() {
+  if (!inkjet.hostLogEnabled || inkjet.hostLogTimer) return;
+  inkjetHostLogPoll();
+  inkjet.hostLogTimer = setInterval(inkjetHostLogPoll, 200);
+}
+
+function inkjetHostLogStop() {
+  if (!inkjet.hostLogTimer) return;
+  clearInterval(inkjet.hostLogTimer);
+  inkjet.hostLogTimer = null;
+}
+
+function inkjetHostLogYield() {
+  if (!inkjet.hostLogEnabled) return null;
+  inkjetHostLogDrainSync();
+  return new Promise(function (resolve) { setTimeout(resolve, 30); });
 }
 
 const DK_PATHS = {
@@ -2353,9 +2503,15 @@ async function inkjetStartJailbreak() {
   if (inkjet.henBtn) { inkjet.henBtn.hidden = true; inkjet.henBtn.disabled = true; }
   if (inkjet.shelluiBtn) { inkjet.shelluiBtn.hidden = true; inkjet.shelluiBtn.disabled = true; }
   inkjetSetStatus('Running jailbreak exploit — keep this page open…', 'busy');
+  inkjetHostLogStart();
+  if (globalThis.KRAKEN_ENGINE !== 'legacy' && typeof inkjetHostLogStop === 'function') inkjetHostLogStop();
   try {
     const result = await main();
     inkjet.running = false;
+    if (globalThis.KRAKEN_ENGINE === 'legacy') {
+      inkjetHostLogDrainSync();
+      inkjetHostLogStart();
+    }
     if (result && result.ok && globalThis.PS5_PROBE_SUCCESS === true) {
       inkjet.jailbroken = true;
       inkjetShowBanner('launcher');
@@ -2363,7 +2519,7 @@ async function inkjetStartJailbreak() {
         inkjet.payloadBtn.hidden = false;
         inkjet.payloadBtn.disabled = false;
       }
-      inkjetSetStatus(`Jailbreak complete — ready to load HEN (pid ${result.verdict}).`, 'ok');
+      inkjetSetStatus(`Jailbreak complete (Experimental Galberik 2.0) — ready to load HEN (pid ${result.verdict}).`, 'ok');
       if (inkjet.henBtn) {
         inkjet.henBtn.hidden = false;
         inkjet.henBtn.disabled = false;
@@ -2385,13 +2541,15 @@ async function inkjetStartJailbreak() {
     }
   } catch (error) {
     inkjet.running = false;
+    inkjetHostLogDrainSync();
+    inkjetHostLogStart();
     inkjetSetStatus(`Jailbreak error: ${String((error && error.message) || error).slice(0, 160)}`, 'err');
   }
 }
 
 function inkjetInit() {
-  window.addEventListener('pagehide', function () { inkjetReport('GUIDE_CLOSED', 'pagehide'); });
-  window.addEventListener('beforeunload', function () { inkjetReport('GUIDE_CLOSED', 'beforeunload'); });
+  window.addEventListener('pagehide', function () { inkjetHostLogStop(); inkjetReport('GUIDE_CLOSED', 'pagehide'); });
+  window.addEventListener('beforeunload', function () { inkjetHostLogStop(); inkjetReport('GUIDE_CLOSED', 'beforeunload'); });
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') inkjetReport('GUIDE_AWAY', 'hidden');
   });
@@ -2399,6 +2557,7 @@ function inkjetInit() {
   inkjet.jailbreakBtn = document.getElementById('btn-jailbreak');
   inkjet.henBtn = document.getElementById('btn-hen');
   inkjet.payloads = document.getElementById('payloads');
+  inkjetHostLogInit();
   if (inkjet.jailbreakBtn) inkjet.jailbreakBtn.addEventListener('click', inkjetStartJailbreak);
   if (inkjet.henBtn) inkjet.henBtn.addEventListener('click', inkjetLoadHen);
   inkjetRefreshState().then(() => {

@@ -5,8 +5,9 @@ Inkjet / Kraken would not exist without the PS5 homebrew community. Thank you!
 ## Exploit and research
 
 - **[Andrew-dll](https://github.com/Andrew-dll) (`@Andriushkajs`)** — author of
-  the original [galberik-userland](https://github.com/Andrew-dll/galberik-userland)
-  WebKit exploit chain that Kraken builds on.
+  the original [galberik-userland](https://github.com/Andrew-dll/galberik-userland) and
+  [galberik-userland-2.0](https://github.com/Andrew-dll/galberik-userland-2.0)
+  WebKit exploit chains that Kraken builds on.
 - **[mja00](https://gist.github.com/mja00/f9c4c2d551e1d85cdaff38d8aad3a76e)** —
   public PS5 14.00 stale-GPU-PTE / `PF_ROUTE` KASLR writeup, stability
   suggestions, and JIT direction.

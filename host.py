@@ -1,4 +1,5 @@
 import argparse
+import collections
 import functools
 import http.client
 import http.server
@@ -63,6 +64,8 @@ _STATE_CACHE = {"time": 0.0, "data": None}
 _PROBE_TRACKER = None
 _PROBE_TRACKER_LOCK = threading.Lock()
 ACTIVE_PROBE = os.environ.get("KRAKEN_PROBE_SCRIPT", "")
+EXPERIMENTAL_MODE = os.environ.get("KRAKEN_EXPERIMENTAL", "") == "1"
+RELAY_URL = os.environ.get("KRAKEN_RELAY_URL", "").rstrip("/")
 _PS5_IP_LOCK = threading.Lock()
 _AUTO_PS5_IP_ANNOUNCED = False
 _PAYLOAD_CATALOG = None
@@ -83,6 +86,60 @@ _PACKAGE_PROGRESS = {
     "files": 0, "total_files": 0, "dirs": 0, "bytes": 0, "total_bytes": 0,
     "message": "", "error": "", "started": 0, "updated": 0,
 }
+_LIVE_LOG_LOCK = threading.Lock()
+_LIVE_LOG_RING = collections.deque(maxlen=6000)
+_LIVE_LOG_SEQ = 0
+
+
+def live_log_append(line):
+    global _LIVE_LOG_SEQ
+    line = str(line).rstrip("\r\n")
+    if not line:
+        return
+    with _LIVE_LOG_LOCK:
+        _LIVE_LOG_SEQ += 1
+        _LIVE_LOG_RING.append((_LIVE_LOG_SEQ, line))
+
+
+def live_log_since(since, limit=1500):
+    global _LIVE_LOG_SEQ
+    limit = max(1, min(int(limit or 1500), 5000))
+    with _LIVE_LOG_LOCK:
+        current = _LIVE_LOG_SEQ
+        if since < 0:
+            return current, [], False
+        rows = [(seq, line) for seq, line in _LIVE_LOG_RING if seq > since]
+        more = len(rows) > limit
+        if more:
+            rows = rows[:limit]
+        if rows:
+            return rows[-1][0], [line for _, line in rows], more
+        return current, [], False
+
+
+class _LiveLogTee:
+    """Mirror host.py console lines into the in-memory page log ring."""
+
+    def __init__(self, stream):
+        self._stream = stream
+        self._pending = ""
+
+    def write(self, text):
+        if not text:
+            return 0
+        self._stream.write(text)
+        self._pending += text
+        while "\n" in self._pending:
+            line, self._pending = self._pending.split("\n", 1)
+            if line.startswith("[LOG]") and not line.startswith(("[LOG] GET ", "[LOG] POST ")):
+                live_log_append(line)
+        return len(text)
+
+    def flush(self):
+        self._stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
 
 
 def reset_package_progress(payload_id, name, target):
@@ -1274,7 +1331,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
     def log_request(self, code="-", size="-"):
-        if not self.path.startswith("/beacon/"):
+        if not self.path.startswith(("/beacon/", "/inkjet/log")):
             print("[LOG] %s %s %s" % (self.command, self.path, code), flush=True)
 
     def log_error(self, fmt, *args):
@@ -1290,6 +1347,10 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         cfg = []
         if AUTO_JAILBREAK:
             cfg.append("window.AUTO_JAILBREAK = true;")
+        if EXPERIMENTAL_MODE:
+            cfg.append("window.KRAKEN_ENGINE = 'galberik';")
+            cfg.append("window.KRAKEN_EXPERIMENTAL = true;")
+            cfg.append("window.HEN_AUTO_LOAD = false;")
         probe = ACTIVE_PROBE.strip()
         if probe and re.match(r"^[A-Za-z0-9._-]+\.js$", probe):
             cfg.append("window.POC_SCRIPT = %s;" % json.dumps(probe))
@@ -1797,6 +1858,20 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
             return None
+        if path_only == "/inkjet/log":
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                since = int((query.get("since") or ["-1"])[0])
+            except (TypeError, ValueError):
+                since = -1
+            try:
+                limit = int((query.get("limit") or ["1500"])[0])
+            except (TypeError, ValueError):
+                limit = 1500
+            seq, lines, more = live_log_since(since, limit)
+            return self.send_json_response(200, {
+                "ok": True, "seq": seq, "lines": lines, "more": more,
+            })
         if path_only == "/inkjet/status":
             note_guide_seen()
             state = console_state()
@@ -1882,14 +1957,37 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def relay_beacon(self, tag, data, sid=""):
+        if not RELAY_URL:
+            return
+        def _send():
+            try:
+                url = RELAY_URL + "/beacon/" + urllib.parse.quote(str(tag), safe="")
+                if sid:
+                    url += "?sid=" + urllib.parse.quote(str(sid), safe="")
+                req = urllib.request.Request(url, data=str(data).encode("utf-8"), method="POST")
+                req.add_header("Content-Type", "text/plain")
+                ctx = ssl._create_unverified_context() if url.startswith("https://") else None
+                with urllib.request.urlopen(req, timeout=4, context=ctx) as resp:
+                    resp.read(1)
+            except Exception:
+                pass
+        try:
+            threading.Thread(target=_send, daemon=True).start()
+        except Exception:
+            pass
+
     def beacon(self):
-        tag = self.path[len("/beacon/"):]
+        parsed = urllib.parse.urlsplit(self.path)
+        tag = parsed.path[len("/beacon/"):]
+        sid = (urllib.parse.parse_qs(parsed.query).get("sid") or [""])[0]
         try:
             cl = max(0, int(self.headers.get("Content-Length", 0)))
         except (TypeError, ValueError):
             cl = 0
         data = self.rfile.read(cl).decode("utf-8", "replace")
         print("[LOG] beacon %s %s" % (tag, data), flush=True)
+        self.relay_beacon(tag, data, sid)
         try:
             probe_tracker_instance().on_beacon(tag, data)
         except Exception as exc:
@@ -2017,7 +2115,9 @@ def start_dns(ip, port):
 
 
 def main():
-    global PS5_IP, AUTO_HEN_CLI, AUTO_KSTUFF_CLI, AUTO_HEN, AUTO_KSTUFF, AUTO_HEN_ON_SUCCESS, AUTO_JAILBREAK, ACTIVE_PROBE
+    global PS5_IP, AUTO_HEN_CLI, AUTO_KSTUFF_CLI, AUTO_HEN, AUTO_KSTUFF, AUTO_HEN_ON_SUCCESS, AUTO_JAILBREAK, ACTIVE_PROBE, EXPERIMENTAL_MODE, RELAY_URL
+    if not isinstance(sys.stdout, _LiveLogTee):
+        sys.stdout = _LiveLogTee(sys.stdout)
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", default=os.environ.get("PS5_HOST_PORT", "443"))
     parser.add_argument("--dns-port", default=os.environ.get("PS5_DNS_PORT", "53"))
@@ -2037,8 +2137,14 @@ def main():
                         help="Inkjet page auto-presses Jailbreak when User's Guide opens")
     parser.add_argument("--probe-script", default=os.environ.get("KRAKEN_PROBE_SCRIPT", ""),
                         help="override the payload filename loaded by Inkjet (e.g. payload.probe757.exp.js)")
+    parser.add_argument("--experimental", action="store_true",
+                        help="serve the experimental Galberik 2.0 chain (14.10+ calibration mode)")
+    parser.add_argument("--relay-url", default=RELAY_URL,
+                        help="forward all /beacon/<tag> payloads to this collector base URL")
     args = parser.parse_args()
     ACTIVE_PROBE = args.probe_script
+    EXPERIMENTAL_MODE = bool(args.experimental)
+    RELAY_URL = (args.relay_url or "").rstrip("/")
     PS5_IP = args.ps5
     AUTO_HEN_CLI = args.auto_hen
     AUTO_KSTUFF_CLI = args.kstuff

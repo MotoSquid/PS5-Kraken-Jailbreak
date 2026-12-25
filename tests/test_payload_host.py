@@ -230,6 +230,23 @@ class PayloadHostTests(unittest.TestCase):
         self.assertIn("id=\"btn-jailbreak\"", html)
         self.assertNotIn("payload-browser", html)
 
+    def test_live_host_log_endpoint(self):
+        context = ssl._create_unverified_context()
+        status, initial = request(self.base + "/inkjet/log?since=-1")
+        self.assertEqual(status, 200)
+        self.assertTrue(initial.get("ok"))
+        seq = initial["seq"]
+        req = urllib.request.Request(
+            self.base + "/beacon/LOGTEST",
+            data=b"hello=1",
+            headers={"Content-Type": "text/plain"},
+        )
+        with urllib.request.urlopen(req, timeout=10, context=context) as response:
+            self.assertEqual(response.status, 204)
+        status, reply = request(self.base + "/inkjet/log?since=%d" % seq)
+        self.assertEqual(status, 200)
+        self.assertIn("[LOG] beacon LOGTEST hello=1", reply.get("lines", []))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+    <title>Kraken 2.0 Experimental Tester — 14.10+</title>
+    <style>
+      html, body { height: 100%; margin: 0; background: #030c14; color: #eaf4f7; font-family: Arial, sans-serif; }
+      #wrap { min-height: 100%; box-sizing: border-box; padding: 28px 5vw; display: flex; flex-direction: column; align-items: center; text-align: center; }
+      h1 { font-size: clamp(32px, 6vw, 72px); margin: 12px 0 8px; letter-spacing: .04em; color: #fdf5d9; }
+      #fw { font: 700 22px monospace; color: #7ee0ff; margin: 8px 0 22px; }
+      #result { width: 100%; max-width: 1200px; min-height: 150px; box-sizing: border-box; padding: 26px 18px; border-radius: 18px; border: 3px solid #35c3e6; background: #062333; color: #ffbe5c; font-size: clamp(36px, 8vw, 100px); font-weight: 900; line-height: 1.12; display: flex; align-items: center; justify-content: center; }
+      #result.ok { border-color: #7ef0c0; background: #052e26; color: #7ef0c0; text-shadow: 0 0 24px #45ffb966; }
+      #result.bad { border-color: #ff8a75; background: #32120e; color: #ffb1a3; }
+      #hint { margin: 20px 0 8px; font-size: 20px; color: #cfe3eb; }
+      #console { width: 100%; max-width: 1450px; flex: 1; box-sizing: border-box; margin: 18px 0 0; padding: 14px; border: 1px solid #286073; border-radius: 8px; background: #010d15; color: #b8dce8; font: 14px 'Courier New', monospace; text-align: left; white-space: pre-wrap; overflow: auto; max-height: 42vh; }
+    </style>
+  </head>
+  <body>
+    <div id="wrap">
+      <h1>KRAKEN 2.0 — 14.10+ TEST</h1>
+      <div id="fw">Detecting firmware…</div>
+      <div id="result">RUNNING…</div>
+      <div id="hint">Keep this page open. No HEN is loaded. A successful test also shows “Welcome to Kraken 2.0!” on the console.</div>
+      <pre id="console"></pre>
+    </div>
+    <script>
+      window.KRAKEN_EXPERIMENTAL = true;
+      window.KRAKEN_TESTER_MINIMAL = true;
+      window.HEN_AUTO_LOAD = false;
+      function load(src) {
+        return new Promise(function (resolve, reject) {
+          var s = document.createElement('script');
+          s.src = src + '?v=' + Date.now();
+          s.async = false;
+          s.onload = function () { resolve(); };
+          s.onerror = function () { reject(new Error('Failed to load ' + src)); };
+          document.head.appendChild(s);
+        });
+      }
+      (async function () {
+        var resultEl = document.getElementById('result');
+        var fwEl = document.getElementById('fw');
+        var fwText = '?';
+        try {
+          await load('src/core.js');
+          await load('src/telemetry.js');
+          logger.init();
+          version.init();
+          fwText = version.toString();
+          fwEl.textContent = 'PS5 firmware: ' + fwText + ' · Experimental Galberik 2.0';
+          var scripts = [
+            'src/chain/notify.js', 'src/chain/rop.js', 'src/chain/profiles.js',
+            'src/chain/heap.js', 'src/chain/fake.js', 'src/chain/calibrate.js', 'src/chain/engine.js'
+          ];
+          for (var i = 0; i < scripts.length; i++) await load(scripts[i]);
+          globalThis.POC_SCRIPT = fwText === '14.10' ? 'payload.probe1410.js' : 'payload.probe757.js';
+          resultEl.textContent = 'RUNNING — ' + globalThis.POC_SCRIPT;
+          var resp = await fetch('src/poc/' + globalThis.POC_SCRIPT + '?v=' + Date.now());
+          if (!resp.ok) throw new Error('Probe fetch HTTP ' + resp.status);
+          var src = await resp.text();
+          var res = await krakenGalberikMain(src);
+          var ok = !!(res && res.ok);
+          resultEl.className = ok ? 'ok' : 'bad';
+          resultEl.textContent = ok ? 'YES — KRAKEN 2.0 WORKED!' : 'NO — ' + String((res && res.verdict) || globalThis.PS5_PROBE_MESSAGE || 'failed').slice(0, 230);
+          try { send_beacon_sync('EXP_UI', 'result=' + (ok ? 'yes' : 'no') + '|fw=' + fwText + '|verdict=' + String((res && res.verdict) || '').slice(0, 300)); } catch (e) {}
+        } catch (e) {
+          var msg = String((e && (e.message || e)) || e).slice(0, 300);
+          resultEl.className = 'bad';
+          resultEl.textContent = 'NO — ' + msg;
+          try { if (typeof send_beacon_sync === 'function') send_beacon_sync('EXP_UI', 'result=no|fw=' + fwText + '|error=' + msg); } catch (e2) {}
+        }
+      })();
+    </script>
+  </body>
+</html>

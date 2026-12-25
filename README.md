@@ -35,6 +35,7 @@
 - [F.A.Q.](#faq)
 - [Troubleshooting](#troubleshooting)
 - [Tester server (remote / public use)](#tester-server-remote--public-use)
+- [Experimental testing: PS5 14.10+ (Galberik 2.0)](#experimental-testing-ps5-1410-galberik-20)
 - [How it works (short version)](#how-it-works-short-version)
 - [Known limitations & alpha warning](#known-limitations--alpha-warning)
 - [Credits & research](#credits--research)
@@ -939,6 +940,7 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 | User's Guide page does not load | Check the PS5 DNS is exactly your PC IP; check PC firewall allows UDP 53 + TCP 443; confirm `host.py` is still running |
 | Certificate warning | Accept/continue the self-signed certificate. It is bundled in `certs/localhost.pem` |
 | `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts. If the host log shows `submitR2=-1` / `errno=35`, or you have retried several times on one boot, do a normal PS power-cycle — see [F.A.Q.](#faq) |
+| PS5 shows “There is not enough free system memory” on the experimental Galberik path | Press **OK** and let User’s Guide reload; the retry can complete normally. If it repeats, close/reopen User’s Guide and retry after a normal power-cycle |
 | `Load HEN` does not work | Press **Load HEN**; Inkjet asks User’s Guide to close itself and the host waits for it to close/hide before sending the bootstrapper. If the Guide stays open, back out to Home (the host’s fallback waits 20 s). Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` exists. If ShellUI restarted, wait ~15 s for the watchdog to re-inject HEN, or reload HEN while TCP 9021 is alive |
 | HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10–15 s — the daemon injects Toolbox when no app is running, and the 2.1 watchdog re-injects after a ShellUI restart. Check ports 9021/5055/9048 and `/api/v1/health` (`shellui:true`); HEN can be reloaded while 9021 is alive |
 | Orbit Store says “Orbit didn’t start” / no service | Ensure the patched Orbit Store release asset `orbit-store.elf` is the installed HEN payload and running; test `http://<PS5-IP>:34177/api/v1/system`. The image `PPSA99177.ffpkg` must be in `/data/homebrew` or a scanned storage |
@@ -950,6 +952,28 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 | Safe Mode after power-cycle / only Reset available | **Known risk — the reinstall deletes all user data, but the console is not dead.** Follow [PS5 14.00 crash recovery](docs/RECOVERY.md): download the official **14.00 Recovery PUP**, put it at `PS5/UPDATE/PS5UPDATE.PUP` on a FAT32/exFAT USB drive, boot Safe Mode, and select **Reset PS5 (Reinstall System Software)**. The console returns to clean stock 14.00. Try Sony’s non-destructive recovery first if options are available (Clear Cache, Rebuild Database, Repair Console Storage); capture any error code/photo and report it in an issue |
 | Another app cannot reach the internet | Restore PS5 DNS to **Automatic** after HEN is loaded |
 | Unsupported firmware | Only **14.00** and **14.10** are supported; the tested package stack is **14.00** |
+
+---
+
+## Experimental testing: PS5 14.10+ (Galberik 2.0)
+
+**Experimental build — PS5 14.00 is validated end-to-end; PS5 14.10 and newer need community testing.**
+
+Kraken now uses the **Galberik Userland 2.0** userland chain as the experimental primary engine, with the same Inkjet pre-exploit page, same Kraken kernel probe/payload loader, and the same HEN handoff. 14.00 is validated end-to-end on retail hardware (Galberik → probe757 → kernel R/W → ELF loader → HEN); 14.10+ profiles need calibration data from real consoles: firmware/User-Agent, WebKit module base, heap/OOB/reclaim results, probe stages, and failure reasons.
+
+> On the full Inkjet page, the first attempt can occasionally show the PS5 dialog **“There is not enough free system memory.”** Press **OK** and let User's Guide reload; the retry can complete normally.
+
+If you have a PS5 on **14.10 or newer** and want to help:
+
+1. Download the **[PS5 14.10+ testing package](Tester/experimental-14.10/kraken-14.10-tester-package.zip)** and read its [testing instructions](Tester/experimental-14.10/README.md).
+2. Unzip it and double-click the one-click launcher for your OS (`Kraken-Test-Setup-Windows.bat`, `Kraken-Test-Setup-macOS.command`, or `Kraken-Test-Setup-Linux.sh`). It auto-detects your PC LAN IP, sets up DNS/HTTPS, and relays calibration telemetry to the Kraken collector.
+3. Set the PS5 Manual DNS to the IP printed by the launcher, open **User's Guide**, and keep the page open. This minimal test page shows a large **YES — KRAKEN 2.0 WORKED!** or **NO — <reason>**; no HEN is loaded.
+4. On success the PS5 also displays **Welcome to Kraken 2.0!** as a debug notification. Report the result in an issue. 14.10 uses the existing `probe1410`; newer profiles run best-effort and report where they stop. Calibration telemetry is automatically relayed to the Kraken experimental collector so tester firmware/stage results can be compiled for offset calibration.
+
+> The experimental host uses the same self-signed certificate flow as the normal
+> host. Only calibration telemetry is sent — no PSN credentials, account data,
+> Wi-Fi passwords, or personal files. The legacy calibrated chain remains
+> available with `?engine=legacy` for comparison.
 
 ---
 

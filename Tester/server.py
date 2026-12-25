@@ -35,7 +35,7 @@ import sys
 import threading
 import time
 from datetime import datetime, timezone
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 TESTER_DIR = pathlib.Path(__file__).resolve().parent
 ROOT = TESTER_DIR.parent
@@ -61,10 +61,12 @@ def fields(data):
 class TesterState:
     """Small, focused telemetry store for the tester server."""
 
-    def __init__(self, bootstrapper, bootstrapper_sha, verbose=False):
+    def __init__(self, bootstrapper, bootstrapper_sha, verbose=False, experimental=False, collect_dir=None):
         self.bootstrapper = bootstrapper
         self.bootstrapper_sha = bootstrapper_sha
         self.verbose = verbose
+        self.experimental = experimental
+        self.collect_dir = pathlib.Path(collect_dir) if collect_dir else (LOG_DIR / "experimental")
         self.lock = threading.RLock()
         self.start_time = time.time()
         self.stats = {
@@ -78,6 +80,8 @@ class TesterState:
             "bootstrapper_pulls": 0,
             "hen_confirmed": 0,
             "unique_ips": 0,
+            "experimental": bool(experimental),
+            "firmware": {},
         }
         self.per_ip = {}
         self.page_ts = {}
@@ -121,19 +125,63 @@ class TesterState:
                 local_clock(), kind, ip or "-", human)
             print(line, flush=True)
 
+    def raw_capture(self, ip, tag, data, sid=""):
+        if not self.experimental:
+            return
+        try:
+            self.collect_dir.mkdir(parents=True, exist_ok=True)
+            ts = utc_now()
+            rec = {"ts": ts, "ip": ip or "-", "tag": tag, "data": data}
+            if sid:
+                rec["sid"] = sid
+            with self.lock:
+                with (self.collect_dir / "raw_beacons.jsonl").open("a", encoding="utf-8") as fp:
+                    fp.write(json.dumps(rec, separators=(",", ":")) + "\n")
+                safe_ip = "".join(c if c.isalnum() or c in ".-" else "_" for c in (ip or "unknown"))
+                with (self.collect_dir / (safe_ip + ".log")).open("a", encoding="utf-8") as fp:
+                    fp.write("[%s] %-12s %s\n" % (ts, tag, data[:12000]))
+        except Exception as exc:
+            print("[tester] raw capture error: %s" % exc, flush=True)
+
     def _current_pid(self, ip):
         for info in reversed(list(self.attempts.values())):
             if info.get("ip") == ip and info.get("open"):
                 return info.get("pid")
         return None
 
-    def on_beacon(self, tag, data, ip):
+    def on_beacon(self, tag, data, ip, sid=""):
         f = fields(data)
+        self.raw_capture(ip, tag, data, sid)
         with self.lock:
             ipst = self._ip_state(ip)
 
         if tag == "BOOT":
-            self.event("page_boot", ip, rev=f.get("rev", "?")[:120])
+            self.event("page_boot", ip, rev=f.get("rev", "?")[:120], engine=f.get("engine"), fw=f.get("fw"))
+        elif tag == "EXP_UI":
+            fw = f.get("fw")
+            if fw:
+                with self.lock:
+                    fws = self.stats.setdefault("firmware", {})
+                    fws[fw] = fws.get(fw, 0) + 1
+            res = f.get("result", "?")
+            with self.lock:
+                ipst["last_result"] = "experimental_yes" if res == "yes" else "experimental_no"
+            self.event("experimental_ui", ip, result=res, fw=fw, verdict=f.get("verdict") or f.get("error"))
+        elif tag in ("EXP_START", "EXP_USERLAND", "EXP_SCAN", "EXP_STAGE", "EXP_END", "EXP_FAIL"):
+            fw = f.get("fw") or f.get("profile")
+            if fw:
+                with self.lock:
+                    fws = self.stats.setdefault("firmware", {})
+                    fws[fw] = fws.get(fw, 0) + 1
+            if tag == "EXP_FAIL":
+                with self.lock:
+                    ipst["last_result"] = "experimental_fail"
+                    self.stats["other_failures"] += 1
+                self.event("experimental_fail", ip, pid=self._current_pid(ip), data=data[:600])
+            else:
+                self.event(tag.lower(), ip, pid=self._current_pid(ip), data=data[:600])
+        elif tag in ("KRDIAG", "P756RS", "P1410RT", "P756K", "P756S", "CONSOLE_DETECT"):
+            self.event("diagnostic", ip, tag=tag, data=data[:700])
 
         elif tag in ("P1410A", "P756A"):
             pid = f.get("pid", "?")
@@ -288,6 +336,9 @@ class TesterState:
             print("other fails : %d" % self.stats["other_failures"])
             print("boot pulls  : %d" % self.stats["bootstrapper_pulls"])
             print("HEN confirm : %d" % self.stats["hen_confirmed"])
+            if self.experimental:
+                print("experimental: yes  firmware=%s" % (self.stats.get("firmware") or {}))
+                print("raw capture : %s" % self.collect_dir)
             for ip, st in sorted(self.per_ip.items()):
                 print("  %-15s page=%d attempts=%d ok=%d last=%s boot=%d hen=%d" % (
                     ip, st["page_loads"], st["attempts"], st["successes"],
@@ -316,10 +367,13 @@ class HttpsHandler(http.server.SimpleHTTPRequestHandler):
             state.stats["page_loads"] += 1
             state._ip_state(ip)["page_loads"] += 1
         state.event("page_load", ip, ua=self.headers.get("User-Agent", "")[:80])
-        html = (ROOT / "document" / "en" / "ps5" / "index.html").read_text(encoding="utf-8")
-        cfg = ('<script>window.HEN_AUTOLOAD_URL = %s; window.HEN_AUTO_LOAD = true; window.AUTO_JAILBREAK = true;</script>\n' %
-               json.dumps(self.server.autoload_url))
-        html = html.replace("</head>", cfg + "</head>", 1)
+        if getattr(self.server, "experimental", False):
+            html = (ROOT / "document" / "en" / "ps5" / "experimental.html").read_text(encoding="utf-8")
+        else:
+            html = (ROOT / "document" / "en" / "ps5" / "index.html").read_text(encoding="utf-8")
+            cfg = ('<script>window.HEN_AUTOLOAD_URL = %s; window.HEN_AUTO_LOAD = true; window.AUTO_JAILBREAK = true;</script>\n' %
+                   json.dumps(self.server.autoload_url))
+            html = html.replace("</head>", cfg + "</head>", 1)
         body = html.encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -359,12 +413,13 @@ class HttpsHandler(http.server.SimpleHTTPRequestHandler):
         path = re.sub(r"^/document/\w{2}/ps5", "/document/en/ps5", parsed.path)
         if path.startswith("/beacon/"):
             tag = path[len("/beacon/"):]
+            sid = (parse_qs(parsed.query).get("sid") or [""])[0]
             length = int(self.headers.get("Content-Length", "0"))
             data = self.rfile.read(length).decode("utf-8", "replace")
             self.send_response(204)
             self.send_header("Content-Length", "0")
             self.end_headers()
-            self.server.state.on_beacon(tag, data, self.client_address[0])
+            self.server.state.on_beacon(tag, data, self.client_address[0], sid)
             return
         # Unknown POST -> 204 to avoid blocking the page.
         self.send_response(204)
@@ -600,6 +655,10 @@ def main():
                     help="forward non-PlayStation DNS queries here (empty disables)")
     ap.add_argument("--verbose", action="store_true",
                     help="log every page beacon and HTTP request")
+    ap.add_argument("--experimental", action="store_true",
+                    help="serve the experimental Galberik 2.0 chain and capture raw calibration beacons")
+    ap.add_argument("--collect-dir", default=str(LOG_DIR / "experimental"),
+                    help="experimental raw beacon capture directory")
     args = ap.parse_args()
 
     ip = args.ip
@@ -640,7 +699,7 @@ def main():
     sha = hashlib.sha256(boot.read_bytes()).hexdigest()
 
     autoload = args.autoload_url or public_url(ip, args.http_port)
-    state = TesterState(boot, sha, verbose=args.verbose)
+    state = TesterState(boot, sha, verbose=args.verbose, experimental=args.experimental, collect_dir=args.collect_dir)
 
     cert = ensure_cert(args.cert)
 
@@ -683,6 +742,7 @@ def main():
     https_server.socket = context.wrap_socket(https_server.socket, server_side=True)
     https_server.autoload_url = autoload
     https_server.verbose = args.verbose
+    https_server.experimental = bool(args.experimental)
     https_server.state = state
     if boot_server:
         boot_server.state = state
@@ -694,7 +754,7 @@ def main():
 
     print("")
     print("============================================================")
-    print("  PS5 14.00 / 14.10 — PUBLIC TESTER SERVER")
+    print("  PS5 14.00 / 14.10+ — EXPERIMENTAL GALBERIK TESTER SERVER" if args.experimental else "  PS5 14.00 / 14.10 — PUBLIC TESTER SERVER")
     print("============================================================")
     print("Public IP      : %s" % ip)
     print("DNS            : udp/%d  (manuals.playstation.net -> %s)" % (
@@ -703,6 +763,9 @@ def main():
     print("Bootstrapper   : http://%s:%d%s" % (ip, args.http_port, BOOTSTRAP_PATH))
     print("Bootstrapper   : %d bytes  sha256 %s" % (boot.stat().st_size, sha[:16]))
     print("Page autoload  : %s" % autoload)
+    if args.experimental:
+        print("Mode           : EXPERIMENTAL Galberik 2.0 (14.10+ calibration data capture)")
+        print("Raw capture    : %s" % state.collect_dir)
     print("")
     print("TESTER STEPS:")
     print("  1. Settings > Network > Settings > Set Up Internet Connection")

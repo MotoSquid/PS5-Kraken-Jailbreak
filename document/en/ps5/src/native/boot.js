@@ -547,8 +547,12 @@ async function boot_native_stage(handoff) {
       adjust_toggle = 0;
     }
 
+    if (typeof inkjetHostLogStart === 'function') {
+      try { inkjetHostLogStart(); } catch (ignore_host_log) {}
+    }
     let previous_results = null;
     let executed_rounds = 0;
+    let round_rsp = c1;
     globalThis.POC_ROUND = 0;
     globalThis.POC_PREV = null;
 
@@ -562,7 +566,19 @@ async function boot_native_stage(handoff) {
         flush_beacons();
         target.sizeAdjust = next_size_adjust();
         const captured = read_capture(CAPTURE_MARK, 'round' + round);
-        if (captured !== c1) throw new Error('STACK_UNSTABLE_ROUND_' + round + '_' + (captured - c1));
+        // A host-log display yield resumes the async frame at a different
+        // stack address; use the freshly captured frame for this round.
+        if (captured === c1) {
+          round_rsp = c1;
+        } else {
+          const delta = Math.abs(captured - c1);
+          if (delta > 0x4000 || (delta & 7) !== 0) {
+            throw new Error('STACK_UNSTABLE_ROUND_' + round + '_' + (captured - c1));
+          }
+          round_rsp = captured;
+        }
+      } else {
+        round_rsp = c1;
       }
 
       globalThis.POC_ROUND = round;
@@ -590,7 +606,7 @@ async function boot_native_stage(handoff) {
 
       pack_callback_graph(arw_handoff.backing, arw_handoff.packed_properties, module, callable);
       stage_write64(stage_view, STAGE_K, targets.ap);
-      build_call_sequence(stage, targets, calls, c1, RESULT_OFF);
+      build_call_sequence(stage, targets, calls, round_rsp, RESULT_OFF);
 
       beacon(
         'PC_PRE',
@@ -623,7 +639,7 @@ async function boot_native_stage(handoff) {
         pivot_result_lo = stage_view.getUint32(RESULT_OFF, true);
         pivot_result_hi = stage_view.getUint32(RESULT_OFF + 4, true);
         const pivot_text =
-          'pivot=0x' + hex64(c1) + '|result=0x' + hex32(pivot_result_lo) + hex32(pivot_result_hi) + '|delta=' + (c1 - c0);
+          'pivot=0x' + hex64(round_rsp) + '|result=0x' + hex32(pivot_result_lo) + hex32(pivot_result_hi) + '|delta=' + (round_rsp - c0);
         beacon('PIVOT_POST', pivot_text);
         poc_screen('[PIVOT] ' + pivot_text);
         if (result_is_seeded(RESULT_OFF)) throw new Error('PIVOT_NOT_EXECUTED');
@@ -727,6 +743,13 @@ async function boot_native_stage(handoff) {
           flush_beacons();
           break;
         }
+      }
+      // Let the page paint the host log between synchronous POC rounds.
+      if ((round & 1) === 0 && typeof inkjetHostLogYield === 'function') {
+        try {
+          const hostLogWait = inkjetHostLogYield();
+          if (hostLogWait && typeof hostLogWait.then === 'function') await hostLogWait;
+        } catch (ignore_host_log_yield) {}
       }
     }
     // Read the thread-local errno value after the final round's last errno()
