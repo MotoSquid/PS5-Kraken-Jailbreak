@@ -4,7 +4,7 @@
 
 <img src="assets/inkjet-title.svg" width="212" alt="INKJET">
 
-**PS5 14.00–14.10 Jailbreak** · **Legacy Galberik 1.0**<br>
+**PS5 14.00–14.10 Jailbreak** · **Galberik 2.0 Experimental (testing branch)**<br>
 Kraken Jailbreak Chain · Web Launcher · AniketosHEN
 
 ![Firmware](https://img.shields.io/badge/firmware-14.00%20%E2%80%93%2014.10-08687D?style=flat-square&labelColor=092032)
@@ -58,7 +58,7 @@ contributors from across the PS5 homebrew community.
 Open **User's Guide** on a PS5 on firmware **14.00 or 14.10**, press **Jailbreak**,
 then press **Load HEN**:
 
-> **Default 14.00/14.10 chain: Legacy Galberik 1.0.** The calibrated legacy Kraken chain is the default and stable path. **Galberik 2.0** remains available as an experimental opt-in with `?engine=galberik` and is still being stabilized on 14.00+.
+> **Testing branch:** **Galberik 2.0** is the default on this branch for testing. The stable **Legacy Galberik 1.0** chain remains the default on `main` and can be forced here with `?engine=legacy`.
 
 1. **Jailbreak** runs the exploit (`probe757` on 14.00, `probe1410` on 14.10).
 2. **Load HEN** starts **AniketosHEN 2.1** (`util`, `daemon`, ShellUI Toolbox
@@ -962,7 +962,7 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 
 **Experimental opt-in — Legacy Galberik 1.0 is the default validated chain for PS5 14.00.**
 
-The **Legacy Galberik 1.0** calibrated chain is now the default for 14.00/14.10 and has been verified end-to-end on retail 14.00 (jailbreak → probe757 → kernel R/W → ELF loader → HEN). **Galberik Userland 2.0** is an experimental alternative engine (`?engine=galberik`) using the same Inkjet page, Kraken kernel probe/payload loader, and HEN handoff; it is still being stabilized on 14.00+ and 14.10+ profiles need calibration data from real consoles.
+This `testing` branch defaults to the **Galberik Userland 2.0** engine using the same Inkjet page, Kraken kernel probe/payload loader, and HEN handoff. The GC-pressure path was fixed for retail 14.00: `gcPressure()` now uses a `FinalizationRegistry` sentinel with microtask-yielded pure-JS allocations and stops as soon as collection occurs, `bytesToFlatString` builds eight-bit strings in chunked ropes, unused marker buffers/faces are released between rounds, and only the selected 48-page stage is retained through `init`. 14.10+ profiles still need calibration data from real consoles.
 
 > On the full Inkjet page, the first attempt can occasionally show the PS5 dialog **“There is not enough free system memory.”** Press **OK** and let User's Guide reload; the retry can complete normally.
 

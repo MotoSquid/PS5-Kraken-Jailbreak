@@ -77,7 +77,7 @@ async function main() {
   logger.init();
 
   const params = new URLSearchParams(window.location.search);
-  const engine = String(globalThis.KRAKEN_ENGINE || params.get('engine') || 'legacy').toLowerCase();
+  const engine = String(globalThis.KRAKEN_ENGINE || params.get('engine') || 'galberik').toLowerCase();
   globalThis.KRAKEN_ENGINE = engine;
   if (engine !== 'legacy') {
     await load_script('src/telemetry.js?v=' + Date.now());
