@@ -259,27 +259,25 @@ After 20–60 seconds the status turns green:
 ### 6. Press **Load HEN**
 
 Select **Load HEN**. Inkjet asks User’s Guide to close itself, and the host
-waits for the Guide to close/hide before sending the bootstrapper. On 14.x the
-host first sends the P3 kstuff ELF over TCP 9021 (waiting up to ~12 seconds for
-installation), then waits for User’s Guide to go away before sending the
-AniketosHEN 2.1 bootstrapper (about 3–4 seconds). The host status changes to:
+waits for the Guide to close/hide before touching ShellUI. If User’s Guide
+stays open after pressing Load HEN, press **Circle or PS → Home** — the host
+waits until the Guide is hidden/closed, then sends the P3 kstuff ELF over TCP
+9021 (waiting up to ~12 seconds for installation) and then the AniketosHEN 2.1
+bootstrapper (about 3–4 seconds). While waiting, the host status shows:
 
-> `P3 kstuff ready — waiting for User’s Guide to close (back out to Home if it stays open)...`
+> `Waiting for User’s Guide to close before sending kstuff + AniketosHEN (back out to Home if it stays open)...`
 
-If User’s Guide stays open after pressing Load HEN, press **Circle or PS → Home**
-— the host sends the bootstrapper as soon as the Guide is hidden/closed (with a
-20-second fallback if the page cannot be closed). After it is sent the status
-changes to:
+After the bootstrapper is sent the status changes to:
 
 > `Bootstrapper sent in ... — stay on Home while HEN injects the Toolbox.`
 
 Wait a few seconds on the Home screen — you should see the AniketosHEN 2.1
-overlay and the Toolbox menu appear. Staying in User’s Guide while HEN injects
-can make SceShellUI restart with a “Something went wrong with the system
-software” message; the 2.1 daemon’s ShellUI watchdog re-injects HEN after a
-restart (~15 s), so if the Guide does not close automatically, back out to Home
-before the fallback timeout. If the overlay/Toolbox is still missing, check
-`/api/v1/health` or reload HEN without re-jailbreaking while TCP 9021 is alive.
+overlay and the Toolbox menu appear. Do not stay in User’s Guide while HEN
+injects: the host no longer forces the bootstrapper after a timeout, because
+injecting Toolbox into SceShellUI while Guide’s web process is foreground can
+restart ShellUI with a “Something went wrong with the system software” message.
+If the overlay/Toolbox is still missing, check `/api/v1/health` or reload HEN
+without re-jailbreaking while TCP 9021 is alive.
 
 After HEN is running open **Settings → ★Debug Settings** from Home.
 
@@ -944,7 +942,7 @@ that boot. Remember HEN is per-boot, so after rebooting repeat from step 4.
 | Certificate warning | Accept/continue the self-signed certificate. It is bundled in `certs/localhost.pem` |
 | `Jailbreak failed` / tail miss | **Normal known limitation.** Close and reopen User's Guide, then press **Jailbreak** again. It may take several attempts. If the host log shows `submitR2=-1` / `errno=35`, or you have retried several times on one boot, do a normal PS power-cycle — see [F.A.Q.](#faq) |
 | PS5 shows “There is not enough free system memory” on the experimental Galberik path | Press **OK** and let User’s Guide reload; the retry can complete normally. If it repeats, close/reopen User’s Guide and retry after a normal power-cycle |
-| `Load HEN` does not work | Press **Load HEN**; Inkjet asks User’s Guide to close itself and the host waits for it to close/hide before sending the bootstrapper. If the Guide stays open, back out to Home (the host’s fallback waits 20 s). Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` exists. If ShellUI restarted, wait ~15 s for the watchdog to re-inject HEN, or reload HEN while TCP 9021 is alive |
+| `Load HEN` does not work | Press **Load HEN**; Inkjet asks User’s Guide to close itself and the host waits for it to close/hide before sending kstuff + bootstrapper. If the Guide stays open, back out to Home; the host will wait until Guide is hidden/closed. Check the host terminal for `AUTO-HEN` lines and make sure `artifacts/aniketoshen-1400/bootstrapper.elf` exists. If ShellUI restarted, wait ~15 s for the watchdog to re-inject HEN, or reload HEN while TCP 9021 is alive |
 | HEN overlay/Toolbox missing | Back out of User’s Guide to Home and wait ~10–15 s — the daemon injects Toolbox when no app is running, and the 2.1 watchdog re-injects after a ShellUI restart. Check ports 9021/5055/9048 and `/api/v1/health` (`shellui:true`); HEN can be reloaded while 9021 is alive |
 | Orbit Store says “Orbit didn’t start” / no service | Ensure the patched Orbit Store release asset `orbit-store.elf` is the installed HEN payload and running; test `http://<PS5-IP>:34177/api/v1/system`. The image `PPSA99177.ffpkg` must be in `/data/homebrew` or a scanned storage |
 | Orbit browser page shows “Can’t use this feature” | Automatic PS5 system browser toast on the Vikingfile provider page; not an Orbit failure. Leave the page open and wait — Orbit still captures the download link. AkiraBox did not show it |

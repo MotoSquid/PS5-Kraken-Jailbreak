@@ -2369,7 +2369,7 @@ function inkjetPollHenHost() {
         } else if (st && st.state === 'idle') {
           inkjetSetStatus('Starting HEN bootstrapper… please wait.', 'busy');
         }
-        if (Date.now() - started > 180000) {
+        if (Date.now() - started > 180000 && !(st && st.state === 'waiting_home')) {
           inkjetHenFailed('HEN boot status timed out. Press Load HEN to retry.');
           return;
         }

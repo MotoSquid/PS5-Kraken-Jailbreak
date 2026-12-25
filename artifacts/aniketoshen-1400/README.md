@@ -76,13 +76,13 @@ Full diff against upstream 2.1:
 ## Usage note
 
 After tapping **Load HEN** in Inkjet, the page asks User's Guide to close itself
-and `host.py` waits for the Guide to close/hide before sending the bootstrapper.
-If the Guide stays open, back out to Home (Circle/PS -> Home); the host has a
-20 s fallback before sending anyway. If ShellUI is restarted while User's Guide
-is still active, the watchdog re-injects HEN after ShellUI restarts; the system
-may briefly show the system-software error dialog. (The public Tester server's
-`HEN_AUTOLOAD_URL` flow keeps User's Guide open while socksrv pulls the
-bootstrapper.)
+and `host.py` waits for the Guide to close/hide before sending kstuff and the
+bootstrapper. If the Guide stays open, back out to Home (Circle/PS -> Home);
+there is no forced timeout injection while the Guide is still foreground.
+If ShellUI is restarted while User's Guide is still active, the watchdog
+re-injects HEN after ShellUI restarts; the system may briefly show the
+system-software error dialog. (The public Tester server's `HEN_AUTOLOAD_URL`
+flow keeps User's Guide open while socksrv pulls the bootstrapper.)
 
 ## Limitations
 
