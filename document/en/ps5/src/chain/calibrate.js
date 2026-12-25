@@ -35,7 +35,7 @@ function autoCalibrate() {
   // retarget the hit string's StringImpl to oobBase (ptr_A) and scan from JS.
   const markers = [];
   const markerMap = new Map();
-  for (let i = 0; i < 128; i += 1) {
+  for (let i = 0; i < 256; i += 1) {
     const a = new Uint8Array(0x1000);
     const mv = 0x534d414c00000000n + BigInt(i);
     new DataView(a.buffer, a.byteOffset, a.byteLength).setBigUint64(0, mv, true);

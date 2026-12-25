@@ -3,9 +3,9 @@
 **Experimental Galberik Userland 2.0 build — community testing needed on PS5 14.10 and newer.**
 
 Kraken 14.00 is validated end-to-end with Galberik 2.0 (including the
-Kraken probe, kernel read/write, ELF loader, and HEN handoff). This minimal
-tester package only answers **YES or NO**: did Kraken 2.0 work on your 14.10+
-console? No HEN is loaded and the page is intentionally simple.
+Kraken probe, kernel read/write, ELF loader, and HEN handoff). The 14.00 path
+uses the validated full Inkjet page; 14.10+ uses the minimal **YES or NO**
+tester page. No HEN is loaded and the 14.10+ page is intentionally simple.
 
 - On success the page shows a huge **YES — KRAKEN 2.0 WORKED!** and the PS5
   also shows **Welcome to Kraken 2.0!** as a debug notification.

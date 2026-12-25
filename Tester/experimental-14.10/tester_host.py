@@ -105,17 +105,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         path = re.sub(r"^/document/\w{2}/ps5", "/document/en/ps5", urllib.parse.urlsplit(self.path).path)
         if path in ("/", "/document/en/ps5/", "/document/en/ps5/index.html", "/document/en/ps5/experimental.html"):
-            html_path = DOCROOT / "en" / "ps5" / "experimental.html"
-            if not html_path.is_file():
+            ua = self.headers.get("User-Agent", "")
+            full_14 = "PlayStation 5/14.00" in ua
+            if full_14 and (DOCROOT / "en" / "ps5" / "index.html").is_file():
+                # 14.00 already validated on the full Inkjet page; the tiny page's
+                # heap layout is different and stalls during fresh-round GC.
                 html_path = DOCROOT / "en" / "ps5" / "index.html"
+            else:
+                html_path = DOCROOT / "en" / "ps5" / "experimental.html"
+                if not html_path.is_file():
+                    html_path = DOCROOT / "en" / "ps5" / "index.html"
             body = html_path.read_bytes()
+            if full_14:
+                cfg = (b"<script>window.KRAKEN_ENGINE='galberik';window.KRAKEN_EXPERIMENTAL=true;"
+                       b"window.HEN_AUTO_LOAD=false;window.AUTO_JAILBREAK=true;"
+                       b"window.POC_SCRIPT='payload.probe757.js';</script>\n")
+                body = body.replace(b"</head>", cfg + b"</head>", 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
             return
-        if path.startswith("/src/"):
+        if path.startswith("/src/") or path.startswith("/assets/"):
             self.path = "/en/ps5" + path
             return super().do_GET()
         if path.startswith("/document/en/ps5/"):
