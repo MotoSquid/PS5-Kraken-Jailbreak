@@ -66,19 +66,27 @@
           fwText = version.toString();
           buildText = (typeof window.__krakenBuild === 'string') ? window.__krakenBuild : '';
           var is1420 = fwText === '14.20';
-          window.KRAKEN_ENGINE = is1420 ? 'fontranges1420' : 'galberik';
-          fwEl.textContent = 'PS5 firmware: ' + fwText + ' · ' + (is1420 ? 'FontRanges 14.20 chain' : 'Experimental Galberik 2.0') + (buildText ? ' · build ' + buildText : '');
+          var isElnino = fwText === '14.22' || fwText === '14.23' || fwText === '14.40' || fwText === '14.42';
+          window.KRAKEN_ENGINE = is1420 ? 'fontranges1420' : (isElnino ? 'elnino' : 'galberik');
+          fwEl.textContent = 'PS5 firmware: ' + fwText + ' · ' + (is1420 ? 'FontRanges 14.20 chain' : (isElnino ? 'ElNino FontRanges chain' : 'Experimental Galberik 2.0')) + (buildText ? ' · build ' + buildText : '');
           pollNotice();
           setInterval(pollNotice, 3000);
           var res;
-          if (is1420) {
-            if (typeof window.__krakenSetStage === 'function') window.__krakenSetStage('chain1420', 'load');
+          if (is1420 || isElnino) {
+            if (typeof window.__krakenSetStage === 'function') window.__krakenSetStage(is1420 ? 'chain1420' : 'chain_elnino', 'load');
             window.POC_SCRIPT = 'fontranges-entry.js';
             globalThis.POC_SCRIPT = 'fontranges-entry.js';
-            await load('src/chain1420/engine.js');
-            if (typeof krakenFontRanges1420Main !== 'function') throw new Error('FontRanges 14.20 adapter failed to load');
-            resultEl.textContent = 'RUNNING — FontRanges 14.20 chain';
-            res = await krakenFontRanges1420Main();
+            if (is1420) {
+              await load('src/chain1420/engine.js');
+              if (typeof krakenFontRanges1420Main !== 'function') throw new Error('FontRanges 14.20 adapter failed to load');
+              resultEl.textContent = 'RUNNING — FontRanges 14.20 chain';
+              res = await krakenFontRanges1420Main();
+            } else {
+              await load('src/chain_elnino/engine.js');
+              if (typeof krakenElNinoMain !== 'function') throw new Error('ElNino chain adapter failed to load');
+              resultEl.textContent = 'RUNNING — ElNino FontRanges chain';
+              res = await krakenElNinoMain();
+            }
           } else {
             var scripts = [
               'src/chain/notify.js', 'src/chain/rop.js', 'src/chain/profiles.js',

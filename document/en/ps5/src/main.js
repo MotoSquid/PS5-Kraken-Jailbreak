@@ -87,17 +87,26 @@ async function main() {
 
   if (version.console !== 5) throw new Error(`Unsupported console ${version.console}`);
 
-  // PS5 14.20: use the dedicated FontRanges chain (Unkown607, MIT) vendored
-  // under src/chain1420/.
-  if (FW_VERSION === '14.20') {
+  // PS5 14.20: dedicated FontRanges chain (Unkown607, MIT) under src/chain1420/.
+  // PS5 14.22/14.23/14.40/14.42: vendored ElNino FontRanges chain (GPL-3.0)
+  // under src/chain_elnino/.
+  if (FW_VERSION === '14.20' || FW_VERSION === '14.22' || FW_VERSION === '14.23' || FW_VERSION === '14.40' || FW_VERSION === '14.42') {
     if (typeof send_beacon_sync !== 'function') {
       await load_script('src/telemetry.js?v=' + Date.now());
     }
-    await load_script('src/chain1420/engine.js?v=' + Date.now());
-    if (typeof krakenFontRanges1420Main !== 'function') {
-      throw new Error('FontRanges 14.20 adapter failed to load');
+    if (FW_VERSION === '14.20') {
+      await load_script('src/chain1420/engine.js?v=' + Date.now());
+      if (typeof krakenFontRanges1420Main !== 'function') {
+        throw new Error('FontRanges 14.20 adapter failed to load');
+      }
+      return krakenFontRanges1420Main();
     }
-    return krakenFontRanges1420Main();
+    globalThis.POC_SCRIPT = 'fontranges-entry.js';
+    await load_script('src/chain_elnino/engine.js?v=' + Date.now());
+    if (typeof krakenElNinoMain !== 'function') {
+      throw new Error('ElNino chain adapter failed to load');
+    }
+    return krakenElNinoMain();
   }
 
   if (engine === 'legacy') {
@@ -2579,7 +2588,7 @@ function inkjetInitNotice() {
   if (document.body) document.body.appendChild(el);
   var fw = '';
   try { fw = (typeof version !== 'undefined' && version.toString) ? version.toString() : ''; } catch (ignoreFw) {}
-  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-25-r3';
+  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-25-r4';
   async function poll() {
     try {
       var r = await fetch('/notice?fw=' + encodeURIComponent(fw) + '&build=' + encodeURIComponent(buildId) + '&t=' + Date.now());
