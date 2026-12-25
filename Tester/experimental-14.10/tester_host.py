@@ -71,17 +71,23 @@ class State:
             threading.Thread(target=self._relay, args=(tag, data, sid), daemon=True).start()
 
     def _relay(self, tag, data, sid=""):
-        try:
-            url = self.relay_url + "/beacon/" + urllib.parse.quote(str(tag), safe="")
-            if sid:
-                url += "?sid=" + urllib.parse.quote(str(sid), safe="")
-            req = urllib.request.Request(url, data=str(data).encode("utf-8"), method="POST")
-            req.add_header("Content-Type", "text/plain")
-            ctx = ssl._create_unverified_context() if url.startswith("https://") else None
-            with urllib.request.urlopen(req, timeout=5, context=ctx) as resp:
-                resp.read(1)
-        except Exception as exc:
-            print("[relay] error %s: %s" % (tag, exc), flush=True)
+        url = self.relay_url + "/beacon/" + urllib.parse.quote(str(tag), safe="")
+        if sid:
+            url += "?sid=" + urllib.parse.quote(str(sid), safe="")
+        ctx = ssl._create_unverified_context() if url.startswith("https://") else None
+        last_exc = None
+        for attempt in range(4):
+            try:
+                req = urllib.request.Request(url, data=str(data).encode("utf-8"), method="POST")
+                req.add_header("Content-Type", "text/plain")
+                with urllib.request.urlopen(req, timeout=5, context=ctx) as resp:
+                    resp.read(1)
+                return
+            except Exception as exc:
+                last_exc = exc
+                if attempt < 3:
+                    time.sleep(0.5 * (attempt + 1))
+        print("[relay] error %s: %s" % (tag, last_exc), flush=True)
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
