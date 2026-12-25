@@ -43,7 +43,7 @@ Kraken Jailbreak Chain · Web Launcher · AniketosHEN
 </details>
 
 <p align="center">
-  <img src="assets/inkjet-1-start.jpg" alt="Inkjet launcher ready screen" width="760">
+  <img src="assets/inkjet-overview.webp" alt="Inkjet launcher on the PS5 with the Kraken artwork and system console" width="760">
 </p>
 
 <img src="assets/kraken-wave.svg" alt="" width="100%">
