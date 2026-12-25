@@ -10,6 +10,7 @@
       #wrap { min-height: 100%; box-sizing: border-box; padding: 28px 5vw; display: flex; flex-direction: column; align-items: center; text-align: center; }
       h1 { font-size: clamp(32px, 6vw, 72px); margin: 12px 0 8px; letter-spacing: .04em; color: #fdf5d9; }
       #fw { font: 700 22px monospace; color: #7ee0ff; margin: 8px 0 22px; }
+      #notice { display: none; width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 0 18px; padding: 14px 18px; border-radius: 12px; border: 3px solid #ffbe5c; background: #3a2a08; color: #ffe5a8; font-size: clamp(20px, 3.2vw, 34px); font-weight: 900; line-height: 1.25; }
       #result { width: 100%; max-width: 1200px; min-height: 150px; box-sizing: border-box; padding: 26px 18px; border-radius: 18px; border: 3px solid #35c3e6; background: #062333; color: #ffbe5c; font-size: clamp(36px, 8vw, 100px); font-weight: 900; line-height: 1.12; display: flex; align-items: center; justify-content: center; }
       #result.ok { border-color: #7ef0c0; background: #052e26; color: #7ef0c0; text-shadow: 0 0 24px #45ffb966; }
       #result.bad { border-color: #ff8a75; background: #32120e; color: #ffb1a3; }
@@ -21,6 +22,7 @@
     <div id="wrap">
       <h1>KRAKEN 2.0 — 14.10+ TEST</h1>
       <div id="fw">Detecting firmware…</div>
+      <div id="notice"></div>
       <div id="result">RUNNING…</div>
       <div id="hint">Keep this page open. No HEN is loaded. A successful test also shows “Welcome to Kraken 2.0!” on the console.</div>
       <pre id="console"></pre>
@@ -42,7 +44,18 @@
       (async function () {
         var resultEl = document.getElementById('result');
         var fwEl = document.getElementById('fw');
+        var noticeEl = document.getElementById('notice');
+        var hintEl = document.getElementById('hint');
         var fwText = '?';
+        async function pollNotice() {
+          try {
+            var r = await fetch('/notice?fw=' + encodeURIComponent(fwText) + '&t=' + Date.now());
+            if (!r.ok) return;
+            var n = await r.json();
+            if (n && n.message) { noticeEl.textContent = n.message; noticeEl.style.display = 'block'; }
+            else { noticeEl.style.display = 'none'; noticeEl.textContent = ''; }
+          } catch (e) {}
+        }
         try {
           await load('src/core.js');
           await load('src/telemetry.js');
@@ -50,6 +63,8 @@
           version.init();
           fwText = version.toString();
           fwEl.textContent = 'PS5 firmware: ' + fwText + ' · Experimental Galberik 2.0';
+          pollNotice();
+          setInterval(pollNotice, 3000);
           var scripts = [
             'src/chain/notify.js', 'src/chain/rop.js', 'src/chain/profiles.js',
             'src/chain/heap.js', 'src/chain/fake.js', 'src/chain/calibrate.js', 'src/chain/engine.js'
@@ -64,6 +79,12 @@
           var ok = !!(res && res.ok);
           resultEl.className = ok ? 'ok' : 'bad';
           resultEl.textContent = ok ? 'YES — KRAKEN 2.0 WORKED!' : 'NO — ' + String((res && res.verdict) || globalThis.PS5_PROBE_MESSAGE || 'failed').slice(0, 230);
+          if (!ok) {
+            var v = String((res && res.verdict) || '').toLowerCase();
+            if (v.indexOf('probe incomplete') >= 0 || v.indexOf('tail page missed') >= 0 || v.indexOf('tail candidate invalid') >= 0 || v.indexOf('fd-table target missed') >= 0) {
+              hintEl.textContent = 'No usable tail page on this attempt — fully power off the PS5 (not just reopen User’s Guide), wait 10s, power on, then retry.';
+            }
+          }
           try { send_beacon_sync('EXP_UI', 'result=' + (ok ? 'yes' : 'no') + '|fw=' + fwText + '|verdict=' + String((res && res.verdict) || '').slice(0, 300)); } catch (e) {}
         } catch (e) {
           var msg = String((e && (e.message || e)) || e).slice(0, 300);

@@ -184,6 +184,26 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
+        if path == "/notice":
+            fw = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("fw") or [""])[0]
+            relay = getattr(self.server.state, "relay_url", "")
+            out = {"message": "", "fw": "", "updated": ""}
+            if relay:
+                try:
+                    ctx = ssl._create_unverified_context() if relay.startswith("https://") else None
+                    url = relay + "/notice?fw=" + urllib.parse.quote(str(fw), safe="")
+                    req = urllib.request.Request(url, headers={"User-Agent": "kraken-tester"})
+                    with urllib.request.urlopen(req, timeout=2, context=ctx) as resp:
+                        out = json.loads(resp.read(2048).decode("utf-8", "replace") or "{}")
+                except Exception:
+                    pass
+            body = json.dumps(out).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path.startswith("/src/") or path.startswith("/assets/"):
             self.path = "/en/ps5" + path
             return super().do_GET()
