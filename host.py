@@ -275,8 +275,11 @@ def guide_is_away(now=None):
         load_at = _GUIDE["load_at"]
     if away_at and load_at and away_at >= load_at - 1.0 and now - away_at >= 0.8:
         return True, "page hidden/closed beacon"
-    if load_at and now - max(last_seen, load_at) >= 2.5:
-        return True, "no page polling"
+    if last_seen or load_at:
+        if now - max(last_seen, load_at) >= 2.5:
+            return True, "no page polling"
+    else:
+        return True, "no page seen"
     return False, ""
 
 
@@ -465,30 +468,31 @@ def auto_hen_worker(force=False):
             print("[LOG] AUTO-HEN: bootstrapper missing: %s" % AUTO_HEN_CLI, flush=True)
             set_hen_status("failed", "bootstrapper missing on host: %s" % AUTO_HEN_CLI)
             return
+        # Do not touch ShellUI (kstuff or Toolbox) until User's Guide is
+        # actually away/closed. The page keeps polling /hen/status while the
+        # Guide is open, so wait for GUIDE_CLOSED/GUIDE_AWAY or polling to stop
+        # rather than forcing the bootstrapper while the webview is foreground.
+        with _GUIDE_LOCK:
+            if not _GUIDE["load_at"]:
+                _GUIDE["load_at"] = time.time()
+                _GUIDE["away_at"] = 0.0
+        set_hen_status("waiting_home", "Waiting for User's Guide to close before sending kstuff + AniketosHEN (back out to Home if it stays open)...")
+        away = False
+        why = ""
+        while not away:
+            away, why = guide_is_away()
+            if away:
+                break
+            time.sleep(0.25)
+        print("[LOG] AUTO-HEN: User's Guide away (%s); sending kstuff + bootstrapper" % why, flush=True)
         if AUTO_KSTUFF:
             if os.path.isfile(AUTO_KSTUFF_CLI):
                 set_hen_status("kstuff", "Sending P3 kstuff (%d MB) to the PS5..." %
                                (os.path.getsize(AUTO_KSTUFF_CLI) // (1024 * 1024)))
                 send_kstuff_to_9021(AUTO_KSTUFF_CLI)
-                set_hen_status("sending", "P3 kstuff sent — waiting for User's Guide to close before sending AniketosHEN 2.1 bootstrapper...")
+                set_hen_status("sending", "P3 kstuff sent — sending AniketosHEN 2.1 bootstrapper...")
             else:
                 print("[LOG] AUTO-HEN: kstuff missing (continuing): %s" % AUTO_KSTUFF_CLI, flush=True)
-        # Do not inject into ShellUI until the User's Guide page has closed or
-        # been backgrounded (auto-close window.close(), pagehide beacon, or no
-        # page polling). This avoids the ShellUI-restart/system-error path.
-        guide_wait_start = time.time()
-        set_hen_status("waiting_home", "P3 kstuff ready — waiting for User's Guide to close (back out to Home if it stays open)...")
-        away = False
-        why = ""
-        while time.time() - guide_wait_start < 20.0:
-            away, why = guide_is_away()
-            if away:
-                break
-            time.sleep(0.25)
-        if away:
-            print("[LOG] AUTO-HEN: User's Guide away (%s); sending bootstrapper" % why, flush=True)
-        else:
-            print("[LOG] AUTO-HEN: User's Guide still open after 20s; sending bootstrapper anyway", flush=True)
         with open(AUTO_HEN_CLI, "rb") as fp:
             data = fp.read()
         print("[LOG] AUTO-HEN: sending %s (%d bytes) to %s:9021" %
@@ -1987,6 +1991,7 @@ class RequestHandler(http.server.SimpleHTTPRequestHandler):
             cl = 0
         data = self.rfile.read(cl).decode("utf-8", "replace")
         print("[LOG] beacon %s %s" % (tag, data), flush=True)
+        note_guide_seen()
         self.relay_beacon(tag, data, sid)
         try:
             probe_tracker_instance().on_beacon(tag, data)
