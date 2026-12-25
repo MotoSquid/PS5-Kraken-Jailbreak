@@ -205,6 +205,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 try:
                     ctx = ssl._create_unverified_context() if relay.startswith("https://") else None
                     url = relay + "/notice?fw=" + urllib.parse.quote(str(fw), safe="")
+                    build = (urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("build") or [""])[0]
+                    if build:
+                        url += "&build=" + urllib.parse.quote(str(build), safe="")
                     req = urllib.request.Request(url, headers={"User-Agent": "kraken-tester"})
                     with urllib.request.urlopen(req, timeout=2, context=ctx) as resp:
                         out = json.loads(resp.read(2048).decode("utf-8", "replace") or "{}")

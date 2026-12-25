@@ -48,9 +48,10 @@
         var noticeEl = document.getElementById('notice');
         var hintEl = document.getElementById('hint');
         var fwText = '?';
+        var buildText = '';
         async function pollNotice() {
           try {
-            var r = await fetch('/notice?fw=' + encodeURIComponent(fwText) + '&t=' + Date.now());
+            var r = await fetch('/notice?fw=' + encodeURIComponent(fwText) + '&build=' + encodeURIComponent(buildText) + '&t=' + Date.now());
             if (!r.ok) return;
             var n = await r.json();
             if (n && n.message) { noticeEl.textContent = n.message; noticeEl.style.display = 'block'; }
@@ -63,7 +64,7 @@
           logger.init();
           version.init();
           fwText = version.toString();
-          var buildText = (typeof window.__krakenBuild === 'string') ? window.__krakenBuild : '';
+          buildText = (typeof window.__krakenBuild === 'string') ? window.__krakenBuild : '';
           var is1420 = fwText === '14.20';
           window.KRAKEN_ENGINE = is1420 ? 'fontranges1420' : 'galberik';
           fwEl.textContent = 'PS5 firmware: ' + fwText + ' · ' + (is1420 ? 'FontRanges 14.20 chain' : 'Experimental Galberik 2.0') + (buildText ? ' · build ' + buildText : '');

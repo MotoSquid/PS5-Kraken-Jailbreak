@@ -2562,7 +2562,31 @@ async function inkjetStartJailbreak() {
   }
 }
 
+function inkjetInitNotice() {
+  if (window.__krakenNoticeInit) return;
+  window.__krakenNoticeInit = true;
+  var el = document.createElement('div');
+  el.id = 'kraken-console-notice';
+  el.style.cssText = 'display:none;position:fixed;left:0;right:0;top:0;z-index:2147483647;box-sizing:border-box;padding:14px 18px;border-bottom:3px solid #ffbe5c;background:#3a2a08;color:#ffe5a8;font:900 clamp(18px,3vw,30px)/1.25 Arial,sans-serif;text-align:center;white-space:pre-wrap;';
+  if (document.body) document.body.appendChild(el);
+  var fw = '';
+  try { fw = (typeof version !== 'undefined' && version.toString) ? version.toString() : ''; } catch (ignoreFw) {}
+  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-25-r2';
+  async function poll() {
+    try {
+      var r = await fetch('/notice?fw=' + encodeURIComponent(fw) + '&build=' + encodeURIComponent(buildId) + '&t=' + Date.now());
+      if (!r.ok) return;
+      var n = await r.json();
+      if (n && n.message) { el.textContent = String(n.message).slice(0, 500); el.style.display = 'block'; }
+      else { el.style.display = 'none'; el.textContent = ''; }
+    } catch (ignorePoll) {}
+  }
+  poll();
+  setInterval(poll, 3000);
+}
+
 function inkjetInit() {
+  inkjetInitNotice();
   window.addEventListener('pagehide', function () { inkjetHostLogStop(); inkjetReport('GUIDE_CLOSED', 'pagehide'); });
   window.addEventListener('beforeunload', function () { inkjetHostLogStop(); inkjetReport('GUIDE_CLOSED', 'beforeunload'); });
   document.addEventListener('visibilitychange', function () {
