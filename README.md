@@ -12,8 +12,6 @@ Kraken Jailbreak Chain · Web Launcher · AniketosHEN
 ![Status](https://img.shields.io/badge/status-early%20alpha%2Fbeta-975311?style=flat-square&labelColor=092032)
 ![License](https://img.shields.io/badge/license-MIT-26516B?style=flat-square&labelColor=092032)
 
-<a href="https://ko-fi.com/motoxsquid"><img src="assets/kraken-support.svg" width="200" alt="Buy Me a Coffee on Ko-fi"></a>
-
 **Releases:** [Legacy Galberik 1.0 (v1.0.0)](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v1.0.0) · [Inkjet 2.0 Tester (experimental 14.10+)](https://github.com/MotoSquid/PS5-Kraken-Jailbreak/releases/tag/v2.0.0)
 
 </div>
