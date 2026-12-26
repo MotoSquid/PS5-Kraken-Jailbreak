@@ -1,5 +1,5 @@
 //#region telemetry
-var __krakenBuild = 'tester-pkg-2026-12-25-r4';
+var __krakenBuild = 'tester-pkg-2026-12-25-r5';
 var __krakenBeaconCount = 0;
 var __krakenStartMs = Date.now();
 var __krakenLastStage = 'boot';

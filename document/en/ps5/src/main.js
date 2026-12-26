@@ -2588,7 +2588,7 @@ function inkjetInitNotice() {
   if (document.body) document.body.appendChild(el);
   var fw = '';
   try { fw = (typeof version !== 'undefined' && version.toString) ? version.toString() : ''; } catch (ignoreFw) {}
-  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-25-r4';
+  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-25-r5';
   async function poll() {
     try {
       var r = await fetch('/notice?fw=' + encodeURIComponent(fw) + '&build=' + encodeURIComponent(buildId) + '&t=' + Date.now());

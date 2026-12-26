@@ -1,6 +1,8 @@
 # ElNino chain (GPL-3.0) — vendored for Kraken testing
 
 Source: https://github.com/BreadJS/elnino commit e58691ef137a52636a1e100991cafd6851927a2f
+plus the stability fixes from upstream PR #54 (commit 0219c32dd5aa4987f9ee0b5b9f75834b21df5d80,
+by gringoestrangeiro / ElAborto).
 Authors: BreadJS, Ascend, GK1899. Licensed under GPL-3.0 (see LICENSE).
 
 Vendored unchanged except:
