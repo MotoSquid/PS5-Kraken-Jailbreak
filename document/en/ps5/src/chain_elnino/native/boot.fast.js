@@ -469,7 +469,7 @@ function resolve_kernel(module) {
   };
   const cluster14 = clusterAround(14 * 8);
   const clusterErrno = clusterAround(0x2950);
-  const p12ClusterOk = (c) => c.length >= 10 && c.length <= 120 && (c[c.length - 1].value - c[0].value) <= 0x60000;
+  const p12ClusterOk = (c) => c.length >= 10 && c.length <= 120 && (c[c.length - 1].value - c[0].value) <= 0x80000;
   const lkEntries = p12ClusterOk(clusterErrno) ? clusterErrno : (p12ClusterOk(cluster14) ? cluster14 : (clusterErrno.length ? clusterErrno : cluster14));
   const lk_entry = lkEntries.length ? lkEntries[0].value : 0;
   const lj_delta = longjmp_fn - setjmp_fn;
