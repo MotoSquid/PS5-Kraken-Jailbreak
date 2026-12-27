@@ -1,26 +1,26 @@
-# Kraken Experimental — PS5 14.10+ Testing Package
+# Kraken 2.0 Test — YES/NO Tester Package
 
-**Experimental Galberik Userland 2.0 build — community testing needed on PS5 14.10 and newer.**
+**Minimal PS5 test page for all supported firmwares (14.00–14.42).**
 
-Kraken 14.00 is validated end-to-end with Galberik 2.0 (including the
-Kraken probe, kernel read/write, ELF loader, and HEN handoff). The 14.00 path
-uses the validated full Inkjet page; 14.10+ uses the minimal **YES or NO**
-tester page. No HEN is loaded and the 14.10+ page is intentionally simple.
+The page runs the firmware's selected chain (Galberik 2.0 with groom-free ARW
+for 14.00/14.10, FontRanges 14.20 for 14.20, ElNino FontRanges for
+14.22–14.42), shows a huge **green YES** or **red NO**, and sends the result
+back to the calibration collector.
 
-Firmware routing in this tester build:
-- **14.20:** vendored FontRanges 14.20 chain (Unkown607, MIT).
-- **14.10 / 14.40 / 14.42:** Galberik 2.0 tester path with the shared probes
-  unchanged; 14.40/14.42 resolve missing WebKit r8/r9/rsp gadgets on-console
-  and emit calibration telemetry before the ROP init trigger.
-- **Experimental diagnostics:** profile, discover, gadget-scan, tail-miss,
-  init-trigger, pagehide and JS-error beacons are emitted by the tester adapter.
+**No HEN or kstuff is loaded by the test page.** It only verifies whether the
+jailbreak chain ran and reports the result. On success the console also shows
+the **“Welcome to Kraken 2.0!”** notification.
 
-- On success the page shows a huge **YES — KRAKEN 2.0 WORKED!** and the PS5
-  also shows **Welcome to Kraken 2.0!** as a debug notification.
-- On failure the page shows **NO — <reason>**.
-- Calibration telemetry (firmware, WebKit module base, heap/stage results, probe
-  stages, failure reason) is automatically relayed to the Kraken collector in
-  `relay_config.json` and saved locally to `beacons.jsonl`.
+- Build: `tester-pkg-2026-12-27-r6`
+- 14.00/14.10: Galberik 2.0 + groom-free ARW self-check (`ARW_DONE`) and
+  firmware probe 757 / 1410.
+- 14.20: FontRanges 14.20 chain.
+- 14.22/14.23/14.40/14.42: ElNino FontRanges chain (build r6 includes the
+  tester-diagnostic calibration fixes for 14.42: skip fd-0 fgetfl candidates,
+  keep libkernel GOT clusters when mapped inside the WebKit span).
+- Every probe path uses the same minimal YES/NO page and relays calibration
+  beacons to the collector in `relay_config.json` (also saved locally to
+  `beacons.jsonl`).
 
 ## One-click setup
 
@@ -40,24 +40,22 @@ Firmware routing in this tester build:
    - **Secondary DNS:** `0.0.0.0` (or blank)
    - Save.
 5. Open **User's Guide** (accept the self-signed certificate prompt once).
-   Keep the page open while the probe runs. The page auto-starts the test.
+   Keep the page open while the test runs. The page auto-starts the test.
 6. Result:
-   - **YES — KRAKEN 2.0 WORKED!** plus **Welcome to Kraken 2.0!** debug
-     notification = full Kraken 2.0 exploit succeeded.
-   - **NO — <reason>** = report the reason shown on screen.
+   - **Big green YES** + **“Welcome to Kraken 2.0!”** notification = the
+     jailbreak test succeeded.
+   - **Big red NO** + short reason = report the reason shown on screen.
    - If the PS5 briefly shows **“There is not enough free system memory.”**,
      press **OK** and let User's Guide reload; a retry can proceed normally.
 7. Leave the page open a few seconds after the result, then stop the launcher
    (Ctrl-C / close the window). Restore PS5 DNS to Automatic when done.
-   Report the result in the Kraken repo testing issue.
 
 ## What is collected
 
 Only calibration telemetry: firmware/User-Agent, build id, WebKit module base,
-Galberik profile/heap/OOB marker results, stage scan sizes and top runs,
-gadget-scan/discover results, tail setup/miss reason, probe stage beacons,
-fd-table/JIT/ELF loader results, YES/NO status, and failure messages. No PSN
-credentials, account data, Wi-Fi passwords, or personal files.
+Galberik/ARW/FontRanges stage results, gadget-scan/discover results, tail
+setup/miss reason, kernel/ELF stage results, YES/NO status, and failure
+messages. No PSN credentials, account data, Wi-Fi passwords, or personal files.
 
 ## Files
 
@@ -67,17 +65,10 @@ credentials, account data, Wi-Fi passwords, or personal files.
 - `document/en/ps5/experimental.html` + bundled chain/probe files
 - `certs/localhost.pem` — self-signed certificate for `manuals.playstation.net`
 
-## Hosted DNS option
-
-If an experimental testing server address is announced in the repo testing
-section, you can alternatively point PS5 DNS directly to that address and open
-User's Guide — no local PC or package needed.
-
 ## Automatic updates
 
-On launch, `tester_host.py` refreshes the page, Galberik chain, 14.20 chain,
-probes, ELF payload, launcher host itself (`tester_host.py`, applied on the
-next launch), and relay config from the repository `testing` branch when online
-(bundled files are used as fallback offline). Future chain/probe/collector/host
-fixes therefore do not require testers to re-download the package; just restart
-the launcher. Use `--no-update` for fully offline runs.
+On launch, `tester_host.py` refreshes the page, Galberik chain, groom-free ARW,
+FontRanges chains, probes, ELF payload, launcher host itself (`tester_host.py`,
+applied on the next launch), and relay config from the repository `testing`
+branch when online (bundled files are used as fallback offline). Restart the
+launcher to pick up updates; use `--no-update` for fully offline runs.

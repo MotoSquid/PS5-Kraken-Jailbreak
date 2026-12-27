@@ -87,6 +87,12 @@ function bytesToFlatString(bytes) {
   return s;
 }
 
+function bytesToFlatStringFast(bytes) {
+  const s = String.fromCharCode.apply(null, bytes);
+  s.charCodeAt(bytes.length - 1);
+  return s;
+}
+
 function buildTableBytes(spec) {
   const LAYOUT = activeLayout();
   const a = new Uint8Array(LAYOUT.stringLen);
@@ -239,13 +245,19 @@ function runWriteRound(target, from, to, config) {
     }
     for (let k = 0; k < sprayN; k += 1) {
       try {
-        spray.push(bytesToFlatString(bytes));
+        spray.push(config.fastBuilder ? bytesToFlatStringFast(bytes) : bytesToFlatString(bytes));
       } catch {}
     }
   });
 
+  // The measured character must fall inside [from,to] for the range
+  // append/write to happen. Upstream always measured 'a' (U+61), which only
+  // works for ranges starting at or below 0x61; ARW needs arbitrary ranges.
+  const probeChar = (from <= 0x61 && 0x61 <= to)
+    ? 'a'
+    : (from <= 0xffff ? String.fromCharCode(from) : String.fromCodePoint(from));
   try {
-    measure(family, 10);
+    measure(family, 10, probeChar);
   } finally {
     restoreThenGetter();
     removeFace(face);

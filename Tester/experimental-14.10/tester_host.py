@@ -63,6 +63,8 @@ UPDATE_FILES = [
     ("Tester/experimental-14.10/relay_config.json", "relay_config.json"),
     ("document/en/ps5/experimental.html", "document/en/ps5/experimental.html"),
     ("document/en/ps5/index.html", "document/en/ps5/index.html"),
+    ("document/en/ps5/assets/kraken-pre-bg.jpg", "document/en/ps5/assets/kraken-pre-bg.jpg"),
+    ("document/en/ps5/assets/kraken-pre-header.jpg", "document/en/ps5/assets/kraken-pre-header.jpg"),
     ("document/en/ps5/src/core.js", "document/en/ps5/src/core.js"),
     ("document/en/ps5/src/telemetry.js", "document/en/ps5/src/telemetry.js"),
     ("document/en/ps5/src/main.js", "document/en/ps5/src/main.js"),
@@ -70,6 +72,7 @@ UPDATE_FILES = [
     ("document/en/ps5/src/chain/rop.js", "document/en/ps5/src/chain/rop.js"),
     ("document/en/ps5/src/chain/profiles.js", "document/en/ps5/src/chain/profiles.js"),
     ("document/en/ps5/src/chain/heap.js", "document/en/ps5/src/chain/heap.js"),
+    ("document/en/ps5/src/chain/arw.js", "document/en/ps5/src/chain/arw.js"),
     ("document/en/ps5/src/chain/fake.js", "document/en/ps5/src/chain/fake.js"),
     ("document/en/ps5/src/chain/calibrate.js", "document/en/ps5/src/chain/calibrate.js"),
     ("document/en/ps5/src/chain/engine.js", "document/en/ps5/src/chain/engine.js"),
@@ -200,22 +203,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         path = re.sub(r"^/document/\w{2}/ps5", "/document/en/ps5", urllib.parse.urlsplit(self.path).path)
         if path in ("/", "/document/en/ps5/", "/document/en/ps5/index.html", "/document/en/ps5/experimental.html"):
-            ua = self.headers.get("User-Agent", "")
-            full_14 = "PlayStation 5/14.00" in ua
-            if full_14 and (DOCROOT / "en" / "ps5" / "index.html").is_file():
-                # 14.00 already validated on the full Inkjet page; the tiny page's
-                # heap layout is different and stalls during fresh-round GC.
+            # Minimal YES/NO test page for every firmware (no HEN/kstuff launcher).
+            html_path = DOCROOT / "en" / "ps5" / "experimental.html"
+            if not html_path.is_file():
                 html_path = DOCROOT / "en" / "ps5" / "index.html"
-            else:
-                html_path = DOCROOT / "en" / "ps5" / "experimental.html"
-                if not html_path.is_file():
-                    html_path = DOCROOT / "en" / "ps5" / "index.html"
             body = html_path.read_bytes()
-            if full_14:
-                cfg = (b"<script>window.KRAKEN_ENGINE='galberik';window.KRAKEN_EXPERIMENTAL=true;"
-                       b"window.HEN_AUTO_LOAD=false;window.AUTO_JAILBREAK=true;"
-                       b"window.POC_SCRIPT='payload.probe757.js';</script>\n")
-                body = body.replace(b"</head>", cfg + b"</head>", 1)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -255,6 +247,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_POST(self):
         parsed = urllib.parse.urlsplit(self.path)
         path = parsed.path
+        if path == "/gf-log":
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                line = self.rfile.read(min(max(length, 0), 1024)).decode("utf-8", "replace").strip()
+                if line:
+                    print("[GF] " + line, flush=True)
+            except Exception:
+                pass
+            self.send_response(204)
+            self.end_headers()
+            return
         if path.startswith("/beacon/"):
             tag = path[len("/beacon/"):]
             sid = (urllib.parse.parse_qs(parsed.query).get("sid") or [""])[0]
@@ -396,13 +399,13 @@ def main():
             print("\nERROR: cannot bind UDP port %d (%s). Close anything using port 53 or run as Administrator/root." % (args.dns_port, exc), file=sys.stderr)
             return 1
     print("\n============================================================")
-    print("  KRAKEN 2.0 EXPERIMENTAL TESTER — 14.10+")
+    print("  KRAKEN 2.0 TESTER — YES/NO TEST")
     print("============================================================")
     print("  SET YOUR PS5 PRIMARY DNS TO:   %s" % ip)
     print("  Secondary DNS:                 0.0.0.0 (or blank)")
     print("============================================================")
     print("  Then open User's Guide on the PS5.")
-    print("  The page shows a big YES or NO. No HEN is loaded.")
+    print("  The page shows a big green YES or red NO. No HEN or kstuff is loaded.")
     print("  On success the PS5 also shows: Welcome to Kraken 2.0!")
     print("============================================================")
     print("PC LAN IP       : %s" % ip)

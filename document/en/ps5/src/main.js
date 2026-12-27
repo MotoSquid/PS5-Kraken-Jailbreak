@@ -172,6 +172,7 @@ async function main() {
     'src/chain/rop.js',
     'src/chain/profiles.js',
     'src/chain/heap.js',
+    'src/chain/arw.js',
     'src/chain/fake.js',
     'src/chain/calibrate.js',
     'src/chain/engine.js',
@@ -2588,7 +2589,7 @@ function inkjetInitNotice() {
   if (document.body) document.body.appendChild(el);
   var fw = '';
   try { fw = (typeof version !== 'undefined' && version.toString) ? version.toString() : ''; } catch (ignoreFw) {}
-  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-25-r5';
+  var buildId = (typeof globalThis.__krakenBuild === 'string' && globalThis.__krakenBuild) ? globalThis.__krakenBuild : 'tester-pkg-2026-12-27-r6';
   async function poll() {
     try {
       var r = await fetch('/notice?fw=' + encodeURIComponent(fw) + '&build=' + encodeURIComponent(buildId) + '&t=' + Date.now());
