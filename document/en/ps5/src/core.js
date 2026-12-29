@@ -232,6 +232,12 @@ class ExploitError extends Error {
   }
 }
 
+// The chain modules (heap, calibrate, profiles, rop, engine) abort through fail();
+// without this definition every abort raised ReferenceError and dropped the diag.
+function fail(code, data) {
+  throw new ExploitError(code, data);
+}
+
 function fields(data) {
   let out = '';
   if (data) for (const key of Object.keys(data)) out += `|${key}=${data[key]}`;

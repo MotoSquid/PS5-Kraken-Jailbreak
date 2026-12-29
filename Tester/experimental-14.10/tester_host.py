@@ -362,7 +362,7 @@ def main():
     print("============================================================")
     print("  Then open User's Guide on the PS5.")
     print("  The page shows a big YES or NO. No HEN is loaded.")
-    print("  On success the PS5 also shows: Welcome to Kraken 2.0!")
+    print("  On success the PS5 also shows: The Kraken is released")
     print("============================================================")
     print("PC LAN IP       : %s" % ip)
     print("HTTPS           : https://%s:%d/" % (ip, args.https_port))
