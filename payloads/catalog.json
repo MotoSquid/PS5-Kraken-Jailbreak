@@ -106,6 +106,27 @@
       "notes": "Requires a running AniketosHEN daemon. The Reset ShellUI button also triggers this flow and monitors reconnection."
     },
     {
+      "id": "np-fake-signin",
+      "name": "NP Fake Sign-in",
+      "description": "Writes offline NP sign-in files and registry state for the activated account; fixes Remote Play activation on PS5 10.00+.",
+      "category": "system",
+      "source": "https://git.etawen.dev/earthonion/np-fake-signin",
+      "license": "Unspecified",
+      "file": "artifacts/np-fake-signin/np-fake-signin.elf",
+      "size": 122048,
+      "sha256": "e71441a4a68ca9fca906a1f6de2d8ff6cb43b813f9ed8d9a97d1128189985050",
+      "listen_seconds": 8,
+      "stop_marker": "Done! Reboot to apply changes.",
+      "firmware": [
+        {
+          "version": "14.00",
+          "status": "works",
+          "note": "Verified on retail 14.00 after offline account activation; reboot required."
+        }
+      ],
+      "notes": "Run after offline account activation (for example Toolbox Activate account) if Remote Play pairing succeeds but session start fails or Enable Remote Play stays greyed out. Local rebuild of upstream v1.4 linked against libkernel_web. Reboot to apply."
+    },
+    {
       "id": "ftpsrv",
       "name": "FTP Server",
       "description": "FTP access to the console on port 2121.",
