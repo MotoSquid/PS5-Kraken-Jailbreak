@@ -1,26 +1,42 @@
-# Kraken 2.0 Test — YES/NO Tester Package
+# Kraken 2.0 Test — Inkjet Experimental Test (RETIRED)
 
-**Minimal PS5 test page for all supported firmwares (14.00–14.42).**
+> **RETIRED — testing is now only done from the Kraken Server.**
+>
+> This downloaded PC-host package is retired. It no longer runs tests or relays
+> beacons; it only shows the redirect notice. Close the launcher, restore the
+> PS5 network to Automatic, then use the Kraken Server DNS:
+>
+> - **Primary DNS:** `192.227.249.227` (Secondary blank or `0.0.0.0`)
+> - Open **User's Guide** on the PS5
+> - **PS5 14.00 & 14.10:** use **Calibrated Jailbreak**
+> - **PS5 14.10 and up:** use **Kraken Calibration Test**
+>
+> Existing downloaded copies auto-update to the retirement page when launched.
 
-The page runs the firmware's selected chain (Galberik 2.0 with groom-free ARW
-for 14.00/14.10, FontRanges 14.20 for 14.20, ElNino FontRanges for
-14.22–14.42), shows a huge **green YES** or **red NO**, and sends the result
-back to the calibration collector.
+**Original package notes (archived below)**
 
-**No HEN or kstuff is loaded by the test page.** It only verifies whether the
-jailbreak chain ran and reports the result. On success the console also shows
-the **“Welcome to Kraken 2.0!”** notification.
+**Inkjet basic-probe test page for PS5 14.00–14.42 (especially 14.2x–14.4x).**
 
-- Build: `tester-pkg-2026-12-27-r6`
-- 14.00/14.10: Galberik 2.0 + groom-free ARW self-check (`ARW_DONE`) and
-  firmware probe 757 / 1410.
-- 14.20: FontRanges 14.20 chain.
-- 14.22/14.23/14.40/14.42: ElNino FontRanges chain (build r6 includes the
-  tester-diagnostic calibration fixes for 14.42: skip fd-0 fgetfl candidates,
-  keep libkernel GOT clusters when mapped inside the WebKit span).
-- Every probe path uses the same minimal YES/NO page and relays calibration
-  beacons to the collector in `relay_config.json` (also saved locally to
-  `beacons.jsonl`).
+The page runs the firmware's selected **Inkjet Kraken basic probe** with the
+self-calibrating probe updates (stable KASLR data anchors + runtime kernel
+ops-table resolution, no per-firmware hardcoded fake-ops thunk):
+
+- 14.00: probe 757
+- 14.10 / 14.20 / 14.22 / 14.23: self-calibrating probe 1410
+- 14.40: self-calibrating probe 1440
+- 14.42: self-calibrating probe 1442
+
+It shows a huge **green YES** or **red NO**, sends diagnostics to the
+calibration collector, auto-retries on failure (up to 20), and **stays on the
+finished result screen** — there is no auto-close. On success the console also
+shows the **“Welcome to Kraken 2.0!”** notification.
+
+**No HEN, kstuff, staples, tiles, or other auto-loaders are loaded by this
+experimental test page.** It only confirms whether the jailbreak probe worked.
+
+- Build: `kraken-2.0-2026-12-29`
+- New telemetry beacons: `CAL_SLIDE` (stable-anchor slide self-calibration) and
+  `CAL_FOPS` (runtime kernel ops-table resolution).
 
 ## One-click setup
 
@@ -43,32 +59,42 @@ the **“Welcome to Kraken 2.0!”** notification.
    Keep the page open while the test runs. The page auto-starts the test.
 6. Result:
    - **Big green YES** + **“Welcome to Kraken 2.0!”** notification = the
-     jailbreak test succeeded.
-   - **Big red NO** + short reason = report the reason shown on screen.
+     jailbreak test succeeded. The page stays on the YES screen.
+   - After YES, the page automatically runs **Kraken diagnostics** (served
+     over HTTP so the PS5 can reach local `socksrv` on port 9021). Keep
+     User’s Guide open until the banner says **Upload complete — you may
+     close User’s Guide** (green). The console decrypts its own firmware’s
+     `libkernel_web.sprx` and uploads the plaintext ELF to the VPS
+     (`192.227.249.227`). If the banner turns red, keep Guide open and
+     report the reason shown underneath.
+   - **Big red NO** + short reason = the page auto-retries up to 20 times, then
+     stays on the NO screen. Report the reason shown on screen.
    - If the PS5 briefly shows **“There is not enough free system memory.”**,
      press **OK** and let User's Guide reload; a retry can proceed normally.
-7. Leave the page open a few seconds after the result, then stop the launcher
-   (Ctrl-C / close the window). Restore PS5 DNS to Automatic when done.
+7. Leave the page on the finished result screen while diagnostics finish
+   sending, then stop the launcher (Ctrl-C / close the window). Restore PS5 DNS
+   to Automatic when done.
 
 ## What is collected
 
 Only calibration telemetry: firmware/User-Agent, build id, WebKit module base,
-Galberik/ARW/FontRanges stage results, gadget-scan/discover results, tail
-setup/miss reason, kernel/ELF stage results, YES/NO status, and failure
-messages. No PSN credentials, account data, Wi-Fi passwords, or personal files.
+Inkjet/Kraken/ARW stage results, gadget-scan/discover results, `CAL_SLIDE`
+and `CAL_FOPS` self-calibration values, tail setup/miss reason, kernel/ELF
+stage results, YES/NO status, retry attempt number, and failure messages. No
+PSN credentials, account data, Wi-Fi passwords, or personal files.
 
 ## Files
 
 - `Kraken-Test-Setup-Windows.bat` / `Kraken-Test-Setup-macOS.command` / `Kraken-Test-Setup-Linux.sh` — one-click launchers
 - `tester_host.py` — minimal DNS + HTTPS host and beacon relay
 - `relay_config.json` — calibration collector URL
-- `document/en/ps5/experimental.html` + bundled chain/probe files
+- `document/en/ps5/experimental.html` + bundled Inkjet chain/probe files
 - `certs/localhost.pem` — self-signed certificate for `manuals.playstation.net`
 
 ## Automatic updates
 
-On launch, `tester_host.py` refreshes the page, Galberik chain, groom-free ARW,
-FontRanges chains, probes, ELF payload, launcher host itself (`tester_host.py`,
-applied on the next launch), and relay config from the repository `testing`
-branch when online (bundled files are used as fallback offline). Restart the
-launcher to pick up updates; use `--no-update` for fully offline runs.
+On launch, `tester_host.py` refreshes the page, Inkjet chain, probes, ELF
+payload, launcher host itself (`tester_host.py`, applied on the next launch),
+and relay config from the repository `testing` branch when online (bundled
+files are used as fallback offline). Restart the launcher to pick up updates;
+use `--no-update` for fully offline runs.

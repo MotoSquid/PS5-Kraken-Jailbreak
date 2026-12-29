@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-    <title>Kraken 2.0 Test</title>
+    <title>Kraken 2.0 — Testing Moved to the Kraken Server</title>
     <style>
       html, body { height: 100%; margin: 0; }
       * { box-sizing: border-box; }
@@ -14,198 +14,94 @@
         align-items: center;
         justify-content: center;
         padding: 24px 4vw;
-        background: #030c14 url("assets/kraken-pre-bg.jpg") center / 100% 100% fixed no-repeat;
+        background: #030c14 radial-gradient(ellipse at top, #0b425c88, transparent 72%);
         color: #fdf5d9;
         font-family: Arial, sans-serif;
-        overflow-x: hidden;
       }
       #shell {
-        width: min(1100px, 100%);
+        width: min(900px, 100%);
         border: 1px solid #28627a;
         border-radius: 18px;
         overflow: hidden;
         text-align: center;
-        background: #03131df5 radial-gradient(ellipse at top, #0b425c88, transparent 72%);
-        box-shadow: 0 0 54px #0288b125, 0 24px 64px #0008;
+        background: #03131df5;
+        box-shadow: 0 24px 64px #0008;
       }
       #hero {
-        height: clamp(110px, 19vh, 200px);
-        background: #020c13 url("assets/kraken-pre-header.jpg") center / cover no-repeat;
-        border-bottom: 1px solid #28758e;
+        height: clamp(88px, 12vh, 150px);
+        background: #020c13 radial-gradient(ellipse at 50% 100%, #0d526d, #020c13 70%);
+        border-bottom: 1px solid #28627a;
       }
-      #insert {
-        padding: 18px clamp(14px, 4vw, 44px) 22px;
-      }
-      #brand {
+      #insert { padding: 26px clamp(16px, 4vw, 42px) 34px; }
+      h1 {
         margin: 0;
-        font: 900 clamp(38px, 6.5vw, 76px) / 1.1 Arial, sans-serif;
-        letter-spacing: 0.06em;
+        font: 900 clamp(34px, 5vw, 58px) / 1.05 Arial, sans-serif;
+        letter-spacing: 0.07em;
         color: #fdf5d9;
-        transform: skewX(-9deg);
-        text-shadow: 0 4px 0 #144459, 0 0 32px #58cce62e;
+        transform: skewX(-8deg);
       }
       #sub {
-        margin: 8px 0 0;
+        margin: 10px 0 18px;
         color: #7ee0ff;
         text-transform: uppercase;
-        letter-spacing: 0.15em;
-        font: 700 14px / 1.6 monospace;
+        letter-spacing: 0.14em;
+        font: 700 13px / 1.5 monospace;
       }
       #notice {
-        display: none;
-        margin: 16px 0 0;
-        padding: 12px 16px;
-        border-radius: 12px;
+        margin: 0 auto 18px;
+        padding: 14px 16px;
         border: 3px solid #ffbe5c;
+        border-radius: 12px;
         background: #3a2a08;
         color: #ffe5a8;
-        font: 900 clamp(18px, 2.8vw, 30px) / 1.25 Arial, sans-serif;
+        font: 700 clamp(18px, 2.4vw, 26px) / 1.3 Arial, sans-serif;
       }
-      #result {
-        margin: 22px auto 0;
-        min-height: 34vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 18px;
-        border-radius: 16px;
-        border: 3px solid #35c3e6;
-        background: #062333;
-        color: #ffbe5c;
-        font: 900 clamp(60px, 18vw, 220px) / 1 Arial, sans-serif;
-        letter-spacing: 0.02em;
-      }
-      #result.run {
-        font-size: clamp(32px, 7vw, 78px);
-        letter-spacing: 0.04em;
-      }
-      #result.yes {
-        border: 4px solid #b8ffe3;
-        background: #7ef0c0;
-        color: #052e26;
-        text-shadow: 0 0 30px #45ffb966;
-      }
-      #result.no {
-        border: 4px solid #ffb1a3;
-        background: #ff5a3c;
-        color: #fff7f3;
-        text-shadow: 0 0 28px #5a120066;
-      }
-      #why {
-        min-height: 1.5em;
+      .box {
+        max-width: 700px;
         margin: 14px auto 0;
-        max-width: 980px;
+        padding: 16px 18px;
+        border: 1px solid #28627a;
+        border-radius: 12px;
+        background: #041722d8;
+        text-align: left;
         color: #d6edf4;
-        font: 700 clamp(15px, 2.2vw, 22px) / 1.35 Arial, sans-serif;
-        word-break: break-word;
+        font: 500 17px / 1.55 Arial, sans-serif;
       }
-      #hint {
-        margin: 16px 0 0;
-        color: #9fc4d2;
-        font: 13px / 1.5 monospace;
+      .dns {
+        margin: 12px 0;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: #082a3a;
+        color: #7ef0c0;
+        font: 700 clamp(20px, 3vw, 30px) / 1.3 monospace;
+        text-align: center;
+        letter-spacing: 0.03em;
       }
+      .muted { color: #9fc4d2; font-size: 14px; }
+      ul { margin: 8px 0 0 20px; padding: 0; }
+      li { margin: 4px 0; }
     </style>
   </head>
   <body>
     <main id="shell">
       <div id="hero"></div>
       <div id="insert">
-        <h1 id="brand">KRAKEN 2.0</h1>
-        <div id="sub">PS5 TEST · <span id="fw">DETECTING…</span></div>
-        <div id="notice"></div>
-        <div id="result" class="run">TESTING…</div>
-        <div id="why"></div>
-        <div id="hint">Keep this page open. No HEN or kstuff is loaded — just the test result.</div>
+        <h1>KRAKEN 2.0</h1>
+        <div id="sub">Testing Moved to the Kraken Server</div>
+        <div id="notice">This downloaded testing package is retired.</div>
+        <div class="box">
+          Testing is now done only from the <b>Kraken Server</b>. Close the PC launcher,
+          restore the PS5 network to Automatic, then use the Kraken Server DNS:
+          <div class="dns">192.227.249.227</div>
+          <div class="muted">Primary DNS: 192.227.249.227 · Secondary DNS: blank or 0.0.0.0</div>
+          <ul>
+            <li><b>PS5 14.00 &amp; 14.10:</b> use <b>Calibrated Jailbreak</b>.</li>
+            <li><b>PS5 14.10 and up:</b> use <b>Kraken Calibration Test</b>.</li>
+            <li>Open <b>User's Guide</b> after changing DNS.</li>
+          </ul>
+          <p class="muted">Results from this PC testing package are no longer counted.</p>
+        </div>
       </div>
     </main>
-    <script>
-      window.KRAKEN_EXPERIMENTAL = true;
-      window.KRAKEN_TESTER_MINIMAL = true;
-      window.HEN_AUTO_LOAD = false;
-      window.POC_SCRIPT = '';
-      function load(src) {
-        return new Promise(function (resolve, reject) {
-          var s = document.createElement('script');
-          s.src = src + '?v=' + Date.now();
-          s.async = false;
-          s.onload = function () { resolve(); };
-          s.onerror = function () { reject(new Error('Failed to load ' + src)); };
-          document.head.appendChild(s);
-        });
-      }
-      (async function () {
-        var resultEl = document.getElementById('result');
-        var whyEl = document.getElementById('why');
-        var fwEl = document.getElementById('fw');
-        var noticeEl = document.getElementById('notice');
-        var fwText = '?';
-        var buildText = '';
-        async function pollNotice() {
-          try {
-            var r = await fetch('/notice?fw=' + encodeURIComponent(fwText) + '&build=' + encodeURIComponent(buildText) + '&t=' + Date.now());
-            if (!r.ok) return;
-            var n = await r.json();
-            if (n && n.message) { noticeEl.textContent = n.message; noticeEl.style.display = 'block'; }
-            else { noticeEl.style.display = 'none'; noticeEl.textContent = ''; }
-          } catch (e) {}
-        }
-        try {
-          await load('src/core.js');
-          await load('src/telemetry.js');
-          logger.init();
-          version.init();
-          fwText = version.toString();
-          buildText = (typeof window.__krakenBuild === 'string') ? window.__krakenBuild : '';
-          var is1420 = fwText === '14.20';
-          var isElnino = fwText === '14.22' || fwText === '14.23' || fwText === '14.40' || fwText === '14.42';
-          window.KRAKEN_ENGINE = is1420 ? 'fontranges1420' : (isElnino ? 'elnino' : 'galberik');
-          fwEl.textContent = fwText + (buildText ? ' · ' + buildText : '');
-          pollNotice();
-          setInterval(pollNotice, 3000);
-          var res = null;
-          if (is1420 || isElnino) {
-            if (typeof window.__krakenSetStage === 'function') window.__krakenSetStage(is1420 ? 'chain1420' : 'chain_elnino', 'load');
-            window.POC_SCRIPT = 'fontranges-entry.js';
-            globalThis.POC_SCRIPT = 'fontranges-entry.js';
-            if (is1420) {
-              await load('src/chain1420/engine.js');
-              if (typeof krakenFontRanges1420Main !== 'function') throw new Error('FontRanges 14.20 adapter failed to load');
-              res = await krakenFontRanges1420Main();
-            } else {
-              await load('src/chain_elnino/engine.js');
-              if (typeof krakenElNinoMain !== 'function') throw new Error('ElNino FontRanges adapter failed to load');
-              res = await krakenElNinoMain();
-            }
-          } else {
-            var scripts = [
-              'src/chain/notify.js', 'src/chain/rop.js', 'src/chain/profiles.js',
-              'src/chain/heap.js', 'src/chain/arw.js', 'src/chain/fake.js',
-              'src/chain/calibrate.js', 'src/chain/engine.js'
-            ];
-            for (var i = 0; i < scripts.length; i++) await load(scripts[i]);
-            var probe = (typeof probeScriptForFirmware === 'function')
-              ? probeScriptForFirmware(fwText)
-              : (fwText === '14.10' ? 'payload.probe1410.js' : 'payload.probe757.js');
-            window.POC_SCRIPT = probe;
-            globalThis.POC_SCRIPT = probe;
-            var resp = await fetch('src/poc/' + probe + '?v=' + Date.now());
-            if (!resp.ok) throw new Error('Probe fetch HTTP ' + resp.status);
-            var src = await resp.text();
-            res = await krakenGalberikMain(src);
-          }
-          var ok = !!(res && res.ok);
-          resultEl.className = ok ? 'yes' : 'no';
-          resultEl.textContent = ok ? 'YES' : 'NO';
-          whyEl.textContent = ok ? 'Welcome to Kraken 2.0!' : String((res && res.verdict) || globalThis.PS5_PROBE_MESSAGE || 'failed').slice(0, 230);
-          try { send_beacon_sync('EXP_UI', 'result=' + (ok ? 'yes' : 'no') + '|fw=' + fwText + '|build=' + buildText + '|verdict=' + String((res && res.verdict) || '').slice(0, 300)); } catch (e) {}
-        } catch (e) {
-          var msg = String((e && (e.message || e)) || e).slice(0, 300);
-          resultEl.className = 'no';
-          resultEl.textContent = 'NO';
-          whyEl.textContent = msg;
-          try { if (typeof send_beacon_sync === 'function') send_beacon_sync('EXP_UI', 'result=no|fw=' + fwText + '|build=' + ((typeof window.__krakenBuild === 'string') ? window.__krakenBuild : '') + '|error=' + msg); } catch (e2) {}
-        }
-      })();
-    </script>
   </body>
 </html>
